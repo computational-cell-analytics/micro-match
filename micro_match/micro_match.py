@@ -109,7 +109,7 @@ class MicroMatchTrainer(torch_em.trainer.DefaultTrainer):
         self._kwargs = kwargs
 
     
-    def _apply_cutmix():
+    def _apply_cutmix():  # implement so that augmentations are interchangeable
         ...
         return None
 
