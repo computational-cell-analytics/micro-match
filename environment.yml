@@ -4,4 +4,6 @@ name:
    micromatch_env 
 dependencies:
     - python==3.13
+    - pytorch
     - torch_em
+    - tensorboard
