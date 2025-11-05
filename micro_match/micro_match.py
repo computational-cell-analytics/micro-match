@@ -7,7 +7,7 @@ import torch_em
 from torch_em.util import get_constructor_arguments
 from torch_em.self_training.mean_teacher import MeanTeacherTrainer, Dummy
 
-from .logger import SelfTrainingTensorboardLogger
+from torch_em.self_training.logger import SelfTrainingTensorboardLogger
 
 
 class MicroMatchTrainer(MeanTeacherTrainer):

@@ -1,18 +1,14 @@
 import torch
 import torch_em
-import torch_em.self_training as self_training
-
-from supervised_training import get_model, get_supervised_loader
-from torchvision import transforms
 
 
 def get_supervised_loader(
     data_paths,
     raw_key,
     label_key,
+    ndim,
     patch_shape,
     batch_size,
-    root,
     n_samples,
     rois=None,
     add_boundary_transform=True,
@@ -39,6 +35,7 @@ def get_supervised_loader(
         label_key,
         rois=rois,
         sampler=sampler,
+        ndim=ndim,
         batch_size=batch_size,
         patch_shape=patch_shape,
         is_seg_dataset=True,
@@ -52,25 +49,25 @@ def get_supervised_loader(
     return loader
 
 
-
-def get_unsupervised_loader(paths, raw_key, patch_shape, batch_size, n_samples):
+def get_unsupervised_loader(data_paths, raw_key, ndim, patch_shape, batch_size, n_samples):
     roi = None
 
-    raw_transform = torch_em.transform.get_raw_transform()  # Standardization
-    transform = torch_em.transform.get_augmentations(ndim=3)  # Flips
+    # raw_transform = torch_em.transform.get_raw_transform()  # Standardization
+    # transform = torch_em.transform.get_augmentations(ndim=3)  # Flips
 
     # augmentations = (weak_augmentations(), weak_augmentations())
     datasets = [
         torch_em.data.RawDataset(
             path,
             raw_key,
+            ndim,
             patch_shape,
-            raw_transform,
-            transform,
+            raw_transform=None,
+            transform=None,
             augmentations=None,
             roi=roi,
         )
-        for path in paths
+        for path in data_paths
     ]
     ds = torch.utils.data.ConcatDataset(datasets)
 

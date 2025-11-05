@@ -1,118 +1,78 @@
-import sys
-
+import configargparse
+from glob import glob
+import os
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from data_loader import get_supervised_loader, get_unsupervised_loader
 
-sys.path.append("..")
+# def get_model():
+#     ...
 
 
-def mean_teacher_adaptation(
-    name,
-    root,
-    unsupervised_train_paths,
-    unsupervised_val_paths,
-    patch_shape,
-    source_checkpoint=None,
-    model_architecture=None,
-    supervised_train_paths=None,
-    supervised_val_paths=None,
-    confidence_threshold=0.9,
-    ct_scheduler=False,
-    ct_scheduler_factor=0.05,
-    ct_scheduler_patience=5,
-    ct_scheduler_min=0.5,
-    raw_key="raw",
-    raw_key_supervised="raw",
-    label_key=None,
-    batch_size=1,
-    lr=1e-4,
-    n_iterations=int(1e4),
-    n_samples_train=None,
-    n_samples_val=None,
-):
-    from seymour.domain_adaptation.semisupervised_training import get_unsupervised_loader
-    from seymour.domain_adaptation.supervised_training import get_model, get_supervised_loader
+def train_micro_match(args):
 
-    assert (supervised_train_paths is None) == (supervised_val_paths is None)
+    # unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    # print(unsup_train_paths)
+    # unsupervised_train_loader = get_unsupervised_loader(
+    #     data_paths=unsup_train_paths,
+    #     raw_key=args.raw_key,
+    #     ndim=2,
+    #     patch_shape=args.patch_shape,
+    #     batch_size=args.batch_size,
+    #     n_samples=args.n_samples_train
+    # )
 
-    if source_checkpoint is None:
-        # training from scratch only makes sense if we have supervised training data
-        # that's why we have the assertion here.
-        assert supervised_train_paths is not None
-        print("Mean teacher training from scratch (AdaMT)")
-        model = get_model(2)
-        reinit_teacher = True
-    else:
-        print("Mean teacher training initialized from source model:", source_checkpoint)
-        # if checkpoint_path or os.path.exists(os.path.join(SAVE_DIR, "checkpoints", experiment_name, "best.pt")):
-        #     model = torch_em.util.load_model(checkpoint=checkpoint_path, device=device)
-        model = torch_em.util.load_model(source_checkpoint, model_architecture)
-        reinit_teacher = False
+    # unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    # unsupervised_train_loader = get_unsupervised_loader(
+    #     data_paths=unsup_val_paths,
+    #     raw_key=args.raw_key,
+    #     ndim=2,
+    #     patch_shape=args.patch_shape,
+    #     batch_size=args.batch_size,
+    #     n_samples=args.n_samples_train
+    # )
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
-
-    # self training functionality
-    if ct_scheduler:
-        pseudo_labeler = self_training.ScheduledPseudoLabeler(
-            confidence_threshold=confidence_threshold,
-            mode="min",
-            factor=ct_scheduler_factor,
-            patience=ct_scheduler_patience,
-            min_ct=ct_scheduler_min,
-        )
-    else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=confidence_threshold)
-
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
-
-    print("Get unsup loaders")
-    unsupervised_train_loader = get_unsupervised_loader(
-        unsupervised_train_paths, raw_key, patch_shape, batch_size, n_samples=n_samples_train
-    )
-    unsupervised_val_loader = get_unsupervised_loader(
-        unsupervised_val_paths, raw_key, patch_shape, batch_size, n_samples=n_samples_val
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    sup_train_loader = get_supervised_loader(
+        data_paths=sup_train_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=2,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train
     )
 
-    if supervised_train_paths is not None:
-        print("Get sup loaders")
-        assert label_key is not None
-        supervised_train_loader = get_supervised_loader(
-            supervised_train_paths, raw_key_supervised, label_key,
-            patch_shape, batch_size, root, n_samples=n_samples_train,
-        )
-        supervised_val_loader = get_supervised_loader(
-            supervised_val_paths, raw_key_supervised, label_key,
-            patch_shape, batch_size, root, n_samples=n_samples_val,
-        )
-    else:
-        supervised_train_loader = None
-        supervised_val_loader = None
-
-    print("Lift off!")
-    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-    trainer = self_training.MeanTeacherTrainer(
-        name=name,
-        model=model,
-        optimizer=optimizer,
-        lr_scheduler=scheduler,
-        pseudo_labeler=pseudo_labeler,
-        unsupervised_loss=loss,
-        unsupervised_loss_and_metric=loss_and_metric,
-        supervised_train_loader=supervised_train_loader,
-        unsupervised_train_loader=unsupervised_train_loader,
-        supervised_val_loader=supervised_val_loader,
-        unsupervised_val_loader=unsupervised_val_loader,
-        supervised_loss=loss,
-        supervised_loss_and_metric=loss_and_metric,
-        logger=self_training.SelfTrainingTensorboardLogger,
-        mixed_precision=True,
-        log_image_interval=100,
-        compile_model=False,
-        device=device,
-        reinit_teacher=reinit_teacher,
-        save_root=root,
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_val_loader = get_supervised_loader(
+        data_paths=sup_val_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=2,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_val
     )
-    trainer.fit(n_iterations)
+
+    # model = get_model()
+
+
+if __name__ == "__main__":
+    parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
+    parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
+    parser.add_argument("--label_key", type=str, help="Dataset key for labels")
+    parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+
+    args = parser.parse_args()
+
+    train_micro_match(args)
