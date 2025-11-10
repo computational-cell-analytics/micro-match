@@ -116,7 +116,7 @@ def main():
 
     # Get a dummy image.
     fpath = fetch_hela_2d_example_data(os.getcwd())  # Storing it in current working dir (too lazy to cache it properly)
-    image = imageio.imread(fpath)
+    image = imageio.imread(fpath).astype("float32")
 
     # Get the model (uncomment the one you want)
     backbone = "dinov3"  # or choose 'dinov3' as other option.
