@@ -1,9 +1,12 @@
 import os
+import pooch
 from typing import Optional
 
 import imageio.v3 as imageio
 
 import torch
+
+from torch_em.model.unetr import UNETR
 
 from micro_sam import util
 from micro_sam.instance_segmentation import get_unetr
@@ -41,16 +44,72 @@ def get_micro_sam_model(
     return model
 
 
-def get_micro_dinov3_model():
+def _get_dino_checkpoints(model_type: str):
+    """Downloads the model checkpoint and returns filepath to it.
+
+    NOTE: I do this because the weights are not open and need some
+    download after form submissions, etc.
+    I'll host it for us locally on owncloud for simplicity.
+    """
+    assert isinstance(model_type, str), "Watch out, we need the 'model_type' name."
+
+    # Let's create a cache directory.
+    save_directory = os.path.expanduser(pooch.os_cache("micro_match/dinov3_models"))
+
+    # HACK: These weights are stored on owncloud for now.
+    urls = {
+        "vit_b": "https://owncloud.gwdg.de/index.php/s/PvTzG3fdo2pnNCz/download",
+        # TODO: Add other models later, ich bin lazy!
+    }
+
+    hashes = {
+        "vit_b": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c",
+        # TODO: Add other model-hashes later, ich bin lazy hier auch!
+    }
+
+    # Download the model weights
+    pooch.retrieve(
+        url=urls[model_type],
+        known_hash=hashes[model_type],
+        fname=model_type,
+        path=save_directory,
+        progressbar=True,
+    )
+
+    # Get the checkpoint path
+    checkpoint_path = os.path.join(save_directory, model_type)
+
+    return checkpoint_path
+
+
+def get_micro_dinov3_model(
+    model_type: str = "vit_b",
+    checkpoint_path: Optional[str] = None,
+    out_channels: int = 3,
+):
     """Returns the DINOv3 model in form of a DINO-UNETR model.
 
     NOTE: I just call it MicroDINO because why not ;)
 
-    TODO: Still waiting on CP to merge DINOv3.
-
-    Construction: Same as MicroSAM (pretrained DINO encoder + conv. decoder)
+    Construction: Same as MicroSAM (pretrained DINO encoder + conv. decoder).
+    The only difference is, for this model, there's only a pretrained encoder.
+    The decoder is initialized from scratch.
     """
-    raise NotImplementedError
+    # Get the UNETR-style model with DINO-encoder.
+    model = UNETR(
+        img_size=1024,  # NOTE: This number could be smaller, matching DINOv3 resolution.
+        backbone="dinov3",
+        encoder=model_type,
+        out_channels=out_channels,
+        resize_input=True,
+        final_activation="Sigmoid",
+        use_skip_connection=False,
+        use_dino_stats=True,
+        encoder_checkpoint=_get_dino_checkpoints(model_type) if checkpoint_path is None else checkpoint_path,
+    )
+    model.to(util.get_device())
+
+    return model
 
 
 def main():
@@ -67,7 +126,7 @@ def main():
         )
     elif backbone == "dinov3":
         model = get_micro_dinov3_model(
-            model_type=""
+            model_type="vit_b"
         )
     else:
         raise ValueError("Something is kaput.")
