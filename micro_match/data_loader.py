@@ -1,5 +1,37 @@
 import torch
+from torchvision import transforms
 import torch_em
+from torch_em.transform import get_augmentations
+
+
+# def weak_augmentations():
+#     augmentations = get_augmentations(ndim=2)
+#     return augmentations
+
+
+def weak_augmentations(p: float = 0.75) -> callable:
+    ''' geklaut from synapse net'''
+    norm = torch_em.transform.raw.standardize
+    aug = transforms.Compose([
+        norm,
+        transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
+        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
+            scale=(0, 0.15), clip_kwargs=False)], p=p
+        ),
+    ])
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
+
+
+def strong_augmentations(p: float = 0.75) -> callable:
+    norm = torch_em.transform.raw.standardize
+    aug = transforms.Compose([
+        norm,
+        transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
+        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
+            scale=(0, 0.15), clip_kwargs=False)], p=p
+        ),
+    ])
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
 
 
 def get_supervised_loader(
@@ -21,8 +53,11 @@ def get_supervised_loader(
         label_transform = torch_em.transform.label.connected_components
     transform = torch_em.transform.Compose(
         torch_em.transform.PadIfNecessary(patch_shape),
-        torch_em.transform.get_augmentations(3),
+        torch_em.transform.get_augmentations(2),
     )
+
+    label_transform = None
+    transform = None
 
     num_workers = 4 * batch_size
     # num_workers = 0
@@ -49,23 +84,23 @@ def get_supervised_loader(
     return loader
 
 
-def get_unsupervised_loader(data_paths, raw_key, ndim, patch_shape, batch_size, n_samples):
-    roi = None
+def get_unsupervised_loader(
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples
+):
 
-    # raw_transform = torch_em.transform.get_raw_transform()  # Standardization
-    # transform = torch_em.transform.get_augmentations(ndim=3)  # Flips
+    raw_transform = torch_em.transform.get_raw_transform()  # Standardization
+    augmentations = (weak_augmentations(), strong_augmentations())
 
-    # augmentations = (weak_augmentations(), weak_augmentations())
     datasets = [
         torch_em.data.RawDataset(
             path,
             raw_key,
-            ndim,
             patch_shape,
-            raw_transform=None,
-            transform=None,
-            augmentations=None,
-            roi=roi,
+            raw_transform,
+            n_samples=n_samples,
+            ndim=ndim,
+            augmentations=augmentations,
+            micro_match=True,
         )
         for path in data_paths
     ]

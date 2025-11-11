@@ -2,36 +2,33 @@ import configargparse
 from glob import glob
 import os
 import torch
-import torch_em
 import torch_em.self_training as self_training
 from data_loader import get_supervised_loader, get_unsupervised_loader
-
-# def get_model():
-#     ...
+from get_models import get_micro_sam_model
+from micro_match import MicroMatchTrainer
 
 
 def train_micro_match(args):
 
-    # unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
-    # print(unsup_train_paths)
-    # unsupervised_train_loader = get_unsupervised_loader(
-    #     data_paths=unsup_train_paths,
-    #     raw_key=args.raw_key,
-    #     ndim=2,
-    #     patch_shape=args.patch_shape,
-    #     batch_size=args.batch_size,
-    #     n_samples=args.n_samples_train
-    # )
+    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    unsup_train_loader = get_unsupervised_loader(
+        data_paths=unsup_train_paths,
+        raw_key=args.raw_key,
+        ndim=2,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train
+    )
 
-    # unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
-    # unsupervised_train_loader = get_unsupervised_loader(
-    #     data_paths=unsup_val_paths,
-    #     raw_key=args.raw_key,
-    #     ndim=2,
-    #     patch_shape=args.patch_shape,
-    #     batch_size=args.batch_size,
-    #     n_samples=args.n_samples_train
-    # )
+    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    unsup_val_loader = get_unsupervised_loader(
+        data_paths=unsup_val_paths,
+        raw_key=args.raw_key,
+        ndim=2,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train
+    )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
     sup_train_loader = get_supervised_loader(
@@ -55,7 +52,40 @@ def train_micro_match(args):
         n_samples=args.n_samples_val
     )
 
-    # model = get_model()
+    model = get_micro_sam_model()
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
+    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=0.9)
+
+    loss = self_training.DefaultSelfTrainingLoss()
+    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    trainer = MicroMatchTrainer(
+        name="test-die-erste",
+        model=model,
+        optimizer=optimizer,
+        lr_scheduler=scheduler,
+        pseudo_labeler=pseudo_labeler,
+        unsupervised_loss=loss,
+        unsupervised_loss_and_metric=loss_and_metric,
+        supervised_train_loader=sup_train_loader,
+        unsupervised_train_loader=unsup_train_loader,
+        supervised_val_loader=sup_val_loader,
+        unsupervised_val_loader=unsup_val_loader,
+        supervised_loss=loss,
+        supervised_loss_and_metric=loss_and_metric,
+        logger=self_training.SelfTrainingTensorboardLogger,
+        mixed_precision=True,
+        log_image_interval=100,
+        compile_model=False,
+        device=device,
+        reinit_teacher=False,
+        save_root="./",
+    )
+    n_iterations = 10
+    trainer.fit(n_iterations)
 
 
 if __name__ == "__main__":
