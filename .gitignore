@@ -1,3 +1,5 @@
 __pycache__/
 
 micro_match.egg-info/
+
+*.png
