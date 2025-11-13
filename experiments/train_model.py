@@ -3,9 +3,9 @@ from glob import glob
 import os
 import torch
 import torch_em.self_training as self_training
-from data_loader import get_supervised_loader, get_unsupervised_loader
-from get_models import get_micro_sam_model
-from micro_match import MicroMatchTrainer
+from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
+from micro_match.get_models import get_micro_sam_model
+from micro_match.micro_match_trainer import MicroMatchTrainer
 
 
 def train_micro_match(args):
