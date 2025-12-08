@@ -3,9 +3,13 @@ from glob import glob
 import os
 import torch
 import torch_em.self_training as self_training
+
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_micro_sam_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
+from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+
+
 
 
 def train_micro_match(args):
@@ -38,7 +42,8 @@ def train_micro_match(args):
         ndim=2,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train
+        n_samples=args.n_samples_train,
+        add_distance_transform=True,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -49,7 +54,8 @@ def train_micro_match(args):
         ndim=2,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val
+        n_samples=args.n_samples_val,
+        add_distance_transform=True,
     )
 
     model = get_micro_sam_model()
@@ -58,8 +64,8 @@ def train_micro_match(args):
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=0.9)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    loss = MicroMatchTrainingLoss()
+    loss_and_metric = MicroMatchTrainingLossAndMetric()
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = MicroMatchTrainer(
@@ -76,7 +82,7 @@ def train_micro_match(args):
         unsupervised_val_loader=unsup_val_loader,
         supervised_loss=loss,
         supervised_loss_and_metric=loss_and_metric,
-        logger=self_training.SelfTrainingTensorboardLogger,
+        logger=None,  #self_training.SelfTrainingTensorboardLogger,
         mixed_precision=True,
         log_image_interval=100,
         compile_model=False,

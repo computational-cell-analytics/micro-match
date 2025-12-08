@@ -2,6 +2,7 @@ import torch
 from torchvision import transforms
 import torch_em
 from torch_em.transform import get_augmentations
+from torch_em.transform.label import PerObjectDistanceTransform
 
 
 # def weak_augmentations():
@@ -43,20 +44,27 @@ def get_supervised_loader(
     batch_size,
     n_samples,
     rois=None,
-    add_boundary_transform=True,
+    add_boundary_transform=False,
+    add_distance_transform=True,
     label_dtype=torch.float32,
 ):
 
     if add_boundary_transform:
         label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
+    elif add_distance_transform:
+        label_transform = PerObjectDistanceTransform(  # NOTE: help!
+            distances=True,
+            boundary_distances=True,
+            directed_distances=False,
+            foreground=True,
+            instances=False,
+        )
     else:
         label_transform = torch_em.transform.label.connected_components
     transform = torch_em.transform.Compose(
         torch_em.transform.PadIfNecessary(patch_shape),
         torch_em.transform.get_augmentations(2),
     )
-
-    label_transform = None
     transform = None
 
     num_workers = 4 * batch_size

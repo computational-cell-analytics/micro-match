@@ -8,3 +8,7 @@ dependencies:
     - torch_em
     - tensorboard
     - configargparse
+    - pooch
+    - micro_sam
+    - pip
+        - -e .
