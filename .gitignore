@@ -1,5 +1,10 @@
+# Ignore other things
 __pycache__/
-
 micro_match.egg-info/
-
 *.png
+checkpoints/
+logs/
+*.tif
+*.h5
+*.zarr
+*.pt
