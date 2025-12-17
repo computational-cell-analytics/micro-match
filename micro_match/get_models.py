@@ -47,7 +47,7 @@ def get_micro_sam_model(
 def get_micro_sam2_model(
     model_type: str = "hvit_b",
     checkpoint_path: Optional[str] = None,
-    out_channels: int = 3,
+    out_channels: int = 1,
     use_strip_pooling: bool = False,  # NOTE: Let's not worry too much about this parameter rn.
 ):
     """Returns the MicroSAM2 model in form of SAM2-UNETR model.
