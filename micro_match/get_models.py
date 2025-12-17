@@ -58,13 +58,14 @@ def get_micro_sam2_model(
     The decoders are not pretrained in this model (yet), hence randomly initialized.
     """
     model = UNETR3D(
-        model_type=model_type,
+        encoder=model_type,
         backbone="sam2",  # NOTE: Hard-coded atm, could be replaced by other transformers adopted in torch-em.
         out_channels=out_channels,
         img_size=1024,  # NOTE: Expose this later to play with for DINOv3?
         final_activation="Sigmoid",  # NOTE: Hard-coded atm.
         checkpoint_path=checkpoint_path,
         use_strip_pooling=use_strip_pooling,
+        use_skip_connection=False,
     )
 
     return model
