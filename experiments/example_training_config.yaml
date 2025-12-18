@@ -7,6 +7,6 @@ output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/"
 
 patch_shape: [1, 256, 256]
 batch_size: 1
-n_iterations: 10000
+n_iterations: 20
 n_samples_train: 500
 n_samples_val: 20

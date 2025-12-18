@@ -95,7 +95,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         for i, ((x_s, y_s), x_u) in enumerate(train_loader):
 
             x_s, y_s = x_s.to(self.device, non_blocking=True), y_s.to(self.device, non_blocking=True)
-            x_u, = x_u.to(self.device, non_blocking=True)
+            x_u = x_u.to(self.device, non_blocking=True)
 
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
@@ -128,20 +128,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     label_filter_inv,
                     pred_dim=2,
                 )
-            # import napari
-            # v = napari.Viewer()
-            # v.add_image(x_u_w.cpu().numpy())
-            # v.add_image(x_u_s1.cpu().numpy())
-            # v.add_image(x_u_s2.cpu().numpy())
-            # v.add_image(x_u_inv.cpu().numpy())
-            # v.add_image(x_u_s1_inv.cpu().numpy())
-            # v.add_image(x_u_s2_inv.cpu().numpy())
-            # v.add_image(pseudo_labels_inv[0].detach().cpu().numpy())
-            # v.add_image(pred_s1_inv[0].detach().cpu().numpy())
-            # v.add_image(pred_s2_inv[0].detach().cpu().numpy())
-            # v.add_image(x_u.cpu().numpy())
-            # napari.run()
-            # breakpoint()
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
@@ -203,8 +189,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             )
 
             with forward_context():
-                prediction = self.model(x)
-                loss, metric = self.supervised_loss_and_metric(prediction, y)
+                pred = self.model(x)
+                loss, metric = self.supervised_loss_and_metric(pred, y)
             loss_val += loss.item()
             metric_val += metric.item()
 
@@ -212,8 +198,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         loss_val /= len(self.supervised_val_loader)
 
         if self.logger is not None:
-            with forward_context():
-                pred = prediction
             self.logger.log_validation_supervised(
                 self._iteration, metric_val, loss_val, x, y, pred
             )
@@ -224,23 +208,31 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         metric_val = 0.0
         loss_val = 0.0
 
-        for x_w, x_s1, x_s2 in self.unsupervised_val_loader:
-            x_w, x_s1, x_s2 = (
-                x_w.to(self.device, non_blocking=True),
-                x_s1.to(self.device, non_blocking=True),
-                x_s2.to(self.device, non_blocking=True)
-            )
+        for x in self.unsupervised_val_loader:
+            x = x.to(self.device, non_blocking=True)
 
+            # apply augmentations
+            x_w = self.augmenter.weak_transform(x)
+            x_s1, x_s2 = self.augmenter.strong_transform(x)
+
+            # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context():
-                pseudo_labels, label_filter = self.pseudo_labeler(
-                    self.teacher, x_w
+                pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_w)
+                pseudo_labels_inv = self.augmenter.weak_reverse_transform(pseudo_labels)
+                label_filter_inv = self.augmenter.weak_reverse_transform(label_filter)
+
+                predictions = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
+                pred_s1_inv, pred_s2_inv = (
+                    self.augmenter.strong_reverse_transform(
+                        predictions[0], predictions[1]
+                    )
                 )
-                loss, metric, predictions = self.unsupervised_loss_and_metric(
-                    self.model,
-                    torch.stack((x_s1, x_s2)),
-                    pseudo_labels,
-                    label_filter,
-                    predict_fn=self.predict_with_comp_drop,
+
+                loss, metric = self.unsupervised_loss_and_metric(
+                    torch.stack((pred_s1_inv, pred_s2_inv)),
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                    pred_dim=2,
                 )
             loss_val += loss.item()
             metric_val += metric.item()
@@ -249,9 +241,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         loss_val /= len(self.unsupervised_val_loader)
 
         if self.logger is not None:
-            with forward_context():
-                pred_s1 = predictions[0]
-                pred_s2 = predictions[1]
             self.logger.log_validation_unsupervised(
                 self._iteration,
                 metric_val,
@@ -259,8 +248,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 x_w,
                 x_s1,
                 x_s2,
-                pred_s1,
-                pred_s2,
+                predictions[0],
+                predictions[1],
                 pseudo_labels,
                 label_filter,
             )
@@ -268,6 +257,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         self.pseudo_labeler.step(
             metric_val, self._epoch
         )
+
+        self.augmenter.reset_all()
 
         return metric_val
 

@@ -1,5 +1,4 @@
 import torch
-import kornia
 import kornia.augmentation as K
 
 
@@ -54,11 +53,7 @@ class InvertibleAugmenter(torch.nn.Module):
         return x_w
 
     def weak_reverse_transform(self, out: torch.Tensor) -> torch.Tensor:
-
         pred_w_inv = self.weak_trafo.inverse(out, params=self.weak_params)
-        # pred_w_inv = inv(out)
-
-        # self._reset_weak()
         return pred_w_inv
 
     def _reset_strong(self):
@@ -87,7 +82,6 @@ class InvertibleAugmenter(torch.nn.Module):
         pred_s1_inv = self.strong_trafo1.inverse(out1, params=self.strong_params1)
         pred_s2_inv = self.strong_trafo2.inverse(out2, params=self.strong_params2)
 
-        # self._reset_strong()
         return pred_s1_inv, pred_s2_inv
 
     def reset_all(self):
