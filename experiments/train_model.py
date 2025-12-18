@@ -2,12 +2,14 @@ import configargparse
 from glob import glob
 import os
 import torch
+from torch import nn
 import torch_em.self_training as self_training
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_micro_sam_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+from micro_match.logger import MicroMatchTensorboardLogger
 
 
 
@@ -69,7 +71,7 @@ def train_micro_match(args):
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = MicroMatchTrainer(
-        name="test-die-erste",
+        name=args.model_name,
         model=model,
         optimizer=optimizer,
         lr_scheduler=scheduler,
@@ -82,7 +84,7 @@ def train_micro_match(args):
         unsupervised_val_loader=unsup_val_loader,
         supervised_loss=loss,
         supervised_loss_and_metric=loss_and_metric,
-        logger=None,  #self_training.SelfTrainingTensorboardLogger,
+        logger=MicroMatchTensorboardLogger,
         mixed_precision=True,
         log_image_interval=100,
         compile_model=False,
@@ -90,14 +92,15 @@ def train_micro_match(args):
         reinit_teacher=False,
         save_root="./",
     )
-    n_iterations = 10
-    trainer.fit(n_iterations)
+
+    trainer.fit(args.n_iterations)
 
 
 if __name__ == "__main__":
     parser = configargparse.ArgumentParser()
     parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
 
+    parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
     parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
@@ -106,6 +109,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
 

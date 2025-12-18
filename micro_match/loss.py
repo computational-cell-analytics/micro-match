@@ -1,21 +1,25 @@
 from typing import Optional, Callable
 
 import torch
-import torch_em
 import torch.nn as nn
 from torch_em.loss import DiceLoss
 
 
 class MicroMatchTrainingLoss(nn.Module):
 
-    def __init__(self, loss: nn.Module = torch_em.loss.DiceLoss(), activation: Optional[nn.Module] = None):
+    def __init__(self, loss: nn.Module = DiceLoss(), activation: Optional[nn.Module] = None):
         super().__init__()
         self.activation = activation
         self.loss = loss
         self.init_kwargs = {}
 
     def __call__(
-        self, model: nn.Module, input_: torch.Tensor, labels: torch.Tensor, label_filter: Optional[torch.Tensor] = None, predict_fn: Optional[Callable] = None
+        self,
+        model: nn.Module,
+        input_: torch.Tensor,
+        labels: torch.Tensor,
+        label_filter: Optional[torch.Tensor] = None,
+        predict_fn: Optional[Callable] = None,
     ) -> torch.Tensor:
         """Compute the loss for self-training.
 
@@ -29,7 +33,7 @@ class MicroMatchTrainingLoss(nn.Module):
             The loss value.
         """
         if predict_fn is not None:
-            print("predict with complementary dropout")
+            # print("predict with complementary dropout")
             predictions = predict_fn(model, input_)
             if self.activation is not None:
                 predictions = self.activation(predictions)
@@ -39,9 +43,10 @@ class MicroMatchTrainingLoss(nn.Module):
                 loss = (self.loss(
                     predictions[0] * label_filter, labels * label_filter
                 ) + self.loss(predictions[1] * label_filter, labels * label_filter)) / 2
+            return loss, predictions
 
         else:
-            print("supervised with 1 input")
+            # print("supervised with 1 input")
             prediction = model(input_)
             if self.activation is not None:
                 prediction = self.activation(prediction)
@@ -49,7 +54,7 @@ class MicroMatchTrainingLoss(nn.Module):
                 loss = self.loss(prediction, labels)
             else:
                 loss = self.loss(prediction * label_filter, labels * label_filter)
-        return loss
+            return loss, prediction
 
 
 class MicroMatchTrainingLossAndMetric(nn.Module):
@@ -65,8 +70,8 @@ class MicroMatchTrainingLossAndMetric(nn.Module):
     """
     def __init__(
         self,
-        loss: nn.Module = torch_em.loss.DiceLoss(),
-        metric: nn.Module = torch_em.loss.DiceLoss(),
+        loss: nn.Module = DiceLoss(),
+        metric: nn.Module = DiceLoss(),
         activation: Optional[nn.Module] = None
     ):
         super().__init__()
@@ -75,23 +80,28 @@ class MicroMatchTrainingLossAndMetric(nn.Module):
         self.metric = metric
         self.init_kwargs = {}
 
-    def __call__(self, model, input_, labels, label_filter=None):
+    def __call__(
+        self,
+        model: nn.Module,
+        input_: torch.Tensor,
+        labels: torch.Tensor,
+        label_filter: Optional[torch.Tensor] = None,
+        predict_fn: Optional[Callable] = None,
+    ):
 
-        if input_.dim() == 5:  # TODO: only works for 2d input
-            input_s1 = input_[0]
-            input_s2 = input_[1]
-            prediction_s1 = model(input_s1)
-            prediction_s2 = model(input_s2)
+        if predict_fn is not None:
+            # print("predict with complementary dropout")
+            predictions = predict_fn(model, input_)
             if self.activation is not None:
-                prediction_s1 = self.activation(prediction_s1)
-                prediction_s2 = self.activation(prediction_s2)
+                predictions = self.activation(predictions)
             if label_filter is None:
-                loss = (self.loss(prediction_s1, labels) + self.loss(prediction_s2, labels)) / 2
+                loss = (self.loss(predictions[0], labels) + self.loss(predictions[1], labels)) / 2
             else:
                 loss = (self.loss(
-                    prediction_s1 * label_filter, labels * label_filter
-                ) + self.loss(prediction_s2 * label_filter, labels * label_filter)) / 2
-            metric = (self.metric(prediction_s1, labels) + self.metric(prediction_s2, labels)) / 2
+                    predictions[0] * label_filter, labels * label_filter
+                ) + self.loss(predictions[1] * label_filter, labels * label_filter)) / 2
+            metric = (self.metric(predictions[0], labels) + self.metric(predictions[1], labels)) / 2
+            return loss, metric, predictions
 
         else:
             prediction = model(input_)
@@ -103,4 +113,4 @@ class MicroMatchTrainingLossAndMetric(nn.Module):
                 loss = self.loss(prediction * label_filter, labels * label_filter)
             metric = self.metric(prediction, labels)
 
-        return loss, metric
+        return loss, metric, prediction
