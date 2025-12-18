@@ -9,6 +9,7 @@ from micro_match.data_loader import get_supervised_loader, get_unsupervised_load
 from micro_match.get_models import get_micro_sam_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+from micro_match.augmentation import InvertibleAugmenter
 from micro_match.logger import MicroMatchTensorboardLogger
 
 
@@ -69,6 +70,8 @@ def train_micro_match(args):
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
 
+    augmenter = InvertibleAugmenter()
+
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = MicroMatchTrainer(
         name=args.model_name,
@@ -91,6 +94,7 @@ def train_micro_match(args):
         device=device,
         reinit_teacher=False,
         save_root="./",
+        augmenter=augmenter,
     )
 
     trainer.fit(args.n_iterations)

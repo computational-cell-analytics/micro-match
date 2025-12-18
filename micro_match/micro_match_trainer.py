@@ -16,10 +16,10 @@ class MicroMatchTrainer(MeanTeacherTrainer):
     """
 
     def __init__(
-        self,
-        **kwargs,
+        self, augmenter, **kwargs
     ):
         super().__init__(**kwargs)
+        self.augmenter = augmenter
 
     def unetr_decoder_prediction(self, model, features, input_shape, original_shape):
 
@@ -92,31 +92,56 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         n_iter = 0
         t_per_iter = time.time()
 
-        for i, ((x_s, y_s), (x_u_w, x_u_s1, x_u_s2)) in enumerate(train_loader):
+        for i, ((x_s, y_s), x_u) in enumerate(train_loader):
 
             x_s, y_s = x_s.to(self.device, non_blocking=True), y_s.to(self.device, non_blocking=True)
-            x_u_w, x_u_s1, x_u_s2 = (
-                x_u_w.to(self.device, non_blocking=True),
-                x_u_s1.to(self.device, non_blocking=True),
-                x_u_s2.to(self.device, non_blocking=True),
-            )
-            print(x_s.shape, y_s.shape)
-            # supervised loss (supervised student prediction)
-            supervised_loss, pred_s = self.supervised_loss(self.model, x_s, y_s)
+            x_u, = x_u.to(self.device, non_blocking=True)
 
-            # # Compute the pseudo labels (unsupervised teacher prediction)
+            # supervised loss (supervised student prediction)
+            pred_s = self.model(x_s)
+            supervised_loss = self.supervised_loss(pred_s, y_s)
+
+            # apply augmentations
+            x_u_w = self.augmenter.weak_transform(x_u)
+            x_u_s1, x_u_s2 = self.augmenter.strong_transform(x_u)
+
+            # x_u_inv = self.augmenter.weak_reverse_transform(x_u_w)
+            # x_u_s1_inv, x_u_s2_inv = self.augmenter.strong_reverse_transform(x_u_s1, x_u_s2)
+
+            # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
-                pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)  # mask_u_w is analogous to pseudo_labels
+                pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
+                pseudo_labels_inv = self.augmenter.weak_reverse_transform(pseudo_labels)
+                label_filter_inv = self.augmenter.weak_reverse_transform(label_filter)
 
             # Perform unsupervised training
             with forward_context():
-                unsupervised_loss, predictions_u = self.unsupervised_loss(
-                    self.model,
-                    torch.stack((x_u_s1, x_u_s2)),
-                    pseudo_labels,
-                    label_filter,
-                    predict_fn=self.predict_with_comp_drop,
+                predictions_u = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
+                pred_s1_inv, pred_s2_inv = (
+                    self.augmenter.strong_reverse_transform(
+                        predictions_u[0], predictions_u[1]
+                    )
                 )
+                unsupervised_loss = self.unsupervised_loss(
+                    torch.stack((pred_s1_inv, pred_s2_inv)),
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                    pred_dim=2,
+                )
+            # import napari
+            # v = napari.Viewer()
+            # v.add_image(x_u_w.cpu().numpy())
+            # v.add_image(x_u_s1.cpu().numpy())
+            # v.add_image(x_u_s2.cpu().numpy())
+            # v.add_image(x_u_inv.cpu().numpy())
+            # v.add_image(x_u_s1_inv.cpu().numpy())
+            # v.add_image(x_u_s2_inv.cpu().numpy())
+            # v.add_image(pseudo_labels_inv[0].detach().cpu().numpy())
+            # v.add_image(pred_s1_inv[0].detach().cpu().numpy())
+            # v.add_image(pred_s2_inv[0].detach().cpu().numpy())
+            # v.add_image(x_u.cpu().numpy())
+            # napari.run()
+            # breakpoint()
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
@@ -162,6 +187,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 break
             progress.update(1)
 
+            self.augmenter.reset_all()
+
         t_per_iter = (time.time() - t_per_iter) / n_iter
         return t_per_iter
 
@@ -176,7 +203,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             )
 
             with forward_context():
-                loss, metric, prediction = self.supervised_loss_and_metric(self.model, x, y)
+                prediction = self.model(x)
+                loss, metric = self.supervised_loss_and_metric(prediction, y)
             loss_val += loss.item()
             metric_val += metric.item()
 
