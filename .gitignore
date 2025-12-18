@@ -4,5 +4,7 @@ micro_match.egg-info/
 
 *.png
 
-./experiments/checkpoints
-./experiments/logs
+experiments/checkpoints
+experiments/logs
+
+*.out
