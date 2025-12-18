@@ -3,3 +3,6 @@ __pycache__/
 micro_match.egg-info/
 
 *.png
+
+./experiments/checkpoints
+./experiments/logs
