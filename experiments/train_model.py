@@ -90,7 +90,7 @@ def train_micro_match(args):
         compile_model=False,
         device=device,
         reinit_teacher=False,
-        save_root="./",
+        save_root=args.output_dir,
         augmenter=augmenters,
     )
 

@@ -16,28 +16,28 @@ DEFAULT_STRONG_AUGMENTATIONS = [
 ]
 
 
-def get_intensity_augmentations(p: float = 0.75) -> callable:
-    norm = torch_em.transform.raw.standardize
+def get_intensity_augmentations(aug_name, p: float = 0.75) -> callable:
     aug = transforms.Compose([
         transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
         transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
             scale=(0, 0.15), clip_kwargs=False)], p=p
         ),
     ])
-    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
+    return torch_em.transform.raw.get_raw_transform(augmentation1=aug)  # wrapper needed?
 
 
-def get_geometrical_augmentations(aug_list, p: float = 0.75) -> callable:
+def get_geometrical_augmentations(aug_name, p: float = 0.75) -> callable:
+    aug_list = []
     return K.AugmentationSequential(*aug_list, data_keys=["input"])
 
 
 def get_augmentations(aug_name: str):
     if aug_name == "weak":
-        intensity_transforms = get_intensity_augmentations()
-        geometrical_transforms = get_geometrical_augmentations()
+        intensity_transforms = get_intensity_augmentations(aug_name)
+        geometrical_transforms = get_geometrical_augmentations(aug_name)
     if aug_name == "strong":
-        intensity_transforms = get_intensity_augmentations()
-        geometrical_transforms = get_geometrical_augmentations()
+        intensity_transforms = get_intensity_augmentations(aug_name)
+        geometrical_transforms = get_geometrical_augmentations(aug_name)
     else:
         raise ValueError(f"aug_name must be 'weak' or 'strong', got {aug_name}")
 
