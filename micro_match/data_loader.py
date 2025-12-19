@@ -1,19 +1,6 @@
 import torch
-from torchvision import transforms
 import torch_em
-from torch_em.transform import get_augmentations
 from torch_em.transform.label import PerObjectDistanceTransform
-
-
-def get_intensity_augmentations(p: float = 0.75) -> callable:
-    norm = torch_em.transform.raw.standardize
-    aug = transforms.Compose([
-        transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
-        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
-            scale=(0, 0.15), clip_kwargs=False)], p=p
-        ),
-    ])
-    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
 
 
 def get_supervised_loader(
@@ -74,7 +61,6 @@ def get_unsupervised_loader(
 ):
 
     raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
-    # raw_transform = get_intensity_augmentations()  # Standardization + intensity augmentations
 
     datasets = [
         torch_em.data.RawDataset(

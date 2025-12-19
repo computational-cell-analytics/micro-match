@@ -1,13 +1,7 @@
 import time
-from copy import deepcopy
-from typing import Callable, Optional
 
 import torch
-import torch_em
-from torch_em.util import get_constructor_arguments
-from torch_em.self_training.mean_teacher import MeanTeacherTrainer, Dummy
-
-from torch_em.self_training.logger import SelfTrainingTensorboardLogger
+from torch_em.self_training.mean_teacher import MeanTeacherTrainer
 
 
 class MicroMatchTrainer(MeanTeacherTrainer):
@@ -102,8 +96,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
             # apply augmentations
-            x_u_w = self.augmenter.weak_transform(x_u)
-            x_u_s1, x_u_s2 = self.augmenter.strong_transform(x_u)
+            x_u_w = self.augmenter.weak.transform(x_u)
+            x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
             # x_u_inv = self.augmenter.weak_reverse_transform(x_u_w)
             # x_u_s1_inv, x_u_s2_inv = self.augmenter.strong_reverse_transform(x_u_s1, x_u_s2)
@@ -111,17 +105,14 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
-                pseudo_labels_inv = self.augmenter.weak_reverse_transform(pseudo_labels)
-                label_filter_inv = self.augmenter.weak_reverse_transform(label_filter)
+                pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
+                label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
 
             # Perform unsupervised training
             with forward_context():
                 predictions_u = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
-                pred_s1_inv, pred_s2_inv = (
-                    self.augmenter.strong_reverse_transform(
-                        predictions_u[0], predictions_u[1]
-                    )
-                )
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions_u[0])
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions_u[1])
                 unsupervised_loss = self.unsupervised_loss(
                     torch.stack((pred_s1_inv, pred_s2_inv)),
                     pseudo_labels_inv,
@@ -191,7 +182,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             with forward_context():
                 pred = self.model(x)
                 loss, metric = self.supervised_loss_and_metric(pred, y)
-            loss_val += loss.item()
+                loss_val += loss.item()
             metric_val += metric.item()
 
         metric_val /= len(self.supervised_val_loader)
@@ -212,21 +203,18 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             x = x.to(self.device, non_blocking=True)
 
             # apply augmentations
-            x_w = self.augmenter.weak_transform(x)
-            x_s1, x_s2 = self.augmenter.strong_transform(x)
+            x_w = self.augmenter.weak.transform(x)
+            x_s1, x_s2 = self.augmenter.strong1.transform(x), self.augmenter.strong2.transform(x)
 
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_w)
-                pseudo_labels_inv = self.augmenter.weak_reverse_transform(pseudo_labels)
-                label_filter_inv = self.augmenter.weak_reverse_transform(label_filter)
+                pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
+                label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
 
                 predictions = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
-                pred_s1_inv, pred_s2_inv = (
-                    self.augmenter.strong_reverse_transform(
-                        predictions[0], predictions[1]
-                    )
-                )
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions[0])
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions[1])
 
                 loss, metric = self.unsupervised_loss_and_metric(
                     torch.stack((pred_s1_inv, pred_s2_inv)),

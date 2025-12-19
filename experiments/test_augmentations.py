@@ -4,7 +4,10 @@ import napari
 
 
 def main():
-    with z5py.File("/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/train/data_block_1.n5", "r") as f:
+    with z5py.File(
+        "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/train/data_block_1.n5",
+        "r",
+    ) as f:
         raw = f["raw"]
 
     patch_2d = raw[1, 0:256, 0:256]

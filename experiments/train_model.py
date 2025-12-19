@@ -2,17 +2,14 @@ import configargparse
 from glob import glob
 import os
 import torch
-from torch import nn
 import torch_em.self_training as self_training
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_micro_sam_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
-from micro_match.augmentation import InvertibleAugmenter
+from micro_match.augmentation import MicroMatchAugmenters, get_augmentations, InvertibleAugmenter
 from micro_match.logger import MicroMatchTensorboardLogger
-
-
 
 
 def train_micro_match(args):
@@ -70,7 +67,7 @@ def train_micro_match(args):
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
 
-    augmenter = InvertibleAugmenter()
+    augmenters = MicroMatchAugmenters()
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = MicroMatchTrainer(
@@ -94,7 +91,7 @@ def train_micro_match(args):
         device=device,
         reinit_teacher=False,
         save_root="./",
-        augmenter=augmenter,
+        augmenter=augmenters,
     )
 
     trainer.fit(args.n_iterations)

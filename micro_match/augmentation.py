@@ -1,4 +1,7 @@
+from typing import Callable
 import torch
+import torch_em
+from torchvision import transforms
 import kornia.augmentation as K
 
 
@@ -13,77 +16,74 @@ DEFAULT_STRONG_AUGMENTATIONS = [
 ]
 
 
+def get_intensity_augmentations(p: float = 0.75) -> callable:
+    norm = torch_em.transform.raw.standardize
+    aug = transforms.Compose([
+        transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
+        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
+            scale=(0, 0.15), clip_kwargs=False)], p=p
+        ),
+    ])
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
+
+
+def get_geometrical_augmentations(aug_list, p: float = 0.75) -> callable:
+    return K.AugmentationSequential(*aug_list, data_keys=["input"])
+
+
+def get_augmentations(aug_name: str):
+    if aug_name == "weak":
+        intensity_transforms = get_intensity_augmentations()
+        geometrical_transforms = get_geometrical_augmentations()
+    if aug_name == "strong":
+        intensity_transforms = get_intensity_augmentations()
+        geometrical_transforms = get_geometrical_augmentations()
+    else:
+        raise ValueError(f"aug_name must be 'weak' or 'strong', got {aug_name}")
+
+    return intensity_transforms, geometrical_transforms
+
+
 class InvertibleAugmenter(torch.nn.Module):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
 
-    def get_augmentations(
+    def __init__(
         self,
-        aug_list
-    ) -> K.AugmentationSequential:
+        intensity_transforms: Callable[[torch.Tensor], torch.Tensor],
+        geometrical_transforms: K.AugmentationSequential,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.intensity_transforms = intensity_transforms
+        self.geometrical_transforms = geometrical_transforms
 
-        return K.AugmentationSequential(
-            *aug_list,
-            data_keys=["input"],
-        )
+    def reset(self):
+        self.params = None
 
-    def _select_trafo(self, aug_type="weak"):
-        if aug_type == "strong":
-            trafo = DEFAULT_STRONG_AUGMENTATIONS
-        elif aug_type == "weak":
-            trafo = DEFAULT_WEAK_AUGMENTATIONS
-        else:
-            raise ValueError(f"aug_type must be 'weak' or 'strong', got {aug_type}")
+    def transform(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.intensity_transforms(x)
+        x = self.geometrical_transforms(x)
 
-        trafo = self.get_augmentations(trafo)
-        return trafo
+        self.params = self.geometrical_transforms._params
 
-    def _reset_weak(self):
-        self.weak_trafo = None
-        self.weak_params = None
+        return x
 
-    def weak_transform(self, x):
-        # Step 1: Select the augmentations from a pool of augmentations at random
-        self.weak_trafo = self._select_trafo(aug_type="weak")
+    def reverse_transform(self, x: torch.Tensor) -> torch.Tensor:
+        x_inv = self.geometrical_transforms.inverse(x, params=self.params)
+        return x_inv
 
-        # Step 2: Apply the transform
-        x_w = self.weak_trafo(x)
-        self.weak_params = self.weak_trafo._params
 
-        return x_w
-
-    def weak_reverse_transform(self, out: torch.Tensor) -> torch.Tensor:
-        pred_w_inv = self.weak_trafo.inverse(out, params=self.weak_params)
-        return pred_w_inv
-
-    def _reset_strong(self):
-        self.strong_trafo1 = None
-        self.strong_params1 = None
-
-        self.strong_trafo2 = None
-        self.strong_params2 = None
-
-    def strong_transform(self, x):
-        # Step 1: Select the augmentations from a pool of augmentations at random
-        self.strong_trafo1 = self._select_trafo(aug_type="strong")
-        self.strong_trafo2 = self._select_trafo(aug_type="strong")
-
-        # Step 2: Apply the transform
-        x_s1 = self.strong_trafo1(x)
-        x_s2 = self.strong_trafo2(x)
-
-        self.strong_params1 = self.strong_trafo1._params
-        self.strong_params2 = self.strong_trafo2._params
-
-        return x_s1, x_s2
-
-    def strong_reverse_transform(self, out1: torch.Tensor,  out2: torch.Tensor) -> torch.Tensor:
-
-        pred_s1_inv = self.strong_trafo1.inverse(out1, params=self.strong_params1)
-        pred_s2_inv = self.strong_trafo2.inverse(out2, params=self.strong_params2)
-
-        return pred_s1_inv, pred_s2_inv
+class MicroMatchAugmenters:
+    def __init__(
+        self,
+        weak=None,
+        strong1=None,
+        strong2=None,
+    ):
+        self.weak = weak or InvertibleAugmenter(get_augmentations("weak"))
+        self.strong1 = strong1 or InvertibleAugmenter(get_augmentations("strong"))
+        self.strong2 = strong2 or InvertibleAugmenter(get_augmentations("strong"))
 
     def reset_all(self):
-        self._reset_weak()
-        self._reset_strong()
+        self.weak.reset()
+        self.strong1.reset()
+        self.strong2.reset()
