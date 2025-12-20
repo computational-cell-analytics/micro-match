@@ -1,19 +1,34 @@
 from typing import Callable
+import kornia
 import torch
 import torch_em
 from torchvision import transforms
 import kornia.augmentation as K
 
 
-DEFAULT_WEAK_AUGMENTATIONS = [
-    K.RandomHorizontalFlip(p=1.0),
-    K.RandomRotation90(times=1),
-]
+DEFAULT_WEAK_2D_AUGMENTATIONS = {
+    "intensity": {
+        "GaussianBlur": {},
+        "AdditiveGaussianNoise": {"scale": (0, 0.15), "clip_kwargs": False},
+    },
+    "geometrical": {
+        "RandomHorizontalFlip": {},
+        "RandomVerticalFlip": {},
+        "RandomRotation90": {"times": 1},
+    }
+}
 
-DEFAULT_STRONG_AUGMENTATIONS = [
-    K.RandomHorizontalFlip(),
-    K.RandomRotation90(times=1),
-]
+DEFAULT_STRONG_AUGMENTATIONS = {
+    "intensity": {
+        "GaussianBlur": {},
+        "AdditiveGaussianNoise": {"scale": (0, 0.15), "clip_kwargs": False},
+    },
+    "geometrical": {
+        "RandomHorizontalFlip": {},
+        "RandomVerticalFlip": {},
+        "RandomRotation90": {"times": 1},
+    }
+}
 
 
 def get_intensity_augmentations(aug_name, p: float = 0.75) -> callable:
@@ -27,8 +42,17 @@ def get_intensity_augmentations(aug_name, p: float = 0.75) -> callable:
 
 
 def get_geometrical_augmentations(aug_name, p: float = 0.75) -> callable:
-    aug_list = []
-    return K.AugmentationSequential(*aug_list, data_keys=["input"])
+    if aug_name == "weak":
+        aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["geometrical"]
+    elif aug_name == "strong":
+        aug_dict = DEFAULT_STRONG_AUGMENTATIONS["geometrical"]
+
+    transforms = []
+    for trafo in aug_dict.keys():
+        assert trafo in dir(kornia.augmentation)
+        transforms.append(getattr(kornia.augmentation, trafo)(**aug_dict[trafo]))
+    return K.AugmentationSequential(*transforms, data_keys=["input"])
+# und wie gibt man dann das p ein?
 
 
 def get_augmentations(aug_name: str):
