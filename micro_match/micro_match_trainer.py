@@ -88,16 +88,28 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
         for i, ((x_s, y_s), x_u) in enumerate(train_loader):
 
+            # apply augmentations
+            # x_u_w = self.augmenter.weak.transform(x_u)
+            # x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
+
+            # import napari
+            # v = napari.Viewer()
+            # v.add_image(x_u, name="original")
+            # v.add_image(x_u_w, name="weakly_augmented")
+            # v.add_image(x_u_s1, name="strongly_augmented_1")
+            # v.add_image(x_u_s2, name="strongly_augmented_2")
+            # napari.run()
+            # breakpoint()
+
             x_s, y_s = x_s.to(self.device, non_blocking=True), y_s.to(self.device, non_blocking=True)
             x_u = x_u.to(self.device, non_blocking=True)
+
+            x_u_w = self.augmenter.weak.transform(x_u)
+            x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
-
-            # apply augmentations
-            x_u_w = self.augmenter.weak.transform(x_u)
-            x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
             # x_u_inv = self.augmenter.weak_reverse_transform(x_u_w)
             # x_u_s1_inv, x_u_s2_inv = self.augmenter.strong_reverse_transform(x_u_s1, x_u_s2)
@@ -119,6 +131,19 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     label_filter_inv,
                     pred_dim=2,
                 )
+
+            import napari
+            v = napari.Viewer()
+            v.add_image(x_u.cpu().numpy(), name="original")
+            v.add_image(x_u_w.cpu().numpy(), name="weakly_augmented")
+            v.add_image(x_u_s1.cpu().numpy(), name="strongly_augmented_1")
+            v.add_image(x_u_s2.cpu().numpy(), name="strongly_augmented_2")
+            v.add_image(pseudo_labels.cpu().numpy(), name="pseudo_labels")
+            v.add_image(pseudo_labels_inv.cpu().numpy(), name="pseudo_labels_inverted")
+            v.add_image(pred_s1_inv.detach().cpu().numpy(), name="pred_strong1_inverted")
+            v.add_image(pred_s2_inv.detach().cpu().numpy(), name="pred_strong2_inverted")
+            napari.run()
+            breakpoint()
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
@@ -165,6 +190,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             progress.update(1)
 
             self.augmenter.reset_all()
+            print("Parameter resetted?", self.augmenter.weak.params)
+            breakpoint()
 
         t_per_iter = (time.time() - t_per_iter) / n_iter
         return t_per_iter

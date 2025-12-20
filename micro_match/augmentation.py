@@ -1,5 +1,4 @@
 from typing import Callable
-import kornia
 import torch
 import torch_em
 from torchvision import transforms
@@ -18,10 +17,10 @@ DEFAULT_WEAK_2D_AUGMENTATIONS = {
     }
 }
 
-DEFAULT_STRONG_AUGMENTATIONS = {
+DEFAULT_STRONG_2D_AUGMENTATIONS = {
     "intensity": {
         "GaussianBlur": {},
-        "AdditiveGaussianNoise": {"scale": (0, 0.15), "clip_kwargs": False},
+        "AdditiveGaussianNoise": {"scale": (0, 0.5), "clip_kwargs": False},
     },
     "geometrical": {
         "RandomHorizontalFlip": {},
@@ -31,37 +30,54 @@ DEFAULT_STRONG_AUGMENTATIONS = {
 }
 
 
-def get_intensity_augmentations(aug_name, p: float = 0.75) -> callable:
-    aug = transforms.Compose([
-        transforms.RandomApply([torch_em.transform.raw.GaussianBlur()], p=p),
-        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
-            scale=(0, 0.15), clip_kwargs=False)], p=p
-        ),
-    ])
-    return torch_em.transform.raw.get_raw_transform(augmentation1=aug)  # wrapper needed?
+TORCH_EM_INTENSITY_MAP = {
+    "GaussianBlur": torch_em.transform.raw.GaussianBlur,
+    "AdditiveGaussianNoise": torch_em.transform.raw.AdditiveGaussianNoise,
+    "PoissonNoise": torch_em.transform.raw.PoissonNoise,
+    "AdditivePoissonNoise": torch_em.transform.raw.AdditivePoissonNoise,
+    "RandomContrast": torch_em.transform.raw.RandomContrast,
+}
+
+
+def get_intensity_augmentations(aug_name: str, p: float = 0.75) -> callable:
+    if aug_name == "weak":
+        aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
+    elif aug_name == "strong":
+        aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["intensity"]
+
+    transforms_list = []
+    for trafo, kwargs in aug_dict.items():
+        assert trafo in TORCH_EM_INTENSITY_MAP, f"{trafo} not found in torch_em.transform.raw"
+        transforms_list.append(transforms.RandomApply(
+            [TORCH_EM_INTENSITY_MAP[trafo](**kwargs)], p=p
+        ))
+    aug = transforms.Compose(transforms_list)
+    norm = torch_em.transform.raw.normalize  # normalize again after aug
+
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
 
 
 def get_geometrical_augmentations(aug_name, p: float = 0.75) -> callable:
     if aug_name == "weak":
         aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["geometrical"]
     elif aug_name == "strong":
-        aug_dict = DEFAULT_STRONG_AUGMENTATIONS["geometrical"]
+        aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["geometrical"]
 
-    transforms = []
-    for trafo in aug_dict.keys():
-        assert trafo in dir(kornia.augmentation)
-        transforms.append(getattr(kornia.augmentation, trafo)(**aug_dict[trafo]))
-    return K.AugmentationSequential(*transforms, data_keys=["input"])
-# und wie gibt man dann das p ein?
+    transforms_list = []
+    for trafo, kwargs in aug_dict.items():
+        assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
+        transforms_list.append(getattr(K, trafo)(p=p, **kwargs))
+    return K.AugmentationSequential(*transforms_list, data_keys=["input"])
 
 
-def get_augmentations(aug_name: str):
+def get_augmentations(aug_name: str, p: float = 0.75):
     if aug_name == "weak":
-        intensity_transforms = get_intensity_augmentations(aug_name)
-        geometrical_transforms = get_geometrical_augmentations(aug_name)
-    if aug_name == "strong":
-        intensity_transforms = get_intensity_augmentations(aug_name)
-        geometrical_transforms = get_geometrical_augmentations(aug_name)
+        print(aug_name)
+        intensity_transforms = get_intensity_augmentations(aug_name, p=p)
+        geometrical_transforms = get_geometrical_augmentations(aug_name, p=p)
+    elif aug_name == "strong":
+        intensity_transforms = get_intensity_augmentations(aug_name, p=p)
+        geometrical_transforms = get_geometrical_augmentations(aug_name, p=p)
     else:
         raise ValueError(f"aug_name must be 'weak' or 'strong', got {aug_name}")
 
@@ -103,11 +119,29 @@ class MicroMatchAugmenters:
         strong1=None,
         strong2=None,
     ):
-        self.weak = weak or InvertibleAugmenter(get_augmentations("weak"))
-        self.strong1 = strong1 or InvertibleAugmenter(get_augmentations("strong"))
-        self.strong2 = strong2 or InvertibleAugmenter(get_augmentations("strong"))
+        self.weak = weak or InvertibleAugmenter(*get_augmentations("weak"))
+        self.strong1 = strong1 or InvertibleAugmenter(*get_augmentations("strong"))
+        self.strong2 = strong2 or InvertibleAugmenter(*get_augmentations("strong"))
 
     def reset_all(self):
         self.weak.reset()
         self.strong1.reset()
         self.strong2.reset()
+
+
+
+def main():
+    augmenter = MicroMatchAugmenters()
+    x = torch.randn(1, 1, 128, 128)
+    x_aug = augmenter.weak.transform(x)
+    x_inv = augmenter.weak.reverse_transform(x_aug)
+
+    import napari
+    v = napari.Viewer()
+    v.add_image(x[0, 0].numpy(), name="original")
+    v.add_image(x_aug[0, 0].numpy(), name="augmented")
+    v.add_image(x_inv[0, 0].numpy(), name="inverted")
+    napari.run()
+
+if __name__ == "__main__":
+    main()
