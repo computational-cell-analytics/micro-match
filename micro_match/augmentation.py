@@ -1,14 +1,14 @@
 from typing import Callable
 import torch
+import kornia.augmentation as K
 import torch_em
 from torchvision import transforms
-import kornia.augmentation as K
 
 
 DEFAULT_WEAK_2D_AUGMENTATIONS = {
     "intensity": {
-        "GaussianBlur": {},
-        "AdditiveGaussianNoise": {"scale": (0, 0.15), "clip_kwargs": False},
+        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 2.0)},
+        "RandomGaussianNoise": {"mean": (0.0), "std": (0.15)},
     },
     "geometrical": {
         "RandomHorizontalFlip": {},
@@ -19,8 +19,8 @@ DEFAULT_WEAK_2D_AUGMENTATIONS = {
 
 DEFAULT_STRONG_2D_AUGMENTATIONS = {
     "intensity": {
-        "GaussianBlur": {},
-        "AdditiveGaussianNoise": {"scale": (0, 0.5), "clip_kwargs": False},
+        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 2.0)},
+        "RandomGaussianNoise": {"mean": (0.0), "std": (0.15)},
     },
     "geometrical": {
         "RandomHorizontalFlip": {},
@@ -29,7 +29,7 @@ DEFAULT_STRONG_2D_AUGMENTATIONS = {
     }
 }
 
-
+# TORCH EM STYLE
 TORCH_EM_INTENSITY_MAP = {
     "GaussianBlur": torch_em.transform.raw.GaussianBlur,
     "AdditiveGaussianNoise": torch_em.transform.raw.AdditiveGaussianNoise,
@@ -39,7 +39,7 @@ TORCH_EM_INTENSITY_MAP = {
 }
 
 
-def get_intensity_augmentations(aug_name: str, p: float = 0.75) -> callable:
+def get_torch_em_intensity_augmentations(aug_name: str, p: float = 0.75) -> callable:
     if aug_name == "weak":
         aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
     elif aug_name == "strong":
@@ -57,6 +57,19 @@ def get_intensity_augmentations(aug_name: str, p: float = 0.75) -> callable:
     return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
 
 
+def get_intensity_augmentations(aug_name, p: float = 0.75) -> callable:
+    if aug_name == "weak":
+        aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
+    elif aug_name == "strong":
+        aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["intensity"]
+
+    transforms_list = []
+    for trafo, kwargs in aug_dict.items():
+        assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
+        transforms_list.append(getattr(K, trafo)(p=p, **kwargs))
+    return K.AugmentationSequential(*transforms_list, data_keys=["input"], same_on_batch=False)
+
+
 def get_geometrical_augmentations(aug_name, p: float = 0.75) -> callable:
     if aug_name == "weak":
         aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["geometrical"]
@@ -67,7 +80,7 @@ def get_geometrical_augmentations(aug_name, p: float = 0.75) -> callable:
     for trafo, kwargs in aug_dict.items():
         assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
         transforms_list.append(getattr(K, trafo)(p=p, **kwargs))
-    return K.AugmentationSequential(*transforms_list, data_keys=["input"])
+    return K.AugmentationSequential(*transforms_list, data_keys=["input"], same_on_batch=False)
 
 
 def get_augmentations(aug_name: str, p: float = 0.75):
@@ -128,20 +141,3 @@ class MicroMatchAugmenters:
         self.strong1.reset()
         self.strong2.reset()
 
-
-
-def main():
-    augmenter = MicroMatchAugmenters()
-    x = torch.randn(1, 1, 128, 128)
-    x_aug = augmenter.weak.transform(x)
-    x_inv = augmenter.weak.reverse_transform(x_aug)
-
-    import napari
-    v = napari.Viewer()
-    v.add_image(x[0, 0].numpy(), name="original")
-    v.add_image(x_aug[0, 0].numpy(), name="augmented")
-    v.add_image(x_inv[0, 0].numpy(), name="inverted")
-    napari.run()
-
-if __name__ == "__main__":
-    main()
