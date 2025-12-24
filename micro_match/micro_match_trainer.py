@@ -87,7 +87,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         self, progress, forward_context, backprop
     ):
         train_loader = zip(self.supervised_train_loader, self.unsupervised_train_loader)
-        print(self.device)
         self.model.train()
 
         n_iter = 0
@@ -103,7 +102,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             )
             print(x_s.shape, y_s.shape)
             # supervised loss (supervised student prediction)
-            supervised_loss = self.supervised_loss(self.model, x_s, y_s)
+            supervised_loss, pred_s = self.supervised_loss(self.model, x_s, y_s)
 
             # # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
@@ -111,7 +110,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             # Perform unsupervised training
             with forward_context():
-                unsupervised_loss = self.unsupervised_loss(
+                unsupervised_loss, predictions_u = self.unsupervised_loss(
                     self.model,
                     torch.stack((x_u_s1, x_u_s2)),
                     pseudo_labels,
@@ -121,27 +120,19 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
-            
-            # TODO update logger
+
             if (
                 self.logger is not None
             ):
                 with torch.no_grad(), forward_context():
-                    unsup_pred_s1 = (
-                        self.model(x_u_s1)
-                        if self._iteration % self.log_image_interval == 0
-                        else None
-                    )
-                    unsup_pred_s2 = (
-                        self.model(x_u_s2)
-                        if self._iteration % self.log_image_interval == 0
-                        else None
-                    )
-                    supervised_pred = (
-                        self.model(x_s)
-                        if self._iteration % self.log_image_interval == 0
-                        else None
-                    )
+                    if self._iteration % self.log_image_interval == 0:
+                        unsup_pred_s1 = predictions_u[0]
+                        unsup_pred_s2 = predictions_u[1]
+                        supervised_pred = pred_s
+                    else:
+                        unsup_pred_s1 = None
+                        unsup_pred_s2 = None
+                        supervised_pred = None
 
                 self.logger.log_train_supervised(
                     self._iteration, supervised_loss, x_s, y_s, supervised_pred
@@ -185,7 +176,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             )
 
             with forward_context():
-                loss, metric = self.supervised_loss_and_metric(self.model, x, y)
+                loss, metric, prediction = self.supervised_loss_and_metric(self.model, x, y)
             loss_val += loss.item()
             metric_val += metric.item()
 
@@ -194,7 +185,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
         if self.logger is not None:
             with forward_context():
-                pred = self.model(x)
+                pred = prediction
             self.logger.log_validation_supervised(
                 self._iteration, metric_val, loss_val, x, y, pred
             )
@@ -216,8 +207,12 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 pseudo_labels, label_filter = self.pseudo_labeler(
                     self.teacher, x_w
                 )
-                loss, metric = self.unsupervised_loss_and_metric(
-                    self.model, torch.stack((x_s1, x_s2)), pseudo_labels, label_filter
+                loss, metric, predictions = self.unsupervised_loss_and_metric(
+                    self.model,
+                    torch.stack((x_s1, x_s2)),
+                    pseudo_labels,
+                    label_filter,
+                    predict_fn=self.predict_with_comp_drop,
                 )
             loss_val += loss.item()
             metric_val += metric.item()
@@ -227,8 +222,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
         if self.logger is not None:
             with forward_context():
-                pred_s1 = self.model(x_s1)
-                pred_s2 = self.model(x_s2)
+                pred_s1 = predictions[0]
+                pred_s2 = predictions[1]
             self.logger.log_validation_unsupervised(
                 self._iteration,
                 metric_val,
