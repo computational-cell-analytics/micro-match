@@ -39,17 +39,20 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         return x
 
     def predict_with_comp_drop(self, model, input_):
-
-        original_shape = input_[0].shape[2:]  # assuming input_ is a tensor of shape [2, B, C, H, W]
+        batch_size = input_.shape[1]
+        dim = input_.shape[2]
+        original_shape = input_.shape[3:]
 
         x_s1, input_shape_s1 = model.preprocess(input_[0])
         x_s2, input_shape_s2 = model.preprocess(input_[1])
 
-        features_s1 = model.encoder(x_s1)  # output dimensions: [B, 256, H/16, W/16]
-        features_s2 = model.encoder(x_s2)  # output dimensions: [B, 256, H/16, W/16]
-
-        batch_size = features_s1.shape[0]
-        dim = features_s1.shape[1]
+        if len(original_shape) == 2:
+            features_s1 = model.encoder(x_s1)  # output dimensions: [B, 256, H/16, W/16]
+            features_s2 = model.encoder(x_s2)  # output dimensions: [B, 256, H/16, W/16]
+        if len(original_shape) == 3:
+            depth = input_.shape[-3]
+            features_s1 = torch.stack([model.image_encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
+            features_s2 = torch.stack([model.image_encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
 
         binom = torch.distributions.binomial.Binomial(probs=0.5)
 
