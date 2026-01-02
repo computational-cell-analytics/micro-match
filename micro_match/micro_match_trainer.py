@@ -101,9 +101,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
-            # x_u_inv = self.augmenter.weak_reverse_transform(x_u_w)
-            # x_u_s1_inv, x_u_s2_inv = self.augmenter.strong_reverse_transform(x_u_s1, x_u_s2)
-
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
@@ -121,19 +118,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     label_filter_inv,
                     pred_dim=2,
                 )
-
-            # import napari
-            # v = napari.Viewer()
-            # v.add_image(x_u.cpu().numpy(), name="original")
-            # v.add_image(x_u_w.cpu().numpy(), name="weakly_augmented")
-            # v.add_image(x_u_s1.cpu().numpy(), name="strongly_augmented_1")
-            # v.add_image(x_u_s2.cpu().numpy(), name="strongly_augmented_2")
-            # v.add_image(pseudo_labels.cpu().numpy(), name="pseudo_labels")
-            # v.add_image(pseudo_labels_inv.cpu().numpy(), name="pseudo_labels_inverted")
-            # v.add_image(pred_s1_inv.detach().cpu().numpy(), name="pred_strong1_inverted")
-            # v.add_image(pred_s2_inv.detach().cpu().numpy(), name="pred_strong2_inverted")
-            # napari.run()
-            # breakpoint()
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
@@ -164,6 +148,13 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     unsup_pred_s2,
                     pseudo_labels,
                     label_filter,
+                )
+                self.logger.log_train_inverse_augmentations(
+                    self._iteration,
+                    x_u,
+                    pseudo_labels_inv,
+                    pred_s1_inv,
+                    pred_s2_inv,
                 )
 
                 self.logger.log_combined_loss(self._iteration, loss)
@@ -255,6 +246,14 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 predictions[1],
                 pseudo_labels,
                 label_filter,
+            )
+
+            self.logger.log_validation_inverse_augmentations(
+                self._iteration,
+                x,
+                pseudo_labels_inv,
+                pred_s1_inv,
+                pred_s2_inv,
             )
 
         self.pseudo_labeler.step(

@@ -1,12 +1,12 @@
-from typing import Callable, List, Tuple
+from typing import Callable  # , List, Tuple
 import torch
 import kornia.augmentation as K
-import torch_em
-from torchvision import transforms
-from torch_em.transform.augmentation import KorniaAugmentationPipeline
+# import torch_em
+# from torchvision import transforms
+# from torch_em.transform.augmentation import KorniaAugmentationPipeline
 
 
-DEFAULT_WEAK_2D_AUGMENTATIONS = {
+DEFAULT_WEAK_AUGMENTATIONS = {
     "intensity": {
         "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
         "RandomGaussianNoise": {"mean": (0.0), "std": (0.1)},
@@ -18,7 +18,7 @@ DEFAULT_WEAK_2D_AUGMENTATIONS = {
     }
 }
 
-DEFAULT_STRONG_2D_AUGMENTATIONS = {
+DEFAULT_STRONG_AUGMENTATIONS = {
     "intensity": {
         "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
         "RandomGaussianNoise": {"mean": (0.0), "std": (0.1)},
@@ -27,32 +27,6 @@ DEFAULT_STRONG_2D_AUGMENTATIONS = {
         "RandomHorizontalFlip": {},
         "RandomVerticalFlip": {},
         "RandomRotation90": {"times": 1},
-    }
-}
-
-DEFAULT_WEAK_3D_AUGMENTATIONS = {
-    "intensity": {
-        # "RandomEqualize3D": {},
-        "RandomMotionBlur3D": {"kernel_size": (3, 3), "angle": (0.1, 1.0), "direction": (0, 1)},
-    },
-    "geometrical": {
-        # "RandomDepthicalFlip3D": {},
-        "RandomHorizontalFlip3D": {},
-        # "RandomVerticalFlip3D": {},
-        # "RandomRotation3D": {"degrees": (90, 90)},
-    }
-}
-
-DEFAULT_STRONG_3D_AUGMENTATIONS = {
-    "intensity": {
-        # "RandomEqualize3D": {},
-        "RandomMotionBlur3D": {"kernel_size": (3, 3), "angle": (0.1, 1.0), "direction": (0, 1)},
-    },
-    "geometrical": {
-        # "RandomDepthicalFlip3D": {},
-        "RandomHorizontalFlip3D": {},
-        # "RandomVerticalFlip3D": {},
-        # "RandomRotation3D": {"degrees": (90, 90)},
     }
 }
 
@@ -87,16 +61,10 @@ DEFAULT_STRONG_3D_AUGMENTATIONS = {
 
 
 def get_intensity_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
-    if ndim == 2:
-        if aug_name == "weak":
-            aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
-        elif aug_name == "strong":
-            aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["intensity"]
-    elif ndim == 3:
-        if aug_name == "weak":
-            aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
-        elif aug_name == "strong":
-            aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["intensity"]
+    if aug_name == "weak":
+        aug_dict = DEFAULT_WEAK_AUGMENTATIONS["intensity"]
+    elif aug_name == "strong":
+        aug_dict = DEFAULT_STRONG_AUGMENTATIONS["intensity"]
     else:
         raise ValueError(f"Number of dimensions must be 2 or 3, got ndim={ndim}")
 
@@ -112,16 +80,10 @@ def get_intensity_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
 
 
 def get_geometrical_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
-    if ndim == 2:
-        if aug_name == "weak":
-            aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["geometrical"]
-        elif aug_name == "strong":
-            aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["geometrical"]
-    elif ndim == 3:
-        if aug_name == "weak":
-            aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["geometrical"]
-        elif aug_name == "strong":
-            aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["geometrical"]
+    if aug_name == "weak":
+        aug_dict = DEFAULT_WEAK_AUGMENTATIONS["geometrical"]
+    elif aug_name == "strong":
+        aug_dict = DEFAULT_STRONG_AUGMENTATIONS["geometrical"]
     else:
         raise ValueError(f"Number of dimensions must be 2 or 3, got ndim={ndim}")
 
@@ -138,7 +100,6 @@ def get_geometrical_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
 
 def get_augmentations(aug_name: str, ndim: int, p: float = 0.75):
     if aug_name == "weak":
-        print(aug_name)
         intensity_transforms = get_intensity_augmentations(aug_name, ndim=ndim, p=p)
         geometrical_transforms = get_geometrical_augmentations(aug_name, ndim=ndim, p=p)
     elif aug_name == "strong":
@@ -159,24 +120,21 @@ class AugmentationSequential3D(torch.nn.Module):
     @staticmethod
     def _flatten(x):
         """
-        (B, C, D, H, W) -> (B*D, C, H, W)
+        (B, C, D, H, W) -> (B, C*D, H, W)
         """
         if x.ndim != 5:
             raise RuntimeError(f"Expected 5D tensor, got {x.shape}")
-
         b, c, d, h, w = x.shape
-        x = x.permute(0, 2, 1, 3, 4)
-        x = x.reshape(b * d, c, h, w)
+        x = x.reshape(b, c * d, h, w)
         return x, (b, c, d, h, w)
 
     @staticmethod
     def _unflatten(x, shape):
         """
-        (B*D, C, H, W) -> (B, C, D, H, W)
+        (B, C*D, H, W) -> (B, C, D, H, W)
         """
         b, c, d, h, w = shape
-        x = x.reshape(b, d, c, h, w)
-        x = x.permute(0, 2, 1, 3, 4)
+        x = x.reshape(b, c, d, h, w)
         return x
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

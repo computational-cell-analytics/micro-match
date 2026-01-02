@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=train_micromatch
+#SBATCH --job-name=train-2d_micromatch
 #SBATCH --partition=grete:shared
 #SBATCH -G A100:1
 #SBATCH --time=2-00:00:00
@@ -12,4 +12,4 @@
 source ~/.bashrc
 micromamba activate micromatch_env
 
-python train_model.py -c ./example_training_config.yaml
+python train_model.py -c ./train_config_2d.yaml
