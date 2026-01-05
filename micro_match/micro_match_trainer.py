@@ -40,7 +40,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
     def predict_with_comp_drop(self, model, input_):
         batch_size = input_.shape[1]
-        dim = input_.shape[2]
+        # dim = input_.shape[2]
         original_shape = input_.shape[3:]
 
         x_s1, input_shape_s1 = model.preprocess(input_[0])
@@ -54,10 +54,15 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             features_s1 = torch.stack([model.image_encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
             features_s2 = torch.stack([model.image_encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
 
+        features_dim = features_s1.shape[1]
+
         binom = torch.distributions.binomial.Binomial(probs=0.5)
 
-        dropout_mask1 = binom.sample((batch_size, dim)).to(input_.device) * 2.0
-        dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1)
+        dropout_mask1 = binom.sample((batch_size, features_dim)).to(input_.device) * 2.0
+        if len(original_shape) == 2:
+            dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1)
+        if len(original_shape) == 3:
+            dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
 
         dropout_mask2 = 2.0 - dropout_mask1
 

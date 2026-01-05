@@ -7,7 +7,7 @@ output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings"
 
 ndim: 2
 patch_shape: [1, 256, 256]
-batch_size: 4
+batch_size: 2
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20
