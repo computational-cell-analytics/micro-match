@@ -150,7 +150,7 @@ class AugmentationSequential3D(torch.nn.Module):
         return out
 
     def inverse(self, x: torch.Tensor, params) -> torch.Tensor:
-
+        # FIXME doesn't invert the right way
         for aug, p in reversed(list(zip(self.augmentations, params))):
             flat, shape = self._flatten(x)
             y = aug.inverse(flat, params=p)

@@ -8,7 +8,7 @@ from micro_match.data_loader import get_supervised_loader, get_unsupervised_load
 from micro_match.get_models import get_micro_sam_model, get_micro_sam2_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
-from micro_match.augmentation import MicroMatchAugmenters, get_augmentations, InvertibleAugmenter
+from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
 
 
@@ -97,6 +97,7 @@ def train_micro_match(args):
         reinit_teacher=False,
         save_root=args.output_dir,
         augmenter=augmenters,
+        complementary_dropout=args.complementary_dropout,
     )
 
     trainer.fit(args.n_iterations)
@@ -119,6 +120,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument("--complementary_dropout", default=True, type=bool, help="Complementary feature dropout")
 
     args = parser.parse_args()
 

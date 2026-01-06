@@ -10,10 +10,11 @@ class MicroMatchTrainer(MeanTeacherTrainer):
     """
 
     def __init__(
-        self, augmenter, **kwargs
+        self, augmenter, complementary_dropout, **kwargs
     ):
         super().__init__(**kwargs)
         self.augmenter = augmenter
+        self.complementary_dropout = complementary_dropout
 
     def unetr_decoder_prediction(self, model, features, input_shape, original_shape):
 
@@ -81,7 +82,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         pred_s1 = self.unetr_decoder_prediction(model, dropped_features_s1, input_shape_s1, original_shape)
         pred_s2 = self.unetr_decoder_prediction(model, dropped_features_s2, input_shape_s2, original_shape)
 
-        return [pred_s1, pred_s2]
+        return pred_s1, pred_s2
 
     def _train_epoch_unsupervised(): ...
 
@@ -114,9 +115,13 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             # Perform unsupervised training
             with forward_context():
-                predictions_u = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
-                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions_u[0])
-                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions_u[1])
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
+                else:
+                    pred_s1 = self.model(x_u_s1)
+                    pred_s2 = self.model(x_u_s2)
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
                     torch.stack((pred_s1_inv, pred_s2_inv)),
                     pseudo_labels_inv,
@@ -132,8 +137,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             ):
                 with torch.no_grad(), forward_context():
                     if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = predictions_u[0]
-                        unsup_pred_s2 = predictions_u[1]
+                        unsup_pred_s1 = pred_s1
+                        unsup_pred_s2 = pred_s2
                         supervised_pred = pred_s
                     else:
                         unsup_pred_s1 = None
@@ -167,7 +172,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 self.logger.log_lr(self._iteration, lr)
 
             with torch.no_grad():
-                self._momentum_update()
+                self._momentum_update()  # EMA update of the teacher
 
             self._iteration += 1
             n_iter += 1
@@ -223,9 +228,13 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
 
-                predictions = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
-                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions[0])
-                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions[1])
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
+                else:
+                    pred_s1 = self.model(x_s1)
+                    pred_s2 = self.model(x_s2)
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
 
                 loss, metric = self.unsupervised_loss_and_metric(
                     torch.stack((pred_s1_inv, pred_s2_inv)),
@@ -247,8 +256,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 x_w,
                 x_s1,
                 x_s2,
-                predictions[0],
-                predictions[1],
+                pred_s1,
+                pred_s2,
                 pseudo_labels,
                 label_filter,
             )
