@@ -5,20 +5,22 @@ import torch
 import torch_em.self_training as self_training
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
-from micro_match.get_models import get_micro_sam_model
+from micro_match.get_models import get_micro_sam_model, get_micro_sam2_model
 from micro_match.micro_match_trainer import MicroMatchTrainer
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
-from micro_match.augmentation import MicroMatchAugmenters, get_augmentations, InvertibleAugmenter
+from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
 
 
 def train_micro_match(args):
 
+    assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
-        ndim=2,
+        ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train
@@ -28,7 +30,7 @@ def train_micro_match(args):
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
         raw_key=args.raw_key,
-        ndim=2,
+        ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train
@@ -39,7 +41,7 @@ def train_micro_match(args):
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
         label_key=args.label_key,
-        ndim=2,
+        ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
@@ -51,14 +53,17 @@ def train_micro_match(args):
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
         label_key=args.label_key,
-        ndim=2,
+        ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         add_distance_transform=True,
     )
 
-    model = get_micro_sam_model()
+    if args.ndim == 2:
+        model = get_micro_sam_model(out_channels=3)
+    elif args.ndim == 3:
+        model = get_micro_sam2_model(out_channels=3)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -67,7 +72,7 @@ def train_micro_match(args):
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
 
-    augmenters = MicroMatchAugmenters()
+    augmenters = MicroMatchAugmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = MicroMatchTrainer(
@@ -92,6 +97,7 @@ def train_micro_match(args):
         reinit_teacher=False,
         save_root=args.output_dir,
         augmenter=augmenters,
+        complementary_dropout=args.complementary_dropout,
     )
 
     trainer.fit(args.n_iterations)
@@ -108,11 +114,13 @@ if __name__ == "__main__":
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument("--complementary_dropout", default=True, type=bool, help="Complementary feature dropout")
 
     args = parser.parse_args()
 

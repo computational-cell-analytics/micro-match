@@ -10,10 +10,11 @@ class MicroMatchTrainer(MeanTeacherTrainer):
     """
 
     def __init__(
-        self, augmenter, **kwargs
+        self, augmenter, complementary_dropout, **kwargs
     ):
         super().__init__(**kwargs)
         self.augmenter = augmenter
+        self.complementary_dropout = complementary_dropout
 
     def unetr_decoder_prediction(self, model, features, input_shape, original_shape):
 
@@ -39,22 +40,30 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         return x
 
     def predict_with_comp_drop(self, model, input_):
-
-        original_shape = input_[0].shape[2:]  # assuming input_ is a tensor of shape [2, B, C, H, W]
+        batch_size = input_.shape[1]
+        # dim = input_.shape[2]
+        original_shape = input_.shape[3:]
 
         x_s1, input_shape_s1 = model.preprocess(input_[0])
         x_s2, input_shape_s2 = model.preprocess(input_[1])
 
-        features_s1 = model.encoder(x_s1)  # output dimensions: [B, 256, H/16, W/16]
-        features_s2 = model.encoder(x_s2)  # output dimensions: [B, 256, H/16, W/16]
+        if len(original_shape) == 2:
+            features_s1 = model.encoder(x_s1)  # output dimensions: [B, 256, H/16, W/16]
+            features_s2 = model.encoder(x_s2)  # output dimensions: [B, 256, H/16, W/16]
+        if len(original_shape) == 3:
+            depth = input_.shape[-3]
+            features_s1 = torch.stack([model.image_encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
+            features_s2 = torch.stack([model.image_encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
 
-        batch_size = features_s1.shape[0]
-        dim = features_s1.shape[1]
+        features_dim = features_s1.shape[1]
 
         binom = torch.distributions.binomial.Binomial(probs=0.5)
 
-        dropout_mask1 = binom.sample((batch_size, dim)).to(input_.device) * 2.0
-        dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1)
+        dropout_mask1 = binom.sample((batch_size, features_dim)).to(input_.device) * 2.0
+        if len(original_shape) == 2:
+            dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1)
+        if len(original_shape) == 3:
+            dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
 
         dropout_mask2 = 2.0 - dropout_mask1
 
@@ -73,7 +82,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         pred_s1 = self.unetr_decoder_prediction(model, dropped_features_s1, input_shape_s1, original_shape)
         pred_s2 = self.unetr_decoder_prediction(model, dropped_features_s2, input_shape_s2, original_shape)
 
-        return [pred_s1, pred_s2]
+        return pred_s1, pred_s2
 
     def _train_epoch_unsupervised(): ...
 
@@ -98,9 +107,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
-            # x_u_inv = self.augmenter.weak_reverse_transform(x_u_w)
-            # x_u_s1_inv, x_u_s2_inv = self.augmenter.strong_reverse_transform(x_u_s1, x_u_s2)
-
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
@@ -109,28 +115,19 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             # Perform unsupervised training
             with forward_context():
-                predictions_u = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
-                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions_u[0])
-                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions_u[1])
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
+                else:
+                    pred_s1 = self.model(x_u_s1)
+                    pred_s2 = self.model(x_u_s2)
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
                     torch.stack((pred_s1_inv, pred_s2_inv)),
                     pseudo_labels_inv,
                     label_filter_inv,
                     pred_dim=2,
                 )
-
-            # import napari
-            # v = napari.Viewer()
-            # v.add_image(x_u.cpu().numpy(), name="original")
-            # v.add_image(x_u_w.cpu().numpy(), name="weakly_augmented")
-            # v.add_image(x_u_s1.cpu().numpy(), name="strongly_augmented_1")
-            # v.add_image(x_u_s2.cpu().numpy(), name="strongly_augmented_2")
-            # v.add_image(pseudo_labels.cpu().numpy(), name="pseudo_labels")
-            # v.add_image(pseudo_labels_inv.cpu().numpy(), name="pseudo_labels_inverted")
-            # v.add_image(pred_s1_inv.detach().cpu().numpy(), name="pred_strong1_inverted")
-            # v.add_image(pred_s2_inv.detach().cpu().numpy(), name="pred_strong2_inverted")
-            # napari.run()
-            # breakpoint()
 
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
@@ -140,8 +137,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             ):
                 with torch.no_grad(), forward_context():
                     if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = predictions_u[0]
-                        unsup_pred_s2 = predictions_u[1]
+                        unsup_pred_s1 = pred_s1
+                        unsup_pred_s2 = pred_s2
                         supervised_pred = pred_s
                     else:
                         unsup_pred_s1 = None
@@ -162,13 +159,20 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pseudo_labels,
                     label_filter,
                 )
+                self.logger.log_train_inverse_augmentations(
+                    self._iteration,
+                    x_u,
+                    pseudo_labels_inv,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                )
 
                 self.logger.log_combined_loss(self._iteration, loss)
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
 
             with torch.no_grad():
-                self._momentum_update()
+                self._momentum_update()  # EMA update of the teacher
 
             self._iteration += 1
             n_iter += 1
@@ -224,9 +228,13 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
 
-                predictions = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
-                pred_s1_inv = self.augmenter.strong1.reverse_transform(predictions[0])
-                pred_s2_inv = self.augmenter.strong2.reverse_transform(predictions[1])
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
+                else:
+                    pred_s1 = self.model(x_s1)
+                    pred_s2 = self.model(x_s2)
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
 
                 loss, metric = self.unsupervised_loss_and_metric(
                     torch.stack((pred_s1_inv, pred_s2_inv)),
@@ -248,10 +256,18 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 x_w,
                 x_s1,
                 x_s2,
-                predictions[0],
-                predictions[1],
+                pred_s1,
+                pred_s2,
                 pseudo_labels,
                 label_filter,
+            )
+
+            self.logger.log_validation_inverse_augmentations(
+                self._iteration,
+                x,
+                pseudo_labels_inv,
+                pred_s1_inv,
+                pred_s2_inv,
             )
 
         self.pseudo_labeler.step(
