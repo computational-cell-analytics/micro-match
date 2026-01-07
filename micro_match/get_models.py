@@ -1,6 +1,6 @@
 import os
 import pooch
-from typing import Optional
+from typing import Optional, Literal
 
 import imageio.v3 as imageio
 
@@ -13,8 +13,11 @@ from micro_sam.instance_segmentation import get_unetr
 from micro_sam.sample_data import fetch_hela_2d_example_data
 
 
+# get_UNETR2d(encoder=[microsam, sam2, ...])
+# get_UNETR3d(encoder=[microsam, sam2, ...])
+
 def get_micro_sam_model(
-    model_type: str = "vit_b_lm",
+    model_type: str = "vit_b_lm",  #NOTE try 'vit_b_em_organelles'
     checkpoint_path: Optional[str] = None,
     out_channels: int = 3,
 ):
@@ -44,31 +47,74 @@ def get_micro_sam_model(
     return model
 
 
-def get_micro_sam2_model(
-    model_type: str = "hvit_b",
+def get_2d_UNETR(
+    model_type: str = "vit_b_em_organelles",
+    backbone: Literal["sam", "sam2", "dinov2", "dinov3"] = "sam",
     checkpoint_path: Optional[str] = None,
     out_channels: int = 1,
-    use_strip_pooling: bool = False,  # NOTE: Let's not worry too much about this parameter rn.
 ):
-    """Returns the MicroSAM2 model in form of SAM2-UNETR model.
-
-    Construction: It is a pretrained vision transformer as the image encoder, running
-    over 3d inputs in a 2d format and stacks all feature representations together +
-    additional convolutional decoder stacked on top, without any skip connections.
-    The decoders are not pretrained in this model (yet), hence randomly initialized.
-    """
-    model = UNETR3D(
+    model = UNETR(
         encoder=model_type,
-        backbone="sam2",  # NOTE: Hard-coded atm, could be replaced by other transformers adopted in torch-em.
+        backbone=backbone,
         out_channels=out_channels,
-        img_size=1024,  # NOTE: Expose this later to play with for DINOv3?
-        final_activation="Sigmoid",  # NOTE: Hard-coded atm.
+        img_size=1024,
+        final_activation="Sigmoid",
         checkpoint_path=checkpoint_path,
-        use_strip_pooling=use_strip_pooling,
+        use_strip_pooling=False,
         use_skip_connection=False,
     )
 
     return model
+
+
+def get_3d_UNETR(
+    model_type: str = "hvit_b",
+    backbone: Literal["sam", "sam2", "dinov2", "dinov3"] = "sam",
+    checkpoint_path: Optional[str] = None,
+    out_channels: int = 1,
+):
+    model = UNETR3D(
+        encoder=model_type,
+        backbone=backbone,
+        out_channels=out_channels,
+        img_size=1024,
+        final_activation="Sigmoid",
+        checkpoint_path=checkpoint_path,
+        use_strip_pooling=False,
+        use_skip_connection=False,
+    )
+
+    return model
+
+
+
+
+
+# def get_micro_sam2_model(
+#     model_type: str = "hvit_b",
+#     checkpoint_path: Optional[str] = None,
+#     out_channels: int = 1,
+#     use_strip_pooling: bool = False,  # NOTE: Let's not worry too much about this parameter rn.
+# ):
+#     """Returns the MicroSAM2 model in form of SAM2-UNETR model.
+
+#     Construction: It is a pretrained vision transformer as the image encoder, running
+#     over 3d inputs in a 2d format and stacks all feature representations together +
+#     additional convolutional decoder stacked on top, without any skip connections.
+#     The decoders are not pretrained in this model (yet), hence randomly initialized.
+#     """
+#     model = UNETR3D(
+#         encoder=model_type,
+#         backbone="sam2",  # NOTE: Hard-coded atm, could be replaced by other transformers adopted in torch-em.
+#         out_channels=out_channels,
+#         img_size=1024,  # NOTE: Expose this later to play with for DINOv3?
+#         final_activation="Sigmoid",  # NOTE: Hard-coded atm.
+#         checkpoint_path=checkpoint_path,
+#         use_strip_pooling=use_strip_pooling,
+#         use_skip_connection=False,
+#     )
+
+#     return model
 
 
 def _get_dino_checkpoints(model_type: str):
