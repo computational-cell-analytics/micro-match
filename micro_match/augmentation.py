@@ -14,7 +14,7 @@ DEFAULT_WEAK_AUGMENTATIONS = {
     "geometrical": {
         "RandomHorizontalFlip": {},
         "RandomVerticalFlip": {},
-        "RandomRotation90": {"times": 1},
+        "RandomRotation90": {"times": (-1, 2)},
     }
 }
 
@@ -26,7 +26,7 @@ DEFAULT_STRONG_AUGMENTATIONS = {
     "geometrical": {
         "RandomHorizontalFlip": {},
         "RandomVerticalFlip": {},
-        "RandomRotation90": {"times": 1},
+        "RandomRotation90": {"times": (-1, 2)},
     }
 }
 
@@ -91,6 +91,7 @@ def get_geometrical_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
     for trafo, kwargs in aug_dict.items():
         assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
         transforms_list.append(getattr(K, trafo)(p=p, **kwargs))
+    print("transforms list\n", transforms_list)
 
     if ndim == 2:
         return K.AugmentationSequential(*transforms_list, data_keys=["input"], same_on_batch=False)
@@ -140,21 +141,20 @@ class AugmentationSequential3D(torch.nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         params_all = []
 
+        flat_x, shape = self._flatten(x)
         for aug in self.augmentations:
-            flat, shape = self._flatten(x)
-            y = aug(flat)
+            flat_x = aug(flat_x)
             params_all.append(aug._params)
-            out = self._unflatten(y, shape)
-
+        out = self._unflatten(flat_x, shape)
         self._params = params_all
         return out
 
     def inverse(self, x: torch.Tensor, params) -> torch.Tensor:
-        # FIXME doesn't invert the right way
+
+        flat_x, shape = self._flatten(x)
         for aug, p in reversed(list(zip(self.augmentations, params))):
-            flat, shape = self._flatten(x)
-            y = aug.inverse(flat, params=p)
-            out = self._unflatten(y, shape)
+            flat_x = aug.inverse(flat_x, params=p)
+        out = self._unflatten(flat_x, shape)
 
         return out
 
@@ -203,3 +203,16 @@ class MicroMatchAugmenters:
         self.weak.reset()
         self.strong1.reset()
         self.strong2.reset()
+
+
+if __name__ == "__main__":
+    # test
+    augmenter = MicroMatchAugmenters(ndim=3)
+
+    x = torch.randn(2, 1, 10, 64, 64)
+
+    x_aug = augmenter.weak.transform(x)
+    x_aug_inv = augmenter.weak.reverse_transform(x_aug)
+
+    print("Weak augmentations:")
+    print("Difference:", (x - x_aug_inv).abs().max().item())

@@ -82,20 +82,20 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
     def log_combined_loss(self, step, loss):
         """@private"""
         self.tb.add_scalar(
-            tag="train/combined_loss", scalar_value=loss, global_step=step
+            tag="training/combined_loss", scalar_value=loss, global_step=step
         )
 
     def log_lr(self, step, lr):
         """@private"""
-        self.tb.add_scalar(tag="train/learning_rate", scalar_value=lr, global_step=step)
+        self.tb.add_scalar(tag="training/learning_rate", scalar_value=lr, global_step=step)
 
     def log_train_supervised(self, step, loss, x, y, pred):
         """@private"""
         self.tb.add_scalar(
-            tag="train/supervised/loss", scalar_value=loss, global_step=step
+            tag="training/supervised/loss", scalar_value=loss, global_step=step
         )
         if step % self.log_image_interval == 0:
-            self._add_supervised_images(step, "validation", x, y, pred)
+            self._add_supervised_images(step, "training", x, y, pred)
 
     def log_validation_supervised(self, step, metric, loss, x, y, pred):
         """@private"""
@@ -121,7 +121,7 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
     ):
         """@private"""
         self.tb.add_scalar(
-            tag="train/unsupervised/loss", scalar_value=loss, global_step=step
+            tag="training/unsupervised/loss", scalar_value=loss, global_step=step
         )
         if step % self.log_image_interval == 0:
             self._add_unsupervised_images(
@@ -183,7 +183,7 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
 
     def log_ct(self, step, ct):
         self.tb.add_scalar(
-            tag="train/confidence_threshold", scalar_value=ct, global_step=step
+            tag="training/confidence_threshold", scalar_value=ct, global_step=step
         )
 
     # LOG AUGMENTATIONS FOR DEBUGGING ###

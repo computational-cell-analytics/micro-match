@@ -1,4 +1,4 @@
-model_name : "micromatch-3d-testing"
+model_name : "micromatch-3d-memorytest"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
@@ -11,4 +11,3 @@ batch_size: 1
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20
-complementary_dropout: False
