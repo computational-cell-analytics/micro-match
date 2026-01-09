@@ -123,22 +123,26 @@ if __name__ == "__main__":
     # Now that we have the model, simply create a tensor out of it and pass it to the model.
     image_tensor = torch.from_numpy(image[None, None]).to(micro_sam.util.get_device())
 
+    features = model.encoder(image_tensor)
+    print("Encoder output shape:", features.shape)  # Should be [1, 768, 4, 128, 128]
+    breakpoint()
     # Now simply run the model
     outputs = model(image_tensor)
 
     assert outputs.ndim == 4 and outputs.shape[-2:] == image.shape  # A silly check to make sure alles gut.
 
-    print("check 3d model")
-    import z5py
-    f = z5py.File("/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/train/data_block_0.n5", "r")
-    image = f["raw"][:32, :256, :256]
+    # print("check 3d model")
+    # import z5py
+    # f = z5py.File("/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/train/data_block_0.n5", "r")
+    # image = f["raw"][:4, :256, :256].astype("float32")
+    # print(image.shape)
 
-    model = get_3d_UNETR(backbone="sam2", model_type="hvit_b")
-    model.to(micro_sam.util.get_device())
+    # model = get_3d_UNETR(backbone="sam", model_type="vit_b")
+    # model.to(micro_sam.util.get_device())
 
-    image_tensor_3d = torch.from_numpy(image[None, None]).to(micro_sam.util.get_device())
+    # image_tensor_3d = torch.from_numpy(image[None, None]).to(micro_sam.util.get_device())
 
-    # Now simply run the model
-    outputs = model(image_tensor_3d)
+    # # Now simply run the model
+    # outputs = model(image_tensor_3d)
 
-    assert outputs.ndim == 5 and outputs.shape[-3:] == image.shape
+    # assert outputs.ndim == 5 and outputs.shape[-3:] == image.shape
