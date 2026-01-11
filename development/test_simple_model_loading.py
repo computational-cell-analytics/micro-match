@@ -38,7 +38,11 @@ def main():
     # NOTE: All works here.
     test_unetr(2, "sam", "vit_b")
     test_unetr(3, "sam", "vit_b")
-    test_unetr(2, "sam", "vit_b_lm")
+
+    # Test microSAM models
+    # NOTE: All works here.
+    test_unetr(2, "sam", "vit_b_em_organelles")
+    test_unetr(3, "sam", "vit_b_em_organelles")
 
     # Test SAM2 models
     # NOTE: All works here.

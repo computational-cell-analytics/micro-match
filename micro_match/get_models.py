@@ -64,6 +64,12 @@ def _get_embed_dim(backbone):
     return embed_dim
 
 
+def _get_vit_type(model_type: str) -> str:
+    parts = model_type.split("_")
+    model_type = "_".join(parts[:2])
+    return model_type
+
+
 def get_UNETR_model(
     ndim: int = 2,
     backbone: Literal["sam", "sam2", "dinov3"] = "sam",
@@ -80,7 +86,7 @@ def get_UNETR_model(
     model = model_class(
         img_size=1024,
         backbone=backbone,
-        encoder=model_type,
+        encoder=_get_vit_type(model_type),
         encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
