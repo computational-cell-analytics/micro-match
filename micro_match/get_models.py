@@ -20,6 +20,9 @@ def _get_dinov3_checkpoint(model_type: str):
     urls = {"vit_b": "https://owncloud.gwdg.de/index.php/s/PvTzG3fdo2pnNCz/download"}
     hashes = {"vit_b": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c"}
 
+    # Make an explicit check
+    assert model_type in urls, "Oops, seems like the specific DINOv3 model is not stored on OwnCloud."
+
     # Download the model weights
     pooch.retrieve(
         url=urls[model_type],
