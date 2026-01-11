@@ -112,12 +112,13 @@ if __name__ == "__main__":
     # Get a dummy image.
     from micro_sam.sample_data import fetch_hela_2d_example_data
     import imageio.v3 as imageio
+    import numpy as np
 
     print("check 2d model")
     fpath = fetch_hela_2d_example_data(os.getcwd())  # Storing it in current working dir (too lazy to cache it properly)
     image = imageio.imread(fpath).astype("float32")
 
-    model = get_2d_UNETR(backbone="sam2", model_type="hvit_b")
+    model = get_2d_UNETR(backbone="sam", model_type="vit_b")
     model.to(micro_sam.util.get_device())
 
     # Now that we have the model, simply create a tensor out of it and pass it to the model.
@@ -125,24 +126,22 @@ if __name__ == "__main__":
 
     features = model.encoder(image_tensor)
     print("Encoder output shape:", features.shape)  # Should be [1, 768, 4, 128, 128]
-    breakpoint()
+
     # Now simply run the model
     outputs = model(image_tensor)
 
     assert outputs.ndim == 4 and outputs.shape[-2:] == image.shape  # A silly check to make sure alles gut.
 
-    # print("check 3d model")
-    # import z5py
-    # f = z5py.File("/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/train/data_block_0.n5", "r")
-    # image = f["raw"][:4, :256, :256].astype("float32")
-    # print(image.shape)
+    print("check 3d model")
+    image_3d = np.stack([image] * 4, axis=0)
+    print(image_3d.shape)
 
-    # model = get_3d_UNETR(backbone="sam", model_type="vit_b")
-    # model.to(micro_sam.util.get_device())
+    model = get_3d_UNETR(backbone="sam", model_type="vit_b")
+    model.to(micro_sam.util.get_device())
 
-    # image_tensor_3d = torch.from_numpy(image[None, None]).to(micro_sam.util.get_device())
+    image_tensor_3d = torch.from_numpy(image_3d[None, None]).to(micro_sam.util.get_device())
 
-    # # Now simply run the model
-    # outputs = model(image_tensor_3d)
+    # Now simply run the model
+    outputs = model(image_tensor_3d)
 
-    # assert outputs.ndim == 5 and outputs.shape[-3:] == image.shape
+    assert outputs.ndim == 5 and outputs.shape[-3:] == image_3d.shape
