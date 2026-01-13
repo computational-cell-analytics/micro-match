@@ -1,98 +1,28 @@
-import os
 import pooch
-from typing import Optional
-
-import imageio.v3 as imageio
-
+from typing import Literal
+from functools import partial
 import torch
+import micro_sam
+import micro_sam2
+import os
 
-from torch_em.model.unetr import UNETR, UNETR3D
-
-from micro_sam import util
-from micro_sam.instance_segmentation import get_unetr
-from micro_sam.sample_data import fetch_hela_2d_example_data
-
-
-def get_micro_sam_model(
-    model_type: str = "vit_b_lm",
-    checkpoint_path: Optional[str] = None,
-    out_channels: int = 3,
-):
-    """Returns the MicroSAM model in form of SAM-UNETR model.
-
-    Construction: It is a pretrained vision transformer as image encoder + additional
-    convolutional decoder stacked on top, without any skip connections.
-    Depending on the choice of model, the decoder is pretrained
-    (i.e. for models 'vit_b_lm' and 'vit_b_em_organelles') or randomly
-    initialized (i.e. for SAM models - 'vit_b').
-    """
-    # Get the MicroSAM model.
-    predictor, state = util.get_sam_model(
-        model_type=model_type,
-        checkpoint_path=checkpoint_path,
-        return_state=True,
-    )
-
-    # Get the UNETR-style model
-    model = get_unetr(
-        image_encoder=predictor.model.image_encoder,
-        decoder_state=state.get("decoder_state", None),
-        out_channels=out_channels,
-        # flexible_load_checkpoint=(out_channels != 3),
-    )
-
-    return model
+from torch_em.model.unetr import UNETR2D, UNETR3D
 
 
-def get_micro_sam2_model(
-    model_type: str = "hvit_b",
-    checkpoint_path: Optional[str] = None,
-    out_channels: int = 1,
-    use_strip_pooling: bool = False,  # NOTE: Let's not worry too much about this parameter rn.
-):
-    """Returns the MicroSAM2 model in form of SAM2-UNETR model.
-
-    Construction: It is a pretrained vision transformer as the image encoder, running
-    over 3d inputs in a 2d format and stacks all feature representations together +
-    additional convolutional decoder stacked on top, without any skip connections.
-    The decoders are not pretrained in this model (yet), hence randomly initialized.
-    """
-    model = UNETR3D(
-        encoder=model_type,
-        backbone="sam2",  # NOTE: Hard-coded atm, could be replaced by other transformers adopted in torch-em.
-        out_channels=out_channels,
-        img_size=1024,  # NOTE: Expose this later to play with for DINOv3?
-        final_activation="Sigmoid",  # NOTE: Hard-coded atm.
-        checkpoint_path=checkpoint_path,
-        use_strip_pooling=use_strip_pooling,
-        use_skip_connection=False,
-    )
-
-    return model
-
-
-def _get_dino_checkpoints(model_type: str):
+def _get_dinov3_checkpoint(model_type: str):
     """Downloads the model checkpoint and returns filepath to it.
-
-    NOTE: I do this because the weights are not open and need some
-    download after form submissions, etc.
-    I'll host it for us locally on owncloud for simplicity.
     """
     assert isinstance(model_type, str), "Watch out, we need the 'model_type' name."
 
     # Let's create a cache directory.
     save_directory = os.path.expanduser(pooch.os_cache("micro_match/dinov3_models"))
 
-    # HACK: These weights are stored on owncloud for now.
-    urls = {
-        "vit_b": "https://owncloud.gwdg.de/index.php/s/PvTzG3fdo2pnNCz/download",
-        # TODO: Add other models later, ich bin lazy!
-    }
+    # weights are stored on owncloud for now
+    urls = {"vit_b": "https://owncloud.gwdg.de/index.php/s/PvTzG3fdo2pnNCz/download"}
+    hashes = {"vit_b": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c"}
 
-    hashes = {
-        "vit_b": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c",
-        # TODO: Add other model-hashes later, ich bin lazy hier auch!
-    }
+    # Make an explicit check
+    assert model_type in urls, "Oops, seems like the specific DINOv3 model is not stored on OwnCloud."
 
     # Download the model weights
     pooch.retrieve(
@@ -109,63 +39,63 @@ def _get_dino_checkpoints(model_type: str):
     return checkpoint_path
 
 
-def get_micro_dinov3_model(
-    model_type: str = "vit_b",
-    checkpoint_path: Optional[str] = None,
-    out_channels: int = 3,
+def _get_checkpoint(backbone, model_type):
+
+    if backbone == "sam":  # TODO: decoder weights not managed atm.
+        checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
+    elif backbone == "sam2":
+        checkpoint_path = micro_sam2.util._get_checkpoint(model_type)
+    elif backbone == "dinov3":
+        checkpoint_path = _get_dinov3_checkpoint(model_type)
+    else:
+        raise NotImplementedError
+
+    return checkpoint_path
+
+
+def _get_embed_dim(backbone):
+    embed_dim = None
+
+    if backbone == "sam2":
+        embed_dim = 256
+    elif backbone in ["sam", "dinov3"]:
+        embed_dim = 768
+
+    return embed_dim
+
+
+def _get_vit_type(model_type: str) -> str:
+    parts = model_type.split("_")
+    model_type = "_".join(parts[:2])
+    return model_type
+
+
+def get_UNETR_model(
+    ndim: int = 2,
+    backbone: Literal["sam", "sam2", "dinov3"] = "sam",
+    model_type: str = "vit_b_em_organelles",
+    out_channels: int = 1,
 ):
-    """Returns the DINOv3 model in form of a DINO-UNETR model.
+    # Get the model class.
+    if ndim == 2:
+        model_class = UNETR2D
+    else:
+        model_class = partial(UNETR3D, use_strip_pooling=False)
 
-    NOTE: I just call it MicroDINO because why not ;)
-
-    Construction: Same as MicroSAM (pretrained DINO encoder + conv. decoder).
-    The only difference is, for this model, there's only a pretrained encoder.
-    The decoder is initialized from scratch.
-    """
-    # Get the UNETR-style model with DINO-encoder.
-    model = UNETR(
-        img_size=1024,  # NOTE: This number could be smaller, matching DINOv3 resolution.
-        backbone="dinov3",
-        encoder=model_type,
+    # Load the model
+    model = model_class(
+        img_size=1024,
+        backbone=backbone,
+        encoder=_get_vit_type(model_type),
+        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
         final_activation="Sigmoid",
         use_skip_connection=False,
-        use_dino_stats=True,
-        encoder_checkpoint=_get_dino_checkpoints(model_type) if checkpoint_path is None else checkpoint_path,
+        use_conv_transpose=False,
+        use_sam_stats="sam" in backbone,
+        use_dino_stats="dino" in backbone,
+        embed_dim=_get_embed_dim(backbone=backbone),
     )
-    model.to(util.get_device())
 
     return model
-
-
-def main():
-
-    # Get a dummy image.
-    fpath = fetch_hela_2d_example_data(os.getcwd())  # Storing it in current working dir (too lazy to cache it properly)
-    image = imageio.imread(fpath).astype("float32")
-
-    # Get the model (uncomment the one you want)
-    backbone = "dinov3"  # or choose 'dinov3' as other option.
-    if backbone == "sam":
-        model = get_micro_sam_model(
-            model_type="vit_b_lm",
-        )
-    elif backbone == "dinov3":
-        model = get_micro_dinov3_model(
-            model_type="vit_b"
-        )
-    else:
-        raise ValueError("Something is kaput.")
-
-    # Now that we have the model, simply create a tensor out of it and pass it to the model.
-    image_tensor = torch.from_numpy(image[None, None]).to(util.get_device())
-
-    # Now simply run the model
-    outputs = model(image_tensor)
-
-    assert outputs.ndim == 4 and outputs.shape[-2:] == image.shape  # A silly check to make sure alles gut.
-
-
-if __name__ == "__main__":
-    main()
