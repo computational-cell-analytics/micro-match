@@ -1,9 +1,6 @@
-from typing import Callable  # , List, Tuple
+from typing import Callable
 import torch
 import kornia.augmentation as K
-# import torch_em
-# from torchvision import transforms
-# from torch_em.transform.augmentation import KorniaAugmentationPipeline
 
 
 DEFAULT_WEAK_AUGMENTATIONS = {
@@ -26,35 +23,6 @@ DEFAULT_STRONG_AUGMENTATIONS = {
         "RandomRotation90": {"times": (-1, 2)},
     }
 }
-
-#####
-# TORCH EM STYLE
-# TORCH_EM_INTENSITY_MAP = {
-#     "GaussianBlur": torch_em.transform.raw.GaussianBlur,
-#     "AdditiveGaussianNoise": torch_em.transform.raw.AdditiveGaussianNoise,
-#     "PoissonNoise": torch_em.transform.raw.PoissonNoise,
-#     "AdditivePoissonNoise": torch_em.transform.raw.AdditivePoissonNoise,
-#     "RandomContrast": torch_em.transform.raw.RandomContrast,
-# }
-
-
-# def get_torch_em_intensity_augmentations(aug_name: str, p: float = 0.5) -> callable:
-#     if aug_name == "weak":
-#         aug_dict = DEFAULT_WEAK_2D_AUGMENTATIONS["intensity"]
-#     elif aug_name == "strong":
-#         aug_dict = DEFAULT_STRONG_2D_AUGMENTATIONS["intensity"]
-
-#     transforms_list = []
-#     for trafo, kwargs in aug_dict.items():
-#         assert trafo in TORCH_EM_INTENSITY_MAP, f"{trafo} not found in torch_em.transform.raw"
-#         transforms_list.append(transforms.RandomApply(
-#             [TORCH_EM_INTENSITY_MAP[trafo](**kwargs)], p=p
-#         ))
-#     aug = transforms.Compose(transforms_list)
-#     norm = torch_em.transform.raw.normalize  # normalize again after aug
-
-#     return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
-#####
 
 
 def get_intensity_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
@@ -88,7 +56,6 @@ def get_geometrical_augmentations(aug_name, ndim, p: float = 0.75) -> callable:
     for trafo, kwargs in aug_dict.items():
         assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
         transforms_list.append(getattr(K, trafo)(p=p, **kwargs))
-    print("transforms list\n", transforms_list)
 
     if ndim == 2:
         return K.AugmentationSequential(*transforms_list, data_keys=["input"], same_on_batch=False)

@@ -6,10 +6,11 @@ label_key: labels/nuclei
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings"
 
 ndim: 3
-backbone: "sam"
-model_type: "vit_b_em_organelles"
-patch_shape: [2, 256, 256]
+backbone: "sam2"
+model_type: "hvit_t"
+patch_shape: [4, 256, 256]
 batch_size: 1
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20
+complementary_dropout: False
