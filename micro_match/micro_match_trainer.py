@@ -18,7 +18,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
     def unetr_decoder_prediction(self, model, features, input_shape, original_shape):
 
-        z9 = model.deconv1(features)  # w/o skipped_connections!
+        z9 = model.deconv1(features)
         z6 = model.deconv2(z9)
         z3 = model.deconv3(z6)
         z0 = model.deconv4(z3)
@@ -41,19 +41,24 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
     def predict_with_comp_drop(self, model, input_):
         batch_size = input_.shape[1]
-        # dim = input_.shape[2]
         original_shape = input_.shape[3:]
 
         x_s1, input_shape_s1 = model.preprocess(input_[0])
         x_s2, input_shape_s2 = model.preprocess(input_[1])
 
         if len(original_shape) == 2:
-            features_s1 = model.encoder(x_s1)  # output dimensions: [B, 256, H/16, W/16]
-            features_s2 = model.encoder(x_s2)  # output dimensions: [B, 256, H/16, W/16]
+            encoder_output_s1 = model.encoder(x_s1)
+            encoder_output_s2 = model.encoder(x_s2)
+            if isinstance(encoder_output_s1[-1], list):
+                features_s1, _ = encoder_output_s1
+                features_s2, _ = encoder_output_s2
+            else:
+                features_s1 = encoder_output_s1
+                features_s2 = encoder_output_s2
         if len(original_shape) == 3:
             depth = input_.shape[-3]
-            features_s1 = torch.stack([model.image_encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
-            features_s2 = torch.stack([model.image_encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
+            features_s1 = torch.stack([model.encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
+            features_s2 = torch.stack([model.encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
 
         features_dim = features_s1.shape[1]
 
@@ -83,8 +88,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         pred_s2 = self.unetr_decoder_prediction(model, dropped_features_s2, input_shape_s2, original_shape)
 
         return pred_s1, pred_s2
-
-    def _train_epoch_unsupervised(): ...
 
     def _train_epoch_semisupervised(
         self, progress, forward_context, backprop
