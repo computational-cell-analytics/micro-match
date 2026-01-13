@@ -7,10 +7,7 @@ import kornia.augmentation as K
 
 
 DEFAULT_WEAK_AUGMENTATIONS = {
-    "intensity": {
-        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
-        "RandomGaussianNoise": {"mean": (0.0), "std": (0.1)},
-    },
+    "intensity": {},
     "geometrical": {
         "RandomHorizontalFlip": {},
         "RandomVerticalFlip": {},
