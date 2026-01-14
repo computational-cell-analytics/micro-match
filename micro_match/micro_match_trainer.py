@@ -3,6 +3,15 @@ import time
 import torch
 from torch_em.self_training.mean_teacher import MeanTeacherTrainer
 
+# import os
+# os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+
+def mem(msg=""):
+    torch.cuda.synchronize()
+    allocated = torch.cuda.memory_allocated() / 1024**3
+    reserved = torch.cuda.memory_reserved() / 1024**3
+    print(f"[{msg}] allocated={allocated:.2f} GB | reserved={reserved:.2f} GB")
+
 
 class MicroMatchTrainer(MeanTeacherTrainer):
     """
@@ -15,6 +24,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         super().__init__(**kwargs)
         self.augmenter = augmenter
         self.complementary_dropout = complementary_dropout
+
+        self.teacher.eval()
 
     def unetr_decoder_prediction(self, model, features, input_shape, original_shape):
 
@@ -92,6 +103,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
     def _train_epoch_semisupervised(
         self, progress, forward_context, backprop
     ):
+        mem("start")
         train_loader = zip(self.supervised_train_loader, self.unsupervised_train_loader)
         self.model.train()
 
@@ -105,24 +117,30 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
+            mem("after augmentations")
 
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
+            mem("after supervised forward")
             supervised_loss = self.supervised_loss(pred_s, y_s)
+            mem("after supervised loss computation")
 
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
+            mem("after teacher forward")
 
             # Perform unsupervised training
             with forward_context():
-                if self.complementary_dropout:
+                if self.complementary_dropout:  # NOTE: set to false atm
                     pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
                 else:
                     pred_s1 = self.model(x_u_s1)
+                    mem("after unsupervised forward 1")
                     pred_s2 = self.model(x_u_s2)
+                    mem("after unsupervised forward 2")
                 pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
                 pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
@@ -186,6 +204,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             self.augmenter.reset_all()
 
         t_per_iter = (time.time() - t_per_iter) / n_iter
+        torch.cuda.empty_cache()
         return t_per_iter
 
     def _validate_supervised(self, forward_context):

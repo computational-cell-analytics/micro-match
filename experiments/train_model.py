@@ -94,7 +94,7 @@ def train_micro_match(args):
         reinit_teacher=False,
         save_root=args.output_dir,
         augmenter=augmenters,
-        complementary_dropout=args.complementary_dropout,
+        complementary_dropout=False,
     )
 
     trainer.fit(args.n_iterations)
@@ -119,7 +119,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
-    parser.add_argument("--complementary_dropout", default=True, type=bool, help="Complementary feature dropout")
+    # parser.add_argument("--complementary_dropout", default=True, type=bool, help="Complementary feature dropout")  # FIXME
 
     args = parser.parse_args()
 
