@@ -30,8 +30,6 @@ def get_supervised_loader(
     else:
         label_transform = torch_em.transform.label.connected_components
 
-    transform = None  # FIXME: add default 2d augmentations
-
     num_workers = 4 * batch_size
 
     sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
@@ -47,7 +45,7 @@ def get_supervised_loader(
         patch_shape=patch_shape,
         is_seg_dataset=True,
         label_transform=label_transform,
-        transform=transform,
+        transform=None,  # default transforms
         num_workers=num_workers,
         shuffle=True,
         n_samples=n_samples,
