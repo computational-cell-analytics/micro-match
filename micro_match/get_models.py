@@ -7,6 +7,7 @@ import micro_sam2
 import os
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
+from torch_em.model import UNet2d, AnisotropicUNet
 
 
 def _get_dinov3_checkpoint(model_type: str):
@@ -98,4 +99,26 @@ def get_UNETR_model(
         embed_dim=_get_embed_dim(backbone=backbone),
     )
 
+    return model
+
+
+def get_UNET_model(
+    ndim,
+    out_channels,
+    initial_features=32,
+    final_activation="Sigmoid",
+):  
+    # Get the model class.
+    if ndim == 2:
+        model_class = UNet2d
+    else:
+        scale_factors = [[1, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
+        model_class = partial(AnisotropicUNet, scale_factors=scale_factors)
+
+    model = model_class(
+        in_channels=1,
+        out_channels=out_channels,
+        initial_features=initial_features,
+        final_activation=final_activation,
+    )
     return model

@@ -74,6 +74,7 @@ def get_unsupervised_loader(
     ds = torch.utils.data.ConcatDataset(datasets)
 
     num_workers = 4 * batch_size
+
     loader = torch_em.segmentation.get_data_loader(
         ds, batch_size=batch_size, num_workers=num_workers, shuffle=True
     )

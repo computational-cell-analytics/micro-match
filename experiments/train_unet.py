@@ -1,0 +1,82 @@
+import os
+import configargparse
+from glob import glob
+from pathlib import Path
+from functools import partial
+import numpy as np
+import torch
+import torch_em
+from tqdm import tqdm
+
+from elf.io import open_file
+
+from micro_match.data_loader import get_supervised_loader
+from micro_match.get_models import get_UNET_model
+
+
+def train_model(args):
+
+    assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+
+    train_loader = get_supervised_loader(
+        data_paths=train_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
+        add_distance_transform=True,
+    )
+
+    val_loader = get_supervised_loader(
+        data_paths=val_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
+        add_distance_transform=True,
+    )
+
+    model = get_UNET_model(ndim=args.ndim, out_channels=3)
+
+    trainer = torch_em.default_segmentation_trainer(
+        name=args.model_name,
+        model=model,
+        train_loader=train_loader,
+        val_loader=val_loader,
+        learning_rate=args.learning_rate,
+        mixed_precision=True,
+        log_image_interval=100,
+        compile_model=False,
+        save_root=args.output_dir,
+    )
+    trainer.fit(args.n_iterations)
+
+
+if __name__ == "__main__":
+    parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
+    parser.add_argument("--model_name", type=str, help="Name of the trained model")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
+    parser.add_argument("--label_key", type=str, help="Dataset key for labels")
+    parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+
+    parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+
+    args = parser.parse_args()
+
+    train_model(args)
