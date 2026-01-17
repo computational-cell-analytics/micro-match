@@ -4,12 +4,60 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from torchvision import transforms
 
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
+from micro_match.data_loader import get_supervised_loader
 from micro_match.get_models import get_UNET_model
 
 
-def train_mean_teacher(args):
+def intensity_augmentations(p: float = 0.75) -> callable:
+    """The weak augmentations used in the unsupervised data loader.
+
+    Args:
+        p: The probability for applying one of the augmentations.
+
+    Returns:
+        The transformation function applying the augmentation.
+    """
+    norm = torch_em.transform.raw.standardize
+    aug = transforms.Compose([
+        norm,
+        transforms.RandomApply([torch_em.transform.raw.GaussianBlur(sigma=(0.1, 1.0))], p=p),
+        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
+            scale=(0, 0.1), clip_kwargs=False)], p=p
+        ),
+    ])
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
+
+
+def get_unsupervised_loader(data_paths, raw_key, ndim, patch_shape, batch_size, n_samples):
+
+    raw_transform = torch_em.transform.get_raw_transform()  # Standardization
+
+    augmentations = (intensity_augmentations(), intensity_augmentations())
+    datasets = [
+        torch_em.data.RawDataset(
+            path,
+            raw_key,
+            patch_shape,
+            raw_transform,
+            transform=None,
+            n_samples=n_samples,
+            ndim=ndim,
+            augmentations=augmentations,
+        )
+        for path in data_paths
+    ]
+    ds = torch.utils.data.ConcatDataset(datasets)
+
+    num_workers = 4 * batch_size
+    loader = torch_em.segmentation.get_data_loader(
+        ds, batch_size=batch_size, num_workers=num_workers, shuffle=True
+    )
+    return loader
+
+
+def train_fix_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
@@ -63,13 +111,11 @@ def train_mean_teacher(args):
         # that's why we have the assertion here.
         assert sup_train_paths is not None
         print("Mean teacher training from scratch")
-        reinit_teacher = True
     else:
         print("Mean teacher training initialized from source model:", args.checkpoint)
         # if checkpoint_path or os.path.exists(os.path.join(SAVE_DIR, "checkpoints", experiment_name, "best.pt")):
         #     model = torch_em.util.load_model(checkpoint=checkpoint_path, device=device)
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model_architecture=model)
-        reinit_teacher = False
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -99,7 +145,6 @@ def train_mean_teacher(args):
         log_image_interval=100,
         compile_model=False,
         device=device,
-        reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
     )
     trainer.fit(args.n_iterations)
@@ -127,4 +172,4 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    train_mean_teacher(args)  # semi-supervised
+    train_fix_match(args)  # semi-supervised

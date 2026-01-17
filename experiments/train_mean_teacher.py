@@ -4,9 +4,57 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from torchvision import transforms
 
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
+from micro_match.data_loader import get_supervised_loader
 from micro_match.get_models import get_UNET_model
+
+
+def intensity_augmentations(p: float = 0.75) -> callable:
+    """The weak augmentations used in the unsupervised data loader.
+
+    Args:
+        p: The probability for applying one of the augmentations.
+
+    Returns:
+        The transformation function applying the augmentation.
+    """
+    norm = torch_em.transform.raw.standardize
+    aug = transforms.Compose([
+        norm,
+        transforms.RandomApply([torch_em.transform.raw.GaussianBlur(sigma=(0.1, 1.0))], p=p),
+        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
+            scale=(0, 0.1), clip_kwargs=False)], p=p
+        ),
+    ])
+    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
+
+
+def get_unsupervised_loader(data_paths, raw_key, ndim, patch_shape, batch_size, n_samples):
+
+    raw_transform = torch_em.transform.get_raw_transform()  # Standardization
+
+    augmentations = (intensity_augmentations(), intensity_augmentations())
+    datasets = [
+        torch_em.data.RawDataset(
+            path,
+            raw_key,
+            patch_shape,
+            raw_transform,
+            transform=None,
+            n_samples=n_samples,
+            ndim=ndim,
+            augmentations=augmentations,
+        )
+        for path in data_paths
+    ]
+    ds = torch.utils.data.ConcatDataset(datasets)
+
+    num_workers = 4 * batch_size
+    loader = torch_em.segmentation.get_data_loader(
+        ds, batch_size=batch_size, num_workers=num_workers, shuffle=True
+    )
+    return loader
 
 
 def train_mean_teacher(args):
@@ -56,6 +104,10 @@ def train_mean_teacher(args):
         n_samples=args.n_samples_val,
         add_distance_transform=True,
     )
+
+    for x1, x2 in unsup_train_loader:
+        print(x1.shape, x2.shape)
+        break
 
     model = get_UNET_model(ndim=args.ndim, out_channels=3)
     if args.checkpoint is None:
@@ -128,4 +180,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     train_mean_teacher(args)
-    
+
