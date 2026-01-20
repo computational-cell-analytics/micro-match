@@ -3,14 +3,8 @@ import time
 import torch
 from torch_em.self_training.mean_teacher import MeanTeacherTrainer
 
-# import os
-# os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-
-def mem(msg=""):
-    torch.cuda.synchronize()
-    allocated = torch.cuda.memory_allocated() / 1024**3
-    reserved = torch.cuda.memory_reserved() / 1024**3
-    print(f"[{msg}] allocated={allocated:.2f} GB | reserved={reserved:.2f} GB")
+import os
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 
 class MicroMatchTrainer(MeanTeacherTrainer):
@@ -51,37 +45,33 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         return x
 
     def predict_with_comp_drop(self, model, input_):
-        batch_size = input_.shape[1]
-        original_shape = input_.shape[3:]
+        batch_size = input_.shape[0]
+        original_shape = input_.shape[2:]
 
-        x_s1, input_shape_s1 = model.preprocess(input_[0])
-        x_s2, input_shape_s2 = model.preprocess(input_[1])
+        x, input_shape = model.preprocess(input_)
 
         if len(original_shape) == 2:
-            encoder_output_s1 = model.encoder(x_s1)
-            encoder_output_s2 = model.encoder(x_s2)
-            if isinstance(encoder_output_s1[-1], list):
-                features_s1, _ = encoder_output_s1
-                features_s2, _ = encoder_output_s2
+            encoder_output = model.encoder(x)
+            if isinstance(encoder_output[-1], list):
+                features, _ = encoder_output
             else:
-                features_s1 = encoder_output_s1
-                features_s2 = encoder_output_s2
+                features = encoder_output
         if len(original_shape) == 3:
             depth = input_.shape[-3]
-            features_s1 = torch.stack([model.encoder(x_s1[:, :, i])[0] for i in range(depth)], dim=2)
-            features_s2 = torch.stack([model.encoder(x_s2[:, :, i])[0] for i in range(depth)], dim=2)
+            features = torch.stack([model.encoder(x[:, :, i])[0] for i in range(depth)], dim=2)
 
-        features_dim = features_s1.shape[1]
+        features_dim = features.shape[1]
 
         binom = torch.distributions.binomial.Binomial(probs=0.5)
 
-        dropout_mask1 = binom.sample((batch_size, features_dim)).to(input_.device) * 2.0
+        dropout_mask1 = binom.sample((int(batch_size/2), features_dim)).to(input_.device) * 2.0
         if len(original_shape) == 2:
             dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1)
         if len(original_shape) == 3:
             dropout_mask1 = dropout_mask1.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
 
         dropout_mask2 = 2.0 - dropout_mask1
+        dropout_mask = torch.cat([dropout_mask1, dropout_mask2])
 
         # NOTE: in the UniMatch v2 code some samples of the batch stay unchanged!
         # Keep some samples unchanged (code block not tested)
@@ -92,18 +82,15 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         # dropout_mask1[kept_indexes, :] = 1.0
         # dropout_mask2[kept_indexes, :] = 1.0
 
-        dropped_features_s1 = features_s1 * dropout_mask1
-        dropped_features_s2 = features_s2 * dropout_mask2
+        dropped_features = features * dropout_mask
 
-        pred_s1 = self.unetr_decoder_prediction(model, dropped_features_s1, input_shape_s1, original_shape)
-        pred_s2 = self.unetr_decoder_prediction(model, dropped_features_s2, input_shape_s2, original_shape)
+        pred = self.unetr_decoder_prediction(model, dropped_features, input_shape, original_shape)
 
-        return pred_s1, pred_s2
+        return pred
 
     def _train_epoch_semisupervised(
         self, progress, forward_context, backprop
     ):
-        mem("start")
         train_loader = zip(self.supervised_train_loader, self.unsupervised_train_loader)
         self.model.train()
 
@@ -117,30 +104,27 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
-            mem("after augmentations")
 
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
-            mem("after supervised forward")
             supervised_loss = self.supervised_loss(pred_s, y_s)
-            mem("after supervised loss computation")
+
+            backprop(supervised_loss)
+            torch.cuda.empty_cache()
 
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
-            mem("after teacher forward")
+            torch.cuda.empty_cache()
 
             # Perform unsupervised training
             with forward_context():
-                if self.complementary_dropout:  # NOTE: set to false atm
-                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_u_s1, x_u_s2)))
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
                 else:
-                    pred_s1 = self.model(x_u_s1)
-                    mem("after unsupervised forward 1")
-                    pred_s2 = self.model(x_u_s2)
-                    mem("after unsupervised forward 2")
+                    pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
                 pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
                 pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
@@ -150,12 +134,10 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_dim=2,
                 )
 
-            loss = (supervised_loss + unsupervised_loss) / 2
-            backprop(loss)
+            backprop(unsupervised_loss)
+            torch.cuda.empty_cache()
 
-            if (
-                self.logger is not None
-            ):
+            if self.logger is not None:
                 with torch.no_grad(), forward_context():
                     if self._iteration % self.log_image_interval == 0:
                         unsup_pred_s1 = pred_s1
@@ -187,8 +169,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_s1_inv,
                     pred_s2_inv,
                 )
-
-                self.logger.log_combined_loss(self._iteration, loss)
+                loss = (supervised_loss + unsupervised_loss) / 2
+                self.logger.log_combined_loss(self._iteration, loss, supervised_loss, unsupervised_loss)
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
 
@@ -202,9 +184,9 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             progress.update(1)
 
             self.augmenter.reset_all()
+            torch.cuda.empty_cache()
 
         t_per_iter = (time.time() - t_per_iter) / n_iter
-        torch.cuda.empty_cache()
         return t_per_iter
 
     def _validate_supervised(self, forward_context):
@@ -230,6 +212,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             self.logger.log_validation_supervised(
                 self._iteration, metric_val, loss_val, x, y, pred
             )
+        torch.cuda.empty_cache()
 
         return metric_val
 
@@ -251,10 +234,9 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
 
                 if self.complementary_dropout:
-                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.stack((x_s1, x_s2)))
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_s1, x_s2))).chunk(2)
                 else:
-                    pred_s1 = self.model(x_s1)
-                    pred_s2 = self.model(x_s2)
+                    pred_s1, pred_s2 = self.model(torch.cat((x_s1, x_s2))).chunk(2)
                 pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
                 pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
 
@@ -297,6 +279,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         )
 
         self.augmenter.reset_all()
+        torch.cuda.empty_cache()
 
         return metric_val
 
