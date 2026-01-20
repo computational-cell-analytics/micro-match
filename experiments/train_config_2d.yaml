@@ -13,3 +13,4 @@ batch_size: 2
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20
+complementary_dropout: True

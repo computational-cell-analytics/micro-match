@@ -79,10 +79,16 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
         grid = make_grid(images, nrow=3, padding=8)
         self.tb.add_image(tag=im_name, img_tensor=grid, global_step=step)
 
-    def log_combined_loss(self, step, loss):
+    def log_combined_loss(self, step, loss, supervised_loss, unsupervised_loss):
         """@private"""
         self.tb.add_scalar(
             tag="training/combined_loss", scalar_value=loss, global_step=step
+        )
+        self.tb.add_scalar(
+            tag="training/supervised_loss", scalar_value=supervised_loss, global_step=step
+        )
+        self.tb.add_scalar(
+            tag="training/unsupervised_loss", scalar_value=unsupervised_loss, global_step=step
         )
 
     def log_lr(self, step, lr):
