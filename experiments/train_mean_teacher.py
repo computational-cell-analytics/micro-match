@@ -120,7 +120,7 @@ def train_mean_teacher(args):
         print("Mean teacher training initialized from source model:", args.checkpoint)
         # if checkpoint_path or os.path.exists(os.path.join(SAVE_DIR, "checkpoints", experiment_name, "best.pt")):
         #     model = torch_em.util.load_model(checkpoint=checkpoint_path, device=device)
-        model = torch_em.util.load_model(checkpoint=args.checkpoint, model_architecture=model)
+        model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
         reinit_teacher = False
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)

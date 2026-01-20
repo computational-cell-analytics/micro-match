@@ -110,6 +110,9 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
+            # backprop
+            # clean memory
+
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
