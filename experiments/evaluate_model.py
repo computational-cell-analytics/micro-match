@@ -1,0 +1,193 @@
+import torch
+import z5py
+import numpy as np
+import pandas as pd
+
+import configargparse
+import os
+from glob import glob
+
+import torch_em
+from torch_em.util.prediction import predict_with_halo
+from torch_em.util.segmentation import watershed_from_center_and_boundary_distances
+from micro_match.get_models import get_UNETR_model
+from elf.evaluation import matching, symmetric_best_dice_score
+from torch_em.transform.raw import standardize
+
+
+def load_model(args):
+    """
+    Load a pre-trained model from a checkpoint file.
+    """
+    model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+
+    checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model)
+    return model
+
+
+def preprocess_2d(inp):
+    inp = standardize(inp)
+    inp = np.squeeze(inp, axis=0)
+    return inp
+
+
+def predict(data, model, args):
+    """
+    Run a prediction using a trained model on the given data.
+    """
+
+    gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
+
+    if args.ndim == 2:
+        halo = [0, 32, 32]
+    else:
+        halo = [8, 32, 32]
+
+    block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
+    print(block_shape)
+
+    pred = predict_with_halo(
+        data,
+        model,
+        gpu_ids=gpu_ids,
+        block_shape=block_shape,
+        halo=halo,
+        preprocess=preprocess_2d
+    )
+    return pred
+
+
+def segment_from_distances(pred, min_size=10000):
+    """
+    Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
+    """
+
+    fg, cdist, bdist = pred
+    seg = watershed_from_center_and_boundary_distances(
+        cdist,
+        bdist,
+        fg,
+        center_distance_threshold=0.4,
+        boundary_distance_threshold=0.6,
+        distance_smoothing=2.0,
+        min_size=min_size,
+    )
+    return seg
+
+
+def evaluate(seg, labels):
+    assert seg.shape == labels.shape
+    stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
+    sbd = symmetric_best_dice_score(segmentation=seg, groundtruth=labels)
+    pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
+    actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
+    ratio_str = f"{pred_count} / {actual_count}"
+    return [stats["f1"], stats["precision"], stats["recall"], sbd, ratio_str]
+
+
+def export_results(
+    scores,
+    ds_name,
+    args,
+):
+    export_path = f"{args.output_dir}/evaluation"
+    os.makedirs(export_path, exist_ok=True)
+    output_path = f"{export_path}/{args.model_name}_test_results.csv"
+    print("Evaluation results are saved to:", output_path)
+
+    if os.path.exists(output_path):
+        results = pd.read_csv(output_path)
+    else:
+        results = None
+
+    res = pd.DataFrame(
+        [[ds_name] + scores],
+        columns=["dataset", "f1-score", "precision", "recall", "SBD score", "#pred / #actual"]
+    )
+    if results is None:
+        results = res
+    else:
+        results = pd.concat([results, res])
+    results.to_csv(output_path, index=False)
+
+
+def export_average_results(all_scores, args):
+    # Separate numeric scores (first 4 columns: f1, precision, recall, sbd)
+    numeric_scores = []
+
+    for score_list in all_scores:
+        # Take only the first 4 numeric values (f1, precision, recall, sbd)
+        numeric_scores.append(score_list[:4])
+
+    # Convert numeric scores to numpy array and calculate mean
+    numeric_array = np.array(numeric_scores, dtype=float)
+    avg_scores_numeric = np.mean(numeric_array, axis=0).tolist()
+
+    # Create average scores list with blank string columns
+    # [f1, precision, recall, sbd, avg_score, ""]
+    avg_scores = avg_scores_numeric + [""]  # Blank string for avg_score column
+
+    export_results(avg_scores, "all-averaged", args)
+
+
+def view_results(raw, labels, seg):
+    import napari
+
+    v = napari.Viewer()
+    v.add_image(raw)
+    v.add_image(labels)
+    v.add_labels(seg)
+    napari.run()
+
+
+def evaluate_model(args):
+    model = load_model(args)
+
+    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    all_scores = []
+
+    for path in test_paths:
+        print("Processing:", path)
+        ds_name = os.path.basename(path).split(".")[0]
+
+        f = z5py.File(path, 'r')
+        raw = f[args.raw_key][:]
+        labels = f[args.label_key][:]
+
+        pred = predict(raw, model, args)
+        seg = segment_from_distances(pred)
+        scores = evaluate(seg, labels)
+        all_scores.append(scores)
+
+        export_results(scores, ds_name, args)
+
+    # Calculate and export average scores across all files
+    if all_scores:
+        export_average_results(all_scores, args)
+
+
+if __name__ == "__main__":
+    parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
+    parser.add_argument("--model_name", type=str, help="Name of the trained model")
+    parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
+    parser.add_argument("--label_key", type=str, help="Dataset key for labels")
+    parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+
+    parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
+    parser.add_argument("--backbone", type=str, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+
+    args = parser.parse_args()
+
+    evaluate_model(args)
