@@ -169,6 +169,36 @@ class MicroMatchAugmenters:
         self.strong2.reset()
 
 
+class MeanTeacherAugmenters:
+    def __init__(
+        self,
+        ndim: int,
+        teacher=None,
+        student=None,
+    ):
+        self.teacher = teacher or InvertibleAugmenter(*get_augmentations("weak", ndim=ndim))
+        self.student = student or InvertibleAugmenter(*get_augmentations("weak", ndim=ndim))
+
+    def reset_all(self):
+        self.teacher.reset()
+        self.student.reset()
+
+
+class FixMatchAugmenters:
+    def __init__(
+        self,
+        ndim: int,
+        teacher=None,
+        student=None,
+    ):
+        self.teacher = teacher or InvertibleAugmenter(*get_augmentations("weak", ndim=ndim))
+        self.student = student or InvertibleAugmenter(*get_augmentations("strong", ndim=ndim))
+
+    def reset_all(self):
+        self.teacher.reset()
+        self.student.reset()
+
+
 if __name__ == "__main__":
     # test
     augmenter = MicroMatchAugmenters(ndim=3)

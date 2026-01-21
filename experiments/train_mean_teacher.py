@@ -6,55 +6,9 @@ import torch_em
 import torch_em.self_training as self_training
 from torchvision import transforms
 
-from micro_match.data_loader import get_supervised_loader
+from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_UNET_model
-
-
-def intensity_augmentations(p: float = 0.75) -> callable:
-    """The weak augmentations used in the unsupervised data loader.
-
-    Args:
-        p: The probability for applying one of the augmentations.
-
-    Returns:
-        The transformation function applying the augmentation.
-    """
-    norm = torch_em.transform.raw.standardize
-    aug = transforms.Compose([
-        norm,
-        transforms.RandomApply([torch_em.transform.raw.GaussianBlur(sigma=(0.1, 1.0))], p=p),
-        transforms.RandomApply([torch_em.transform.raw.AdditiveGaussianNoise(
-            scale=(0, 0.1), clip_kwargs=False)], p=p
-        ),
-    ])
-    return torch_em.transform.raw.get_raw_transform(normalizer=norm, augmentation1=aug)
-
-
-def get_unsupervised_loader(data_paths, raw_key, ndim, patch_shape, batch_size, n_samples):
-
-    raw_transform = torch_em.transform.get_raw_transform()  # Standardization
-
-    augmentations = (intensity_augmentations(), intensity_augmentations())
-    datasets = [
-        torch_em.data.RawDataset(
-            path,
-            raw_key,
-            patch_shape,
-            raw_transform,
-            transform=None,
-            n_samples=n_samples,
-            ndim=ndim,
-            augmentations=augmentations,
-        )
-        for path in data_paths
-    ]
-    ds = torch.utils.data.ConcatDataset(datasets)
-
-    num_workers = 4 * batch_size
-    loader = torch_em.segmentation.get_data_loader(
-        ds, batch_size=batch_size, num_workers=num_workers, shuffle=True
-    )
-    return loader
+from micro_match.augmentation import MeanTeacherAugmenters
 
 
 def train_mean_teacher(args):
@@ -130,6 +84,8 @@ def train_mean_teacher(args):
     loss = self_training.DefaultSelfTrainingLoss()
     loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
 
+    augmenters = MeanTeacherAugmenters(ndim=args.ndim)
+
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
     trainer = self_training.MeanTeacherTrainer(
@@ -153,6 +109,7 @@ def train_mean_teacher(args):
         device=device,
         reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
+        augmenter=augmenters,
     )
     trainer.fit(args.n_iterations)
 

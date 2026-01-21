@@ -13,10 +13,9 @@ class MicroMatchTrainer(MeanTeacherTrainer):
     """
 
     def __init__(
-        self, augmenter, complementary_dropout, **kwargs
+        self, complementary_dropout, **kwargs
     ):
         super().__init__(**kwargs)
-        self.augmenter = augmenter
         self.complementary_dropout = complementary_dropout
 
         self.teacher.eval()
@@ -88,6 +87,92 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
         return pred
 
+    def _train_epoch_unsupervised(
+        self, progress, forward_context, backprop
+    ):
+        self.model.train()
+
+        n_iter = 0
+        t_per_iter = time.time()
+
+        for i, x_u in self.unsupervised_train_loader:
+
+            x_u = x_u.to(self.device, non_blocking=True)
+
+            x_u_w = self.augmenter.weak.transform(x_u)
+            x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
+
+            # Compute the pseudo labels (unsupervised teacher prediction)
+            with forward_context(), torch.no_grad():
+                pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
+                pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
+                label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
+            torch.cuda.empty_cache()
+
+            # Perform unsupervised training
+            with forward_context():
+                if self.complementary_dropout:
+                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                else:
+                    pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
+                pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
+                unsupervised_loss = self.unsupervised_loss(
+                    torch.stack((pred_s1_inv, pred_s2_inv)),
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                    pred_dim=2,
+                )
+
+            backprop(unsupervised_loss)
+            torch.cuda.empty_cache()
+
+            if self.logger is not None:
+                with torch.no_grad(), forward_context():
+                    if self._iteration % self.log_image_interval == 0:
+                        unsup_pred_s1 = pred_s1
+                        unsup_pred_s2 = pred_s2
+                    else:
+                        unsup_pred_s1 = None
+                        unsup_pred_s2 = None
+
+                self.logger.log_train_unsupervised(
+                    self._iteration,
+                    unsupervised_loss,
+                    x_u_w,
+                    x_u_s1,
+                    x_u_s2,
+                    unsup_pred_s1,
+                    unsup_pred_s2,
+                    pseudo_labels,
+                    label_filter,
+                )
+                self.logger.log_train_inverse_augmentations(
+                    self._iteration,
+                    x_u,
+                    pseudo_labels_inv,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                )
+
+                lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
+                self.logger.log_lr(self._iteration, lr)
+
+            with torch.no_grad():
+                self._momentum_update()  # EMA update of the teacher
+
+            self._iteration += 1
+            n_iter += 1
+            if self._iteration >= self.max_iteration:
+                break
+            progress.update(1)
+
+            self.augmenter.reset_all()
+            torch.cuda.empty_cache()
+
+        t_per_iter = (time.time() - t_per_iter) / n_iter
+        return t_per_iter
+
     def _train_epoch_semisupervised(
         self, progress, forward_context, backprop
     ):
@@ -105,6 +190,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
+            # self.optimizer.zero_grad()
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
@@ -170,7 +256,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_s2_inv,
                 )
                 loss = (supervised_loss + unsupervised_loss) / 2
-                self.logger.log_combined_loss(self._iteration, loss, supervised_loss, unsupervised_loss)
+                self.logger.log_combined_loss(self._iteration, loss)
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
 
