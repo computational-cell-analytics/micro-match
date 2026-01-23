@@ -128,4 +128,6 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
+    print("Start training with the following arguments:\n", args)
+
     train_fix_match(args)  # semi-supervised

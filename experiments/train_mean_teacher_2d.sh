@@ -8,6 +8,8 @@
 #SBATCH -c 32
 #SBATCH --mem 128G
 #SBATCH --constraint 80gb
+#SBATCH --mail-user=marei.freitag@zentr.uni-goettingen.de
+#SBATCH --mail-type=all
 
 
 source ~/.bashrc

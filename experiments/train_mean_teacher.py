@@ -4,7 +4,6 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from torchvision import transforms
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_UNET_model
@@ -58,10 +57,6 @@ def train_mean_teacher(args):
         n_samples=args.n_samples_val,
         add_distance_transform=True,
     )
-
-    for x1, x2 in unsup_train_loader:
-        print(x1.shape, x2.shape)
-        break
 
     model = get_UNET_model(ndim=args.ndim, out_channels=3)
     if args.checkpoint is None:
@@ -135,6 +130,8 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
 
     args = parser.parse_args()
+
+    print("Start training with the following arguments:\n", args)
 
     train_mean_teacher(args)
 

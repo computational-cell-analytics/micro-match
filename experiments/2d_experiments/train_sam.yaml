@@ -1,4 +1,4 @@
-model_name : "micromatch-2d-sam"
+model_name : "micromatch-2d-untrained-sam"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
@@ -10,6 +10,6 @@ backbone: "sam"
 model_type: "vit_b"
 patch_shape: [1, 256, 256]
 batch_size: 2
-n_iterations: 100000
+n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20

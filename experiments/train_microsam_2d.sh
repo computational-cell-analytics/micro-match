@@ -7,6 +7,8 @@
 #SBATCH --nodes=1
 #SBATCH -c 32
 #SBATCH --mem 128G
+#SBATCH --mail-user=marei.freitag@zentr.uni-goettingen.de
+#SBATCH --mail-type=all
 
 source ~/.bashrc
 micromamba activate micromatch_env
