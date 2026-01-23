@@ -1,6 +1,7 @@
 import pooch
 from typing import Literal
 from functools import partial
+from collections import OrderedDict
 import torch
 import micro_sam
 import micro_sam2
@@ -71,11 +72,55 @@ def _get_vit_type(model_type: str) -> str:
     return model_type
 
 
+def _get_microsam_decoder(model, backbone, model_type):
+    checkpoint_path = _get_checkpoint(
+        backbone=backbone,
+        model_type=model_type,
+    )
+    full_state = torch.load(checkpoint_path, map_location="cpu")
+
+    decoder_state = OrderedDict(
+        {k: v for k, v in full_state.items() if k.startswith("decoder.")}
+    )
+
+    use_conv_transpose = any(
+        ".block." in k
+        for k in decoder_state.keys()
+        if k.startswith("decoder.samplers")
+    )
+
+    if hasattr(model, "use_conv_transpose"):
+        model.use_conv_transpose = use_conv_transpose
+    else:
+        try:
+            model.decoder.use_conv_transpose = use_conv_transpose
+        except Exception:
+            warnings.warn(
+                "Could not set `use_conv_transpose` on the model, "
+                "decoder up-sampling mode will stay as the default."
+            )
+
+    model_state = model.state_dict()
+    for key, _ in model_state.items():
+        if key.startswith("encoder"):
+            continue
+
+        if key not in decoder_state:
+            raise RuntimeError(
+                f"Required decoder key '{key}' not present in the checkpoint."
+            )
+        model_state[key] = decoder_state[key]
+    model.load_state_dict(model_state)
+
+    return model
+
+
 def get_UNETR_model(
     ndim: int = 2,
     backbone: Literal["sam", "sam2", "dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
+    microsam_decoder=True,
 ):
     # Get the model class.
     if ndim == 2:
@@ -98,6 +143,9 @@ def get_UNETR_model(
         use_dino_stats="dino" in backbone,
         embed_dim=_get_embed_dim(backbone=backbone),
     )
+
+    if microsam_decoder:
+        model = _get_microsam_decoder(model, backbone, model_type)
 
     return model
 
