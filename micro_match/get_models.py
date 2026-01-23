@@ -88,7 +88,7 @@ def get_UNETR_model(
         img_size=1024,
         backbone=backbone,
         encoder=_get_vit_type(model_type),
-        encoder_checkpoint=None, #_get_checkpoint(backbone=backbone, model_type=model_type),
+        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
         final_activation="Sigmoid",

@@ -124,6 +124,8 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
+    os.makedirs(args.output_dir, exist_ok=True)
+
     print("Start training with the following arguments:\n", args)
 
     train_micro_match(args)

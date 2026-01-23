@@ -1,9 +1,9 @@
-model_name : "micromatch-2d-untrained-sam"
+model_name : "micromatch-2d-sam"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_reset"
 
 ndim: 2
 backbone: "sam"
