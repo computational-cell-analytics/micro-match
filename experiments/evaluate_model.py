@@ -10,7 +10,7 @@ from glob import glob
 import torch_em
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_center_and_boundary_distances
-from micro_match.get_models import get_UNETR_model
+from micro_match.util import get_unetr_model
 from elf.evaluation import matching, symmetric_best_dice_score
 from torch_em.transform.raw import standardize
 
@@ -19,7 +19,7 @@ def load_model(args):
     """
     Load a pre-trained model from a checkpoint file.
     """
-    model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+    model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model)

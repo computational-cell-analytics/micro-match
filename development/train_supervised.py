@@ -51,7 +51,7 @@ def train_supervised_unetr(ndim, backbone, model_type):
     train_loader, val_loader = get_dataloaders(ndim)
 
     # Get the models
-    from micro_match.get_models import get_unetr_model
+    from micro_match.util import get_unetr_model
     model = get_unetr_model(ndim=ndim, backbone=backbone, model_type=model_type, out_channels=1)
     model.to(device)
 
@@ -81,6 +81,8 @@ def main(args):
     # - SAM3 (w/o decoder) - works pretty good (1st)  # NOTE: Storing checkpoint via trainers has some issues atm.
     # - DINOv2 (w/o decoder) - works good (5th)
     # - DINOv3 (w/o decoder) - works good (4th)
+
+    # NOTE: Tried above with decoder initialization as well (only with SAM x MicroSAM) - the convergence is quite nice.
 
     # 3d:
     # - SAM - works pretty good (1st)

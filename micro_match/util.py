@@ -3,7 +3,6 @@ import pooch
 import warnings
 from typing import Literal
 from functools import partial
-from collections import OrderedDict
 
 import torch
 
@@ -74,9 +73,12 @@ def _get_dinov3_checkpoint(model_type: str):
     return checkpoint_path
 
 
-def _get_checkpoint(backbone, model_type):
+def _get_curr_checkpoint(backbone, model_type, return_decoder_path=False):
 
-    if backbone == "sam":  # TODO: decoder weights not managed atm.
+    if return_decoder_path:  # Get the decoder weights from micro-sam.
+        _, _, decoder_path = micro_sam.util._download_sam_model(model_type)
+
+    if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
     elif backbone == "sam2":
         checkpoint_path = micro_sam2.util._get_checkpoint(model_type)
@@ -91,7 +93,10 @@ def _get_checkpoint(backbone, model_type):
     else:
         raise ValueError()
 
-    return checkpoint_path
+    if return_decoder_path:
+        return checkpoint_path, decoder_path
+    else:
+        return checkpoint_path
 
 
 def _get_embed_dim(backbone):
@@ -116,45 +121,46 @@ def _get_vit_type(model_type: str) -> str:
         return model_type
 
 
-def _get_microsam_decoder(model, backbone, model_type):
-    checkpoint_path = _get_checkpoint(
-        backbone=backbone,
-        model_type=model_type,
-    )
-    full_state = torch.load(checkpoint_path, map_location="cpu")
+def _init_2d_decoder(model, backbone, model_type, out_channels):
+    # Get the micro-sam decoder path
+    _, decoder_path = _get_curr_checkpoint(backbone=backbone, model_type=model_type, return_decoder_path=True)
 
-    decoder_state = OrderedDict(
-        {k: v for k, v in full_state.items() if k.startswith("decoder.")}
-    )
+    if decoder_path is None:
+        warnings.warn("Oopsie daisy. You choose a `micro-sam` model without pretrained decoder weights.")
+        return model
 
-    use_conv_transpose = any(
-        ".block." in k
-        for k in decoder_state.keys()
-        if k.startswith("decoder.samplers")
-    )
+    # Load the pretrained decoder weights.
+    decoder_state = torch.load(decoder_path, map_location="cpu")
 
-    if hasattr(model, "use_conv_transpose"):
-        model.use_conv_transpose = use_conv_transpose
-    else:
-        try:
-            model.decoder.use_conv_transpose = use_conv_transpose
-        except Exception:
-            warnings.warn(
-                "Could not set `use_conv_transpose` on the model, "
-                "decoder up-sampling mode will stay as the default."
-            )
-
-    model_state = model.state_dict()
-    for key, _ in model_state.items():
-        if key.startswith("encoder"):
+    # Super hacky way of initializing decoder weights - please don't try this at home.
+    unetr_state_dict = model.state_dict()
+    for k, v in unetr_state_dict.items():
+        # If the key starts with encoder, we don't care about it.
+        if k.startswith("encoder"):
             continue
 
-        if key not in decoder_state:
-            raise RuntimeError(
-                f"Required decoder key '{key}' not present in the checkpoint."
-            )
-        model_state[key] = decoder_state[key]
-    model.load_state_dict(model_state)
+        # If the 'out_channels' are different than expected, i.e. 3, we say ciao ciao to it.
+        if out_channels != 3 and k.startswith("out_conv"):
+            warnings.warn(f"Seems like output channels are different than 'micro-sam'. Hence, we reinitialize '{k}'.")
+            unetr_state_dict[k] = v
+            continue
+
+        # If it's some weird parameters, we don't care about them too.
+        if k not in decoder_state:
+            warnings.warn(f"Could not find '{k}' in the pretrained decoder state dict. Hence, we reinitialize '{k}.")
+            unetr_state_dict[k] = v
+            continue
+
+        # If the parameter shapes mismatch, we don't care about them either.
+        if decoder_state[k].shape != v.shape:
+            warnings.warn(f"There's a shape mismatch for '{k}'. Hence, we reinitialize '{k}'.")
+            unetr_state_dict[k] = v
+            continue
+
+        # Keep the expected decoder weights.
+        unetr_state_dict[k] = decoder_state[k]
+
+    model.load_state_dict(unetr_state_dict)
 
     return model
 
@@ -164,7 +170,7 @@ def get_unetr_model(
     backbone: Literal["sam", "sam2", "sam3", "dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
-    init_decoder: bool = True,
+    init_decoder: bool = False,
 ):
     # Get the model class.
     if ndim == 2:
@@ -177,7 +183,7 @@ def get_unetr_model(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
         encoder=_get_vit_type(model_type),
-        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
+        encoder_checkpoint=_get_curr_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
         final_activation="Sigmoid",
@@ -188,8 +194,8 @@ def get_unetr_model(
         embed_dim=_get_embed_dim(backbone=backbone),
     )
 
-    # if init_decoder and ndim == 2:
-    #     model = _get_microsam_decoder(model, backbone, model_type)
+    if init_decoder and ndim == 2:
+        model = _init_2d_decoder(model, backbone, model_type, out_channels)
 
     return model
 
