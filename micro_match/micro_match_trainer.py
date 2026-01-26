@@ -168,7 +168,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             progress.update(1)
 
             self.augmenter.reset_all()
-            torch.cuda.empty_cache()
 
         t_per_iter = (time.time() - t_per_iter) / n_iter
         return t_per_iter
@@ -195,15 +194,11 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
-            backprop(supervised_loss)
-            torch.cuda.empty_cache()
-
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
-            torch.cuda.empty_cache()
 
             # Perform unsupervised training
             with forward_context():
@@ -220,8 +215,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_dim=2,
                 )
 
-            backprop(unsupervised_loss)
-            torch.cuda.empty_cache()
+            loss = (supervised_loss + unsupervised_loss) / 2
+            backprop(loss)
 
             if self.logger is not None:
                 with torch.no_grad(), forward_context():
@@ -255,7 +250,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_s1_inv,
                     pred_s2_inv,
                 )
-                loss = (supervised_loss + unsupervised_loss) / 2
                 self.logger.log_combined_loss(self._iteration, loss)
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
@@ -270,7 +264,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             progress.update(1)
 
             self.augmenter.reset_all()
-            torch.cuda.empty_cache()
 
         t_per_iter = (time.time() - t_per_iter) / n_iter
         return t_per_iter
@@ -298,7 +291,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             self.logger.log_validation_supervised(
                 self._iteration, metric_val, loss_val, x, y, pred
             )
-        torch.cuda.empty_cache()
 
         return metric_val
 
@@ -365,7 +357,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         )
 
         self.augmenter.reset_all()
-        torch.cuda.empty_cache()
 
         return metric_val
 
