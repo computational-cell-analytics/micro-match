@@ -1,14 +1,47 @@
+import os
 import pooch
+import warnings
 from typing import Literal
 from functools import partial
 from collections import OrderedDict
+
 import torch
+
 import micro_sam
 import micro_sam2
-import os
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
+
+
+def _get_dinov2_checkpoint(model_type: str):
+    """Downloads the model checkpoints and returns filepath to it.
+    """
+    assert isinstance(model_type, str), "Watch out, we need the 'model_type' name."
+
+    # Let's create a cache directory.
+    save_directory = os.path.expanduser(pooch.os_cache("micro_match/dinov2_models"))
+
+    # The weights are stored on owncloud for now
+    urls = {"vit_b": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_pretrain.pth"}
+    hashes = {"vit_b": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73"}
+
+    # Make an explicit check
+    assert model_type in urls, "Oops, seems like the specific DINOv2 model is not worked out atm."
+
+    # Download the model weights
+    pooch.retrieve(
+        url=urls[model_type],
+        known_hash=hashes[model_type],
+        fname=model_type,
+        path=save_directory,
+        progressbar=True,
+    )
+
+    # Get the checkpoint path
+    checkpoint_path = os.path.join(save_directory, model_type)
+
+    return checkpoint_path
 
 
 def _get_dinov3_checkpoint(model_type: str):
@@ -19,7 +52,7 @@ def _get_dinov3_checkpoint(model_type: str):
     # Let's create a cache directory.
     save_directory = os.path.expanduser(pooch.os_cache("micro_match/dinov3_models"))
 
-    # weights are stored on owncloud for now
+    # The weights are stored on owncloud for now
     urls = {"vit_b": "https://owncloud.gwdg.de/index.php/s/PvTzG3fdo2pnNCz/download"}
     hashes = {"vit_b": "73cec8be7427c8655ceced13ce62f6e20a1fa90d1b4d4a550df17a1144081a7c"}
 
@@ -47,10 +80,16 @@ def _get_checkpoint(backbone, model_type):
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
     elif backbone == "sam2":
         checkpoint_path = micro_sam2.util._get_checkpoint(model_type)
+    elif backbone == "dinov2":
+        checkpoint_path = _get_dinov2_checkpoint(model_type)
     elif backbone == "dinov3":
         checkpoint_path = _get_dinov3_checkpoint(model_type)
+    elif backbone == "sam3":
+        assert model_type == "vit_pe"
+        from micro_sam3.util import _get_checkpoint
+        checkpoint_path = _get_checkpoint()
     else:
-        raise NotImplementedError
+        raise ValueError()
 
     return checkpoint_path
 
@@ -60,16 +99,21 @@ def _get_embed_dim(backbone):
 
     if backbone == "sam2":
         embed_dim = 256
-    elif backbone in ["sam", "dinov3"]:
+    elif backbone in ["sam", "dinov2", "dinov3"]:
         embed_dim = 768
+    elif backbone == "sam3":
+        embed_dim = 1024
 
     return embed_dim
 
 
 def _get_vit_type(model_type: str) -> str:
-    parts = model_type.split("_")
-    model_type = "_".join(parts[:2])
-    return model_type
+    if model_type is None:
+        return model_type
+    else:
+        parts = model_type.split("_")
+        model_type = "_".join(parts[:2])
+        return model_type
 
 
 def _get_microsam_decoder(model, backbone, model_type):
@@ -115,12 +159,12 @@ def _get_microsam_decoder(model, backbone, model_type):
     return model
 
 
-def get_UNETR_model(
+def get_unetr_model(
     ndim: int = 2,
-    backbone: Literal["sam", "sam2", "dinov3"] = "sam",
+    backbone: Literal["sam", "sam2", "sam3", "dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
-    microsam_decoder=True,
+    init_decoder: bool = True,
 ):
     # Get the model class.
     if ndim == 2:
@@ -130,7 +174,7 @@ def get_UNETR_model(
 
     # Load the model
     model = model_class(
-        img_size=1024,
+        img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
         encoder=_get_vit_type(model_type),
         encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
@@ -144,18 +188,18 @@ def get_UNETR_model(
         embed_dim=_get_embed_dim(backbone=backbone),
     )
 
-    if microsam_decoder:
-        model = _get_microsam_decoder(model, backbone, model_type)
+    # if init_decoder and ndim == 2:
+    #     model = _get_microsam_decoder(model, backbone, model_type)
 
     return model
 
 
-def get_UNET_model(
+def get_unet_model(
     ndim,
     out_channels,
     initial_features=32,
     final_activation="Sigmoid",
-):  
+):
     # Get the model class.
     if ndim == 2:
         model_class = UNet2d
