@@ -214,7 +214,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     label_filter_inv,
                     pred_dim=2,
                 )
-            
+
             loss = (supervised_loss + unsupervised_loss) / 2
             backprop(loss)
 

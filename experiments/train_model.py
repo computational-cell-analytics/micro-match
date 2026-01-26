@@ -120,7 +120,12 @@ if __name__ == "__main__":
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
-    parser.add_argument("--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout")
+    parser.add_argument(
+        "--complementary_dropout",
+        action="store_true",
+        default=False,
+        help="Complementary feature dropout",
+    )
 
     args = parser.parse_args()
 
