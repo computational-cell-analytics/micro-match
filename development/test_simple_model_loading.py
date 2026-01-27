@@ -1,13 +1,6 @@
-from functools import partial
-
 import torch
 
-from torch_em.model.unetr import UNETR2D, UNETR3D
-
-import micro_sam
-import micro_sam2
-
-from micro_match.get_models import get_UNETR_model
+from micro_match.util import get_unetr_model
 
 
 def test_unetr(ndim, backbone, model_type):
@@ -21,7 +14,7 @@ def test_unetr(ndim, backbone, model_type):
     else:
         raise ValueError("ndim is not as expected.")
 
-    model = get_UNETR_model(ndim, backbone, model_type)
+    model = get_unetr_model(ndim, backbone, model_type)
     model.to(device)
 
     # Make a dummy forward pass
@@ -39,7 +32,7 @@ def main():
     test_unetr(2, "sam", "vit_b")
     test_unetr(3, "sam", "vit_b")
 
-    # Test microSAM models
+    # Test MicroSAM models
     # NOTE: All works here.
     test_unetr(2, "sam", "vit_b_em_organelles")
     test_unetr(3, "sam", "vit_b_em_organelles")

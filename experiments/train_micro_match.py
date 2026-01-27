@@ -1,15 +1,16 @@
+import os
 import configargparse
 from glob import glob
-import os
+
 import torch
 import torch_em.self_training as self_training
 
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
-from micro_match.get_models import get_UNETR_model
-from micro_match.micro_match_trainer import MicroMatchTrainer
-from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+from micro_match.util import get_unetr_model
+from micro_match.trainer import MicroMatchTrainer
 from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
+from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 
 
 def train_micro_match(args):
@@ -60,7 +61,7 @@ def train_micro_match(args):
         add_distance_transform=True,
     )
 
-    model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+    model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -121,10 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
     parser.add_argument(
-        "--complementary_dropout",
-        action="store_true",
-        default=False,
-        help="Complementary feature dropout",
+        "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
     )
 
     args = parser.parse_args()

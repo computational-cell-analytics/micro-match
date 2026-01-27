@@ -5,8 +5,8 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
-from micro_match.get_models import get_UNET_model, get_UNETR_model
+from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
+from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
 
 
@@ -59,11 +59,11 @@ def train_mean_teacher(args):
     )
 
     if args.backbone is not None:
-        model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
         reinit_teacher = False
     else:
 
-        model = get_UNET_model(ndim=args.ndim, out_channels=3)
+        model = get_unet_model(ndim=args.ndim, out_channels=3)
         if args.checkpoint is None:
             assert sup_train_paths is not None
             print("Mean teacher training from scratch")

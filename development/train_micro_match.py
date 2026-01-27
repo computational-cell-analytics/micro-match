@@ -8,11 +8,11 @@ import torch_em.self_training as self_training
 
 from elf.io import open_file
 
-from micro_match.get_models import get_3d_UNETR
+from micro_match.util import get_unetr_model
+from micro_match.trainer import MicroMatchTrainer
 from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
-from micro_match.micro_match_trainer import MicroMatchTrainer
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
+from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
 
 
@@ -126,7 +126,7 @@ def run_training():
     )
 
     # Get the model.
-    model = get_3d_UNETR(backbone="sam2", model_type="hvit_t", out_channels=3)
+    model = get_unetr_model(backbone="sam2", model_type="hvit_t", out_channels=3)
 
     # And other important training parameters.
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-5)
