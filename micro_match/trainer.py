@@ -107,7 +107,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
                 pseudo_labels_inv = self.augmenter.weak.reverse_transform(pseudo_labels)
                 label_filter_inv = self.augmenter.weak.reverse_transform(label_filter)
-            torch.cuda.empty_cache()
 
             # Perform unsupervised training
             with forward_context():
@@ -125,7 +124,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 )
 
             backprop(unsupervised_loss)
-            torch.cuda.empty_cache()
 
             if self.logger is not None:
                 with torch.no_grad(), forward_context():
@@ -194,6 +192,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
 
+            backprop(supervised_loss)
+
             # Compute the pseudo labels (unsupervised teacher prediction)
             with forward_context(), torch.no_grad():
                 pseudo_labels, label_filter = self.pseudo_labeler(self.teacher, x_u_w)
@@ -214,9 +214,9 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     label_filter_inv,
                     pred_dim=2,
                 )
-            
-            loss = (supervised_loss + unsupervised_loss) / 2
-            backprop(loss)
+
+            # loss = (supervised_loss + unsupervised_loss) / 2
+            backprop(unsupervised_loss)
 
             if self.logger is not None:
                 with torch.no_grad(), forward_context():
@@ -250,7 +250,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_s1_inv,
                     pred_s2_inv,
                 )
-                self.logger.log_combined_loss(self._iteration, loss)
+                # self.logger.log_combined_loss(self._iteration, loss)
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
 

@@ -15,4 +15,4 @@
 source ~/.bashrc
 micromamba activate micromatch_env
 
-python train_mean_teacher.py -c ./2d_experiments/train_mean_teacher.yaml
+python ../train_mean_teacher.py -c ./train_mean_teacher.yaml

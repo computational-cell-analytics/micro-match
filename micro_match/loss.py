@@ -81,7 +81,7 @@ class MicroMatchTrainingLossAndMetric(nn.Module):
         label_filter: Optional[torch.Tensor] = None,
         pred_dim: int = 1,
     ):
-        
+
         if self.activation is not None:
             prediction = self.activation(prediction)
 

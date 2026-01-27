@@ -13,4 +13,4 @@
 source ~/.bashrc
 micromamba activate micromatch_env
 
-python train_model.py -c ./2d_experiments/train_sam.yaml
+python ../train_model.py -c ./train_sam2.yaml

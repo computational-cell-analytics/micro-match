@@ -1,0 +1,88 @@
+import configargparse
+from glob import glob
+import os
+import torch
+import torch_em.self_training as self_training
+import torch_em
+
+from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
+from micro_match.get_models import get_UNETR_model
+from micro_match.micro_match_trainer import MicroMatchTrainer
+from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
+from micro_match.augmentation import MicroMatchAugmenters
+from micro_match.logger import MicroMatchTensorboardLogger
+
+
+def train_micro_match(args):
+
+    assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    train_loader = get_supervised_loader(
+        data_paths=sup_train_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
+        add_distance_transform=True,
+    )
+
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    val_loader = get_supervised_loader(
+        data_paths=sup_val_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_val,
+        add_distance_transform=True,
+    )
+
+    model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    trainer = torch_em.default_segmentation_trainer(
+        name=args.model_name,
+        model=model,
+        train_loader=train_loader,
+        val_loader=val_loader,
+        learning_rate=args.learning_rate,
+        mixed_precision=True,
+        log_image_interval=100,
+        compile_model=False,
+        device=device,
+        save_root=args.output_dir,
+    )
+    trainer.fit(args.n_iterations)
+
+
+if __name__ == "__main__":
+    parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
+    parser.add_argument("--model_name", type=str, help="Name of the trained model")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
+    parser.add_argument("--label_key", type=str, help="Dataset key for labels")
+    parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+
+    parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
+    parser.add_argument("--backbone", type=str, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+
+    args = parser.parse_args()
+
+    os.makedirs(args.output_dir, exist_ok=True)
+
+    print("Start training with the following arguments:\n", args)
+
+    train_micro_match(args)
