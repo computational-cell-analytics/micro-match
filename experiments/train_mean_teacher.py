@@ -59,7 +59,13 @@ def train_mean_teacher(args):
     )
 
     if args.backbone is not None:
-        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+        model = get_unetr_model(
+            ndim=args.ndim,
+            backbone=args.backbone,
+            model_type=args.model_type,
+            out_channels=3,
+            init_decoder=args.init_decoder,
+        )
         reinit_teacher = False
     else:
 
@@ -75,7 +81,7 @@ def train_mean_teacher(args):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
-    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=0.9)
+    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
     loss = self_training.DefaultSelfTrainingLoss()
     loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
@@ -125,6 +131,9 @@ if __name__ == "__main__":
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument(
+        "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
@@ -137,7 +146,7 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
+    os.makedirs(args.output_dir, exist_ok=True)
+
     print("Start training with the following arguments:\n", args)
-
     train_mean_teacher(args)
-

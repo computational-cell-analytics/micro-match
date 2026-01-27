@@ -155,6 +155,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
+                if self.pseudo_labeler.confidence_threshold is not None:
+                    self.logger.log_ct(self._iteration, self.pseudo_labeler.confidence_threshold)
 
             with torch.no_grad():
                 self._momentum_update()  # EMA update of the teacher
@@ -187,6 +189,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
+            self.optimizer.zero_grad()
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
@@ -251,6 +254,8 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
+                if self.pseudo_labeler.confidence_threshold is not None:
+                    self.logger.log_ct(self._iteration, self.pseudo_labeler.confidence_threshold)
 
             with torch.no_grad():
                 self._momentum_update()  # EMA update of the teacher
@@ -350,9 +355,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 pred_s2_inv,
             )
 
-        self.pseudo_labeler.step(
-            metric_val, self._epoch
-        )
+        self.pseudo_labeler.step(metric_val, self._epoch)
 
         self.augmenter.reset_all()
 
