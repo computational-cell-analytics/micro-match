@@ -187,7 +187,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
-            # self.optimizer.zero_grad()
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
@@ -215,7 +214,6 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_dim=2,
                 )
 
-            # loss = (supervised_loss + unsupervised_loss) / 2
             backprop(unsupervised_loss)
 
             if self.logger is not None:
@@ -250,7 +248,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                     pred_s1_inv,
                     pred_s2_inv,
                 )
-                # self.logger.log_combined_loss(self._iteration, loss)
+
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
 

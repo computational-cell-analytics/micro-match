@@ -2,24 +2,26 @@ import torch
 import z5py
 import numpy as np
 import pandas as pd
-
 import configargparse
 import os
 from glob import glob
 
 import torch_em
+from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_center_and_boundary_distances
-from micro_match.util import get_unetr_model
+from micro_match.util import get_unetr_model, get_unet_model
 from elf.evaluation import matching, symmetric_best_dice_score
-from torch_em.transform.raw import standardize
 
 
 def load_model(args):
     """
     Load a pre-trained model from a checkpoint file.
     """
-    model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+    if args.backbone is not None:
+        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+    else:
+        model = get_unet_model(ndim=args.ndim, out_channels=3)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model)
@@ -45,7 +47,6 @@ def predict(data, model, args):
         halo = [8, 32, 32]
 
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    print(block_shape)
 
     pred = predict_with_halo(
         data,
@@ -179,8 +180,8 @@ if __name__ == "__main__":
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
-    parser.add_argument("--backbone", type=str, help="UNETR backbone")
-    parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")

@@ -73,7 +73,7 @@ def _get_dinov3_checkpoint(model_type: str):
     return checkpoint_path
 
 
-def _get_curr_checkpoint(backbone, model_type, return_decoder_path=False):
+def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     if return_decoder_path:  # Get the decoder weights from micro-sam.
         _, _, decoder_path = micro_sam.util._download_sam_model(model_type)
@@ -88,8 +88,8 @@ def _get_curr_checkpoint(backbone, model_type, return_decoder_path=False):
         checkpoint_path = _get_dinov3_checkpoint(model_type)
     elif backbone == "sam3":
         assert model_type == "vit_pe"
-        from micro_sam3.util import _get_checkpoint
-        checkpoint_path = _get_checkpoint()
+        import micro_sam3
+        checkpoint_path = micro_sam3.util._get_checkpoint()
     else:
         raise ValueError()
 
@@ -121,9 +121,9 @@ def _get_vit_type(model_type: str) -> str:
         return model_type
 
 
-def _init_2d_decoder(model, backbone, model_type, out_channels):
+def _init_microsam_decoder(model, backbone, model_type, out_channels):
     # Get the micro-sam decoder path
-    _, decoder_path = _get_curr_checkpoint(backbone=backbone, model_type=model_type, return_decoder_path=True)
+    _, decoder_path = _get_checkpoint(backbone=backbone, model_type=model_type, return_decoder_path=True)
 
     if decoder_path is None:
         warnings.warn("Oopsie daisy. You choose a `micro-sam` model without pretrained decoder weights.")
@@ -183,7 +183,7 @@ def get_unetr_model(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
         encoder=_get_vit_type(model_type),
-        encoder_checkpoint=_get_curr_checkpoint(backbone=backbone, model_type=model_type),
+        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
         final_activation="Sigmoid",
@@ -195,7 +195,7 @@ def get_unetr_model(
     )
 
     if init_decoder and ndim == 2:
-        model = _init_2d_decoder(model, backbone, model_type, out_channels)
+        model = _init_microsam_decoder(model, backbone, model_type, out_channels)
 
     return model
 
