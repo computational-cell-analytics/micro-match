@@ -5,8 +5,8 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 
-from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
-from micro_match.get_models import get_UNET_model
+from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
+from micro_match.util import get_unetr_model
 from micro_match.augmentation import FixMatchAugmenters
 
 
@@ -58,7 +58,7 @@ def train_fix_match(args):
         add_distance_transform=True,
     )
 
-    model = get_UNET_model(ndim=args.ndim, out_channels=3)
+    model = get_unetr_model(ndim=args.ndim, out_channels=3)
     if args.checkpoint is None:
         # training from scratch only makes sense if we have supervised training data
         # that's why we have the assertion here.

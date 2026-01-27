@@ -1,17 +1,11 @@
 import os
 import configargparse
 from glob import glob
-from pathlib import Path
-from functools import partial
-import numpy as np
-import torch
+
 import torch_em
-from tqdm import tqdm
 
-from elf.io import open_file
-
-from micro_match.data_loader import get_supervised_loader
-from micro_match.get_models import get_UNET_model
+from micro_match.dataloaders import get_supervised_loader
+from micro_match.util import get_unet_model
 
 
 def train_model(args):
@@ -43,7 +37,7 @@ def train_model(args):
         add_distance_transform=True,
     )
 
-    model = get_UNET_model(ndim=args.ndim, out_channels=3)
+    model = get_unet_model(ndim=args.ndim, out_channels=3)
 
     trainer = torch_em.default_segmentation_trainer(
         name=args.model_name,
