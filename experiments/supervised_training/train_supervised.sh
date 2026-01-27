@@ -14,4 +14,4 @@
 source ~/.bashrc
 micromamba activate micromatch_env
 
-python train_unetr_supervised.py -c ./config_2d_microsam.yaml
+python train_unetr_supervised.py -c ./config_2d_sam2.yaml

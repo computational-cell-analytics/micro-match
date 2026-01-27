@@ -3,6 +3,7 @@ from glob import glob
 import os
 import torch
 import torch_em.self_training as self_training
+import torch_em
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
 from micro_match.get_models import get_UNETR_model
@@ -52,6 +53,7 @@ def train_micro_match(args):
         mixed_precision=True,
         log_image_interval=100,
         compile_model=False,
+        device=device,
         save_root=args.output_dir,
     )
     trainer.fit(args.n_iterations)

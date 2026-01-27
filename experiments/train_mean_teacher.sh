@@ -13,4 +13,4 @@
 source ~/.bashrc
 micromamba activate micromatch_env
 
-python train_unetr_mean_teacher.py -c ./train_unetr_mean_teacher.yaml
+python train_mean_teacher.py -c ./train_unetr_mean_teacher.yaml

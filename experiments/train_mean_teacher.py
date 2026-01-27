@@ -6,7 +6,7 @@ import torch_em
 import torch_em.self_training as self_training
 
 from micro_match.data_loader import get_supervised_loader, get_unsupervised_loader
-from micro_match.get_models import get_UNET_model
+from micro_match.get_models import get_UNET_model, get_UNETR_model
 from micro_match.augmentation import MeanTeacherAugmenters
 
 
@@ -58,19 +58,20 @@ def train_mean_teacher(args):
         add_distance_transform=True,
     )
 
-    model = get_UNET_model(ndim=args.ndim, out_channels=3)
-    if args.checkpoint is None:
-        # training from scratch only makes sense if we have supervised training data
-        # that's why we have the assertion here.
-        assert sup_train_paths is not None
-        print("Mean teacher training from scratch")
-        reinit_teacher = True
-    else:
-        print("Mean teacher training initialized from source model:", args.checkpoint)
-        # if checkpoint_path or os.path.exists(os.path.join(SAVE_DIR, "checkpoints", experiment_name, "best.pt")):
-        #     model = torch_em.util.load_model(checkpoint=checkpoint_path, device=device)
-        model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
+    if args.backbone is not None:
+        model = get_UNETR_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
         reinit_teacher = False
+    else:
+
+        model = get_UNET_model(ndim=args.ndim, out_channels=3)
+        if args.checkpoint is None:
+            assert sup_train_paths is not None
+            print("Mean teacher training from scratch")
+            reinit_teacher = True
+        else:
+            print("Mean teacher training initialized from source model:", args.checkpoint)
+            model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
+            reinit_teacher = False
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -122,12 +123,17 @@ if __name__ == "__main__":
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
+    parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument(
+        "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+    )
 
     args = parser.parse_args()
 
