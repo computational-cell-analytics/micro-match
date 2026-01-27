@@ -1,0 +1,16 @@
+model_name : "micromatch-3d-sam2"
+unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/3d_experiments"
+
+ndim: 3
+backbone: "sam2"
+model_type: "hvit_b"
+patch_shape: [4, 256, 256]
+batch_size: 1
+n_iterations: 100000
+n_samples_train: 500
+n_samples_val: 20
+complementary_dropout: True

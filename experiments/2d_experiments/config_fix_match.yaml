@@ -1,0 +1,13 @@
+model_name : "fix-match-2d"
+unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
+
+ndim: 2
+patch_shape: [1, 256, 256]
+batch_size: 2
+n_iterations: 100000
+n_samples_train: 500
+n_samples_val: 20

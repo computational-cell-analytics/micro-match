@@ -1,0 +1,134 @@
+import os
+from glob import glob
+import configargparse
+import torch
+import torch_em
+import torch_em.self_training as self_training
+
+from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
+from micro_match.util import get_unet_model, get_unetr_model
+from micro_match.augmentation import FixMatchAugmenters
+
+
+def train_fix_match(args):
+
+    assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    unsup_train_loader = get_unsupervised_loader(
+        data_paths=unsup_train_paths,
+        raw_key=args.raw_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train
+    )
+
+    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    unsup_val_loader = get_unsupervised_loader(
+        data_paths=unsup_val_paths,
+        raw_key=args.raw_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train
+    )
+
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    sup_train_loader = get_supervised_loader(
+        data_paths=sup_train_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
+        add_distance_transform=True,
+    )
+
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_val_loader = get_supervised_loader(
+        data_paths=sup_val_paths,
+        raw_key=args.raw_key,
+        label_key=args.label_key,
+        ndim=args.ndim,
+        patch_shape=args.patch_shape,
+        batch_size=args.batch_size,
+        n_samples=args.n_samples_val,
+        add_distance_transform=True,
+    )
+
+    if args.backbone is not None:
+        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+    else:
+        model = get_unet_model(ndim=args.ndim, out_channels=3)
+        if args.checkpoint is None:
+            assert sup_train_paths is not None
+            print("Fix Match training from scratch")
+        else:
+            print("Fix Match training initialized from source model:", args.checkpoint)
+            model = torch_em.util.load_model(checkpoint=args.checkpoint, model_architecture=model)
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
+    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=0.9)
+
+    loss = self_training.DefaultSelfTrainingLoss()
+    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+
+    augmenters = FixMatchAugmenters(args.ndim)
+
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+
+    trainer = self_training.FixMatchTrainer(
+        name=args.model_name,
+        model=model,
+        optimizer=optimizer,
+        lr_scheduler=scheduler,
+        pseudo_labeler=pseudo_labeler,
+        unsupervised_loss=loss,
+        unsupervised_loss_and_metric=loss_and_metric,
+        supervised_train_loader=sup_train_loader,
+        unsupervised_train_loader=unsup_train_loader,
+        supervised_val_loader=sup_val_loader,
+        unsupervised_val_loader=unsup_val_loader,
+        supervised_loss=loss,
+        supervised_loss_and_metric=loss_and_metric,
+        logger=self_training.SelfTrainingTensorboardLogger,
+        mixed_precision=True,
+        log_image_interval=100,
+        compile_model=False,
+        device=device,
+        save_root=args.output_dir,
+        augmenter=augmenters,
+    )
+    trainer.fit(args.n_iterations)
+
+
+if __name__ == "__main__":
+    parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
+    parser.add_argument("--model_name", type=str, help="Name of the trained model")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
+    parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
+    parser.add_argument("--label_key", type=str, help="Dataset key for labels")
+    parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+
+    parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
+    parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+
+    args = parser.parse_args()
+
+    print("Start training with the following arguments:\n", args)
+
+    train_fix_match(args)  # semi-supervised
