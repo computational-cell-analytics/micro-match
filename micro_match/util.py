@@ -7,7 +7,7 @@ from functools import partial
 import torch
 
 import micro_sam
-import micro_sam2
+from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
@@ -81,15 +81,16 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
     if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
     elif backbone == "sam2":
-        checkpoint_path = micro_sam2.util._get_checkpoint(model_type)
+        print(micro_sam.__file__)
+        checkpoint_path = _get_sam2_checkpoint(model_type)
     elif backbone == "dinov2":
         checkpoint_path = _get_dinov2_checkpoint(model_type)
     elif backbone == "dinov3":
         checkpoint_path = _get_dinov3_checkpoint(model_type)
-    elif backbone == "sam3":
-        assert model_type == "vit_pe"
-        import micro_sam3
-        checkpoint_path = micro_sam3.util._get_checkpoint()
+    # elif backbone == "sam3":
+    #     assert model_type == "vit_pe"
+    #     import micro_sam3
+    #     checkpoint_path = micro_sam3.util._get_checkpoint()
     else:
         raise ValueError()
 

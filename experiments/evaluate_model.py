@@ -129,17 +129,9 @@ def export_average_results(all_scores, args):
     # [f1, precision, recall, sbd, avg_score, ""]
     avg_scores = avg_scores_numeric + [""]  # Blank string for avg_score column
 
+    print(f"Average evaluation results across all datasets for {args.model_name}:\n {avg_scores}")
+
     export_results(avg_scores, "all-averaged", args)
-
-
-def view_results(raw, labels, seg):
-    import napari
-
-    v = napari.Viewer()
-    v.add_image(raw)
-    v.add_image(labels)
-    v.add_labels(seg)
-    napari.run()
 
 
 def evaluate_model(args):
@@ -158,6 +150,17 @@ def evaluate_model(args):
 
         pred = predict(raw, model, args)
         seg = segment_from_distances(pred)
+
+        # store prediction/segmentation for later
+        if args.store_pred:
+            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+            os.makedirs(export_path, exist_ok=True)
+            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
+            f.create_dataset("raw", data=raw, compression='gzip')
+            f.create_dataset("labels", data=labels, compression='gzip')
+            f.create_dataset("pred", data=pred, compression='gzip')
+            f.create_dataset("seg", data=seg, compression='gzip')
+
         scores = evaluate(seg, labels)
         all_scores.append(scores)
 
@@ -182,12 +185,25 @@ if __name__ == "__main__":
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument(
+        "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
     parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument(
+        "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+    )
+    parser.add_argument(
+        "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+
+    parser.add_argument(
+        "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
+    )
 
     args = parser.parse_args()
 
