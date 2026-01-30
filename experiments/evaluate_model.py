@@ -34,6 +34,11 @@ def preprocess_2d(inp):
     return inp
 
 
+def postprocess_2d(inp):
+    inp = np.expand_dims(inp, axis=1)
+    return inp
+
+
 def predict(data, model, args):
     """
     Run a prediction using a trained model on the given data.
@@ -54,7 +59,8 @@ def predict(data, model, args):
         gpu_ids=gpu_ids,
         block_shape=block_shape,
         halo=halo,
-        preprocess=preprocess_2d
+        preprocess=preprocess_2d,
+        postprocess=postprocess_2d,
     )
     return pred
 
