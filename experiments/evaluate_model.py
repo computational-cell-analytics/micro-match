@@ -24,7 +24,7 @@ def load_model(args):
         model = get_unet_model(ndim=args.ndim, out_channels=3)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model)
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
     return model
 
 
