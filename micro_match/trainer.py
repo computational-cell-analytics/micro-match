@@ -4,7 +4,7 @@ import torch
 from torch_em.self_training.mean_teacher import MeanTeacherTrainer
 
 import os
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+# os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 
 class MicroMatchTrainer(MeanTeacherTrainer):
@@ -204,10 +204,12 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             # Perform unsupervised training
             with forward_context():
-                if self.complementary_dropout:
-                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
-                else:
-                    pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                # if self.complementary_dropout:
+                #     pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                # else:
+                #     pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                pred_s1 = self.model(x_u_s1)
+                pred_s2 = pred_s1
                 pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
                 pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
