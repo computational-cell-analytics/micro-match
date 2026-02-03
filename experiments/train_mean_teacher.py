@@ -21,7 +21,6 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -31,7 +30,6 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
@@ -42,8 +40,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -54,8 +51,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
     if args.backbone is not None:
@@ -63,13 +59,13 @@ def train_mean_teacher(args):
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
-            out_channels=3,
+            out_channels=2,
             init_decoder=args.init_decoder,
         )
         reinit_teacher = False
     else:
 
-        model = get_unet_model(ndim=args.ndim, out_channels=3)
+        model = get_unet_model(ndim=args.ndim, out_channels=2)
         if args.checkpoint is None:
             assert sup_train_paths is not None
             print("Mean teacher training from scratch")
@@ -138,8 +134,8 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
     )

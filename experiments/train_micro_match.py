@@ -24,7 +24,6 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -34,7 +33,6 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
@@ -45,8 +43,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -57,21 +54,25 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
     model = get_unetr_model(
         ndim=args.ndim,
         backbone=args.backbone,
         model_type=args.model_type,
-        out_channels=3,
+        out_channels=2,
         init_decoder=args.init_decoder,
     )
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
-    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+
+    if args.ct_scheduler:
+        print("use ct scheduling")
+        pseudo_labeler = self_training.ScheduledPseudoLabeler(confidence_threshold=args.confidence_threshold)
+    else:
+        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
@@ -128,10 +129,13 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+    )
+    parser.add_argument(
+        "--ct_scheduler", action="store_true", default=False, help="Confidence threshold scheduler"
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"

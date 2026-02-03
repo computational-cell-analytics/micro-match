@@ -11,7 +11,5 @@ model_type: "vit_b_em_organelles"
 patch_shape: [1, 256, 256]
 batch_size: 2
 n_iterations: 10000
-n_samples_train: 500
-n_samples_val: 20
 confidence_threshold: 0.7
 complementary_dropout: True
