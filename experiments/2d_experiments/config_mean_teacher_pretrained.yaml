@@ -1,0 +1,13 @@
+model_name : "mean-teacher-pretrained"
+checkpoint: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments/checkpoints/unet-from-scratch/best.pt"
+unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
+
+ndim: 2
+patch_shape: [1, 512, 512]
+batch_size: 4
+n_iterations: 10000
+confidence_threshold: 0.9

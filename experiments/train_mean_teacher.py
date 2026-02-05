@@ -1,5 +1,6 @@
 import os
 from glob import glob
+import numpy as np
 import configargparse
 import torch
 import torch_em
@@ -15,6 +16,7 @@ def train_mean_teacher(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    print(f"unsup train paths: {unsup_train_paths}")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
@@ -24,6 +26,7 @@ def train_mean_teacher(args):
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    print(f"unsup val paths: {unsup_val_paths}")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
         raw_key=args.raw_key,
@@ -33,6 +36,7 @@ def train_mean_teacher(args):
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    print(f"sup train paths: {sup_train_paths}")
     sup_train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -44,6 +48,7 @@ def train_mean_teacher(args):
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    print(f"sup val paths: {sup_val_paths}")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -62,6 +67,9 @@ def train_mean_teacher(args):
             out_channels=2,
             init_decoder=args.init_decoder,
         )
+        if args.checkpoint is not None:
+            print("Load pretrained UNETR model from:", args.checkpoint)
+            model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
         reinit_teacher = False
     else:
 
@@ -77,7 +85,20 @@ def train_mean_teacher(args):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
-    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+    if args.ct_scheduler:
+        print("use ct scheduling")
+        n_epochs = int(np.ceil(float(args.n_iterations) / len(sup_train_loader)))
+        last_step_epoch = int(n_epochs / 2)
+        pseudo_labeler = self_training.ScheduledPseudoLabeler(
+            confidence_threshold=args.confidence_threshold,
+            increase=True,
+            last_step_epoch=last_step_epoch,
+            min_ct=args.confidence_threshold,
+            max_ct=0.9,
+            factor=0.1,
+        )
+    else:
+        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
     loss = self_training.DefaultSelfTrainingLoss()
     loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
@@ -138,6 +159,9 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+    )
+    parser.add_argument(
+        "--ct_scheduler", action="store_true", default=False, help="Confidence threshold scheduler"
     )
 
     args = parser.parse_args()

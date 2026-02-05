@@ -15,6 +15,7 @@ def train_fix_match(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    print(f"unsup train paths: {unsup_train_paths}")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
@@ -24,6 +25,7 @@ def train_fix_match(args):
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    print(f"unsup val paths: {unsup_val_paths}")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
         raw_key=args.raw_key,
@@ -33,6 +35,7 @@ def train_fix_match(args):
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    print(f"sup train paths: {sup_train_paths}")
     sup_train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -44,6 +47,7 @@ def train_fix_match(args):
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    print(f"sup val paths: {sup_val_paths}")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -56,18 +60,21 @@ def train_fix_match(args):
 
     if args.backbone is not None:
         model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=2)
+        if args.checkpoint is not None:
+            print("Fix Match training initialized from UNETR source model:", args.checkpoint)
+            model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=2)
         if args.checkpoint is None:
             assert sup_train_paths is not None
             print("Fix Match training from scratch")
         else:
-            print("Fix Match training initialized from source model:", args.checkpoint)
-            model = torch_em.util.load_model(checkpoint=args.checkpoint, model_architecture=model)
+            print("Fix Match training initialized from UNET source model:", args.checkpoint)
+            model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
-    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=0.9)
+    pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
     loss = self_training.DefaultSelfTrainingLoss()
     loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
@@ -120,8 +127,13 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument(
+        "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+    )
 
     args = parser.parse_args()
+
+    os.makedirs(args.output_dir, exist_ok=True)
 
     print("Start training with the following arguments:\n", args)
 
