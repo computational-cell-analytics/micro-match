@@ -14,6 +14,7 @@ def train_model(args):
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    print(train_paths)
 
     train_loader = get_supervised_loader(
         data_paths=train_paths,
@@ -22,8 +23,7 @@ def train_model(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
     val_loader = get_supervised_loader(
@@ -33,11 +33,10 @@ def train_model(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        add_distance_transform=True,
+        add_boundary_transform=True,
     )
 
-    model = get_unet_model(ndim=args.ndim, out_channels=3)
+    model = get_unet_model(ndim=args.ndim, out_channels=2)
 
     trainer = torch_em.default_segmentation_trainer(
         name=args.model_name,
@@ -68,8 +67,8 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, help="Number of validation samples")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
 
     args = parser.parse_args()
 

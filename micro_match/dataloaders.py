@@ -10,10 +10,10 @@ def get_supervised_loader(
     ndim,
     patch_shape,
     batch_size,
-    n_samples,
+    n_samples=None,
     rois=None,
     add_boundary_transform=False,
-    add_distance_transform=True,
+    add_distance_transform=False,
     label_dtype=torch.float32,
 ):
 
@@ -55,7 +55,7 @@ def get_supervised_loader(
 
 
 def get_unsupervised_loader(
-    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None
 ):
 
     raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only

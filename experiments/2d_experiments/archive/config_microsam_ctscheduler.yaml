@@ -1,4 +1,4 @@
-model_name : "unetr-microsam-mean-teacher-2d-ct0-7"
+model_name : "micromatch-2d-microsam-ctscheduler"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
@@ -13,4 +13,6 @@ batch_size: 2
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 20
-confidence_threshold: 0.7
+confidence_threshold: 0.5
+ct_scheduler: True
+complementary_dropout: True

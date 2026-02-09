@@ -1,13 +1,20 @@
-model_name : "mean-teacher-2d"
+model_name : "mean-teacher-12"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
 
+sup_warm_up_epochs: 20
 ndim: 2
-patch_shape: [1, 256, 256]
-batch_size: 2
+patch_shape: [1, 512, 512]
+batch_size: 4
 n_iterations: 10000
-n_samples_train: 500
-n_samples_val: 20
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step_epoch: 300
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_epochs: 0

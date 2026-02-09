@@ -9,7 +9,7 @@ from glob import glob
 import torch_em
 from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_center_and_boundary_distances
+from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
 from elf.evaluation import matching, symmetric_best_dice_score
 
@@ -19,18 +19,23 @@ def load_model(args):
     Load a pre-trained model from a checkpoint file.
     """
     if args.backbone is not None:
-        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=3)
+        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=2)
     else:
-        model = get_unet_model(ndim=args.ndim, out_channels=3)
+        model = get_unet_model(ndim=args.ndim, out_channels=2)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model)
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
     return model
 
 
 def preprocess_2d(inp):
     inp = standardize(inp)
     inp = np.squeeze(inp, axis=0)
+    return inp
+
+
+def postprocess_2d(inp):
+    inp = np.expand_dims(inp, axis=1)
     return inp
 
 
@@ -42,11 +47,12 @@ def predict(data, model, args):
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
 
     if args.ndim == 2:
-        halo = [0, 32, 32]
+        halo = [0, 0, 0]
     else:
         halo = [8, 32, 32]
 
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
+    print(block_shape)
 
     pred = predict_with_halo(
         data,
@@ -54,25 +60,24 @@ def predict(data, model, args):
         gpu_ids=gpu_ids,
         block_shape=block_shape,
         halo=halo,
-        preprocess=preprocess_2d
+        preprocess=preprocess_2d,
+        postprocess=postprocess_2d,
     )
     return pred
 
 
-def segment_from_distances(pred, min_size=10000):
+def segment_from_boundaries(pred, min_size=10000):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
-    fg, cdist, bdist = pred
-    seg = watershed_from_center_and_boundary_distances(
-        cdist,
-        bdist,
-        fg,
-        center_distance_threshold=0.4,
-        boundary_distance_threshold=0.6,
-        distance_smoothing=2.0,
-        min_size=min_size,
+    foreground, boundaries = pred
+    seg = watershed_from_components(
+        boundaries,
+        foreground,
+        min_size,
+        threshold1=0.5,
+        threshold2=0.5,
     )
     return seg
 
@@ -149,7 +154,7 @@ def evaluate_model(args):
         labels = f[args.label_key][:]
 
         pred = predict(raw, model, args)
-        seg = segment_from_distances(pred)
+        seg = segment_from_boundaries(pred)
 
         # store prediction/segmentation for later
         if args.store_pred:

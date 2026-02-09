@@ -126,31 +126,23 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             backprop(unsupervised_loss)
 
             if self.logger is not None:
-                with torch.no_grad(), forward_context():
-                    if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = pred_s1
-                        unsup_pred_s2 = pred_s2
-                    else:
-                        unsup_pred_s1 = None
-                        unsup_pred_s2 = None
-
                 self.logger.log_train_unsupervised(
                     self._iteration,
                     unsupervised_loss,
+                    x_u,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                )
+                self.logger.log_train_augmentations(
+                    self._iteration,
                     x_u_w,
                     x_u_s1,
                     x_u_s2,
-                    unsup_pred_s1,
-                    unsup_pred_s2,
                     pseudo_labels,
-                    label_filter,
-                )
-                self.logger.log_train_inverse_augmentations(
-                    self._iteration,
-                    x_u,
-                    pseudo_labels_inv,
-                    pred_s1_inv,
-                    pred_s2_inv,
+                    pred_s1,
+                    pred_s2,
                 )
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
@@ -222,36 +214,26 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             backprop(unsupervised_loss)
 
             if self.logger is not None:
-                with torch.no_grad(), forward_context():
-                    if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = pred_s1
-                        unsup_pred_s2 = pred_s2
-                        supervised_pred = pred_s
-                    else:
-                        unsup_pred_s1 = None
-                        unsup_pred_s2 = None
-                        supervised_pred = None
-
                 self.logger.log_train_supervised(
-                    self._iteration, supervised_loss, x_s, y_s, supervised_pred
+                    self._iteration, supervised_loss, x_s, y_s, pred_s
                 )
                 self.logger.log_train_unsupervised(
                     self._iteration,
                     unsupervised_loss,
+                    x_u,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                )
+                self.logger.log_train_augmentations(
+                    self._iteration,
                     x_u_w,
                     x_u_s1,
                     x_u_s2,
-                    unsup_pred_s1,
-                    unsup_pred_s2,
                     pseudo_labels,
-                    label_filter,
-                )
-                self.logger.log_train_inverse_augmentations(
-                    self._iteration,
-                    x_u,
-                    pseudo_labels_inv,
-                    pred_s1_inv,
-                    pred_s2_inv,
+                    pred_s1,
+                    pred_s2,
                 )
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
@@ -340,21 +322,21 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 self._iteration,
                 metric_val,
                 loss_val,
+                x,
+                pred_s1_inv,
+                pred_s2_inv,
+                pseudo_labels_inv,
+                label_filter_inv,
+            )
+
+            self.logger.log_validation_augmentations(
+                self._iteration,
                 x_w,
                 x_s1,
                 x_s2,
+                pseudo_labels,
                 pred_s1,
                 pred_s2,
-                pseudo_labels,
-                label_filter,
-            )
-
-            self.logger.log_validation_inverse_augmentations(
-                self._iteration,
-                x,
-                pseudo_labels_inv,
-                pred_s1_inv,
-                pred_s2_inv,
             )
 
         self.pseudo_labeler.step(metric_val, self._epoch)
