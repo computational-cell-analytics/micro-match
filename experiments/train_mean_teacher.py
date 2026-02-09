@@ -16,6 +16,17 @@ def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
+    if args.boundary_transform:
+        args.distance_transform = False
+        assert (
+            args.out_channels == 2
+        ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
+    if args.distance_transform:
+        args.boundary_transform = False
+        assert (
+            args.out_channels == 3
+        ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
+
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
