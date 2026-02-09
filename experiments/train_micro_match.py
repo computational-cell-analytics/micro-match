@@ -3,6 +3,7 @@ import configargparse
 from glob import glob
 
 import torch
+import torch_em
 import torch_em.self_training as self_training
 
 from micro_match.util import get_unetr_model
@@ -11,6 +12,7 @@ from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
+from supervised_warmup import train_supervised
 
 
 def train_micro_match(args):
@@ -18,6 +20,7 @@ def train_micro_match(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
@@ -27,6 +30,7 @@ def train_micro_match(args):
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
         raw_key=args.raw_key,
@@ -36,6 +40,7 @@ def train_micro_match(args):
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    print(f"Found {len(sup_train_paths)} supervised training blocks.")
     sup_train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -43,10 +48,12 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        add_boundary_transform=True,
+        add_boundary_transform=args.boundary_transform,
+        add_distance_transform=args.distance_transform,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -54,25 +61,43 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        add_boundary_transform=True,
+        add_boundary_transform=args.boundary_transform,
+        add_distance_transform=args.distance_transform,
     )
 
     model = get_unetr_model(
         ndim=args.ndim,
         backbone=args.backbone,
         model_type=args.model_type,
-        out_channels=2,
+        out_channels=args.out_channels,
         init_decoder=args.init_decoder,
     )
+    if args.checkpoint is not None:
+        print("Load pretrained UNETR model from:", args.checkpoint)
+        model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
 
     if args.ct_scheduler:
-        print("use ct scheduling")
-        pseudo_labeler = self_training.ScheduledPseudoLabeler(confidence_threshold=args.confidence_threshold)
+        print("use ct scheduling with warm-up phase")
+        if args.distance_transform:
+            mask_channel = 0
+        else:
+            mask_channel = None
+        pseudo_labeler = self_training.ScheduledPseudoLabeler(
+            confidence_threshold=args.confidence_threshold,
+            increase=args.ct_increase,
+            patience=args.ct_patience,
+            min_ct=args.min_ct,
+            max_ct=args.max_ct,
+            factor=args.ct_step,
+            warm_up_epochs=args.ct_warm_up_epochs,
+            last_step_epoch=args.ct_last_step_epoch,
+            mask_channel=mask_channel,
+        )
     else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold, mask_channel=0)
 
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
@@ -113,29 +138,45 @@ if __name__ == "__main__":
     parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
 
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
     parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument("--sup_warm_up_epochs", type=int, default=0, help="Supervised training warm-up epochs")
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
-    parser.add_argument("--backbone", type=str, help="UNETR backbone")
-    parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
+    parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
+    parser.add_argument("--out_channels", type=int, help="Number of output channels")
+    parser.add_argument("--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels")
+    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
-    parser.add_argument("--learning_rate", type=int, default=1e-4, help="Learning rate")
+    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
-        "--confidence_threshold", type=float, default=0.9, help="Confidence threshold for pseudo labeling"
+        "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
     )
     parser.add_argument(
         "--ct_scheduler", action="store_true", default=False, help="Confidence threshold scheduler"
+    )
+    parser.add_argument(
+        "--ct_increase", action="store_true", default=False, help="Increase confidence threshold instead of decreasing"
+    )
+    parser.add_argument("--ct_last_step_epoch", type=int, default=None, help="Last step epoch for ct scheduler")
+    parser.add_argument("--ct_patience", type=int, default=5, help="Patience before updating confidence threshold")
+    parser.add_argument("--min_ct", type=float, default=0.5, help="Minimum confidence threshold")
+    parser.add_argument("--max_ct", type=float, default=0.9, help="Maximum confidence threshold")
+    parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
+    parser.add_argument(
+        "--ct_warm_up_epochs", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
@@ -146,4 +187,10 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
 
     print("Start training with the following arguments:\n", args)
+
+    if args.sup_warm_up_epochs > 0:
+        print(f"Start supervised warm-up training for {args.sup_warm_up_epochs} epochs...")
+        train_supervised(args.sup_warm_up_epochs, args)
+        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
     train_micro_match(args)
