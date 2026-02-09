@@ -19,6 +19,17 @@ def train_micro_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
+    if args.boundary_transform:
+        args.distance_transform = False
+        assert (
+            args.out_channels == 2
+        ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
+    if args.distance_transform:
+        args.boundary_transform = False
+        assert (
+            args.out_channels == 3
+        ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
+
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
@@ -81,10 +92,6 @@ def train_micro_match(args):
 
     if args.ct_scheduler:
         print("use ct scheduling with warm-up phase")
-        if args.distance_transform:
-            mask_channel = 0
-        else:
-            mask_channel = None
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,
@@ -94,10 +101,9 @@ def train_micro_match(args):
             factor=args.ct_step,
             warm_up_epochs=args.ct_warm_up_epochs,
             last_step_epoch=args.ct_last_step_epoch,
-            mask_channel=mask_channel,
         )
     else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold, mask_channel=0)
+        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
     loss = MicroMatchTrainingLoss()
     loss_and_metric = MicroMatchTrainingLossAndMetric()
@@ -152,15 +158,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
-    parser.add_argument("--out_channels", type=int, help="Number of output channels")
-    parser.add_argument("--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels")
+    parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
+    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
     parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
     )

@@ -104,7 +104,6 @@ def export_results(
     export_path = f"{args.output_dir}/evaluation"
     os.makedirs(export_path, exist_ok=True)
     output_path = f"{export_path}/{args.model_name}_test_results.csv"
-    # print("Evaluation results are saved to:", output_path)
 
     if os.path.exists(output_path):
         results = pd.read_csv(output_path)
@@ -204,12 +203,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
+    parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
+    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
+    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
     )

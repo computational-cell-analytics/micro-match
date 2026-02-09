@@ -45,7 +45,8 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        add_boundary_transform=True,
+        add_boundary_transform=args.boundary_transform,
+        add_distance_transform=args.distance_transform,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -57,7 +58,8 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        add_boundary_transform=True,
+        add_boundary_transform=args.boundary_transform,
+        add_distance_transform=args.distance_transform,
     )
 
     if args.backbone is not None:
@@ -65,7 +67,7 @@ def train_mean_teacher(args):
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
-            out_channels=2,
+            out_channels=args.out_channels,
             init_decoder=args.init_decoder,
         )
         if args.checkpoint is not None:
@@ -74,7 +76,7 @@ def train_mean_teacher(args):
         reinit_teacher = False
     else:
 
-        model = get_unet_model(ndim=args.ndim, out_channels=2)
+        model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
         if args.checkpoint is None:
             assert sup_train_paths is not None
             print("Mean teacher training from scratch")
@@ -153,6 +155,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
+    parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
+    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
+    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
