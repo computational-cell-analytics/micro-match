@@ -12,6 +12,7 @@ def get_supervised_loader(
     batch_size,
     n_samples=None,
     rois=None,
+    raw_transform=None,
     add_boundary_transform=False,
     add_distance_transform=False,
     label_dtype=torch.float32,
@@ -44,6 +45,7 @@ def get_supervised_loader(
         batch_size=batch_size,
         patch_shape=patch_shape,
         is_seg_dataset=True,
+        raw_transform=raw_transform,
         label_transform=label_transform,
         transform=None,  # default transforms
         num_workers=num_workers,
@@ -55,10 +57,10 @@ def get_supervised_loader(
 
 
 def get_unsupervised_loader(
-    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None
 ):
-
-    raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
+    if raw_transform is None:
+        raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
 
     datasets = [
         torch_em.data.RawDataset(

@@ -4,6 +4,7 @@ import os
 import torch
 import torch_em
 
+from micro_sam.training.util import identity
 from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_unetr_model
 
@@ -13,7 +14,7 @@ def train_supervised_unetr(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    print(f"Found {len(sup_train_paths)} supervised training samples.")
+    print(f"Found {len(sup_train_paths)} supervised training blocks.")
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -21,11 +22,12 @@ def train_supervised_unetr(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
         add_boundary_transform=True,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    print(f"Found {len(sup_val_paths)} supervised validation samples.")
+    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -33,6 +35,7 @@ def train_supervised_unetr(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
         add_boundary_transform=True,
     )
 
@@ -45,8 +48,9 @@ def train_supervised_unetr(args):
         train_loader=train_loader,
         val_loader=val_loader,
         learning_rate=args.learning_rate,
+        scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
         mixed_precision=True,
-        log_image_interval=100,
+        log_image_interval=50,
         compile_model=False,
         device=device,
         save_root=args.output_dir,

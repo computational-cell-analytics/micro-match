@@ -1,10 +1,10 @@
 import os
 from glob import glob
-import numpy as np
 import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
@@ -16,13 +16,28 @@ def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
+    if args.backbone is not None:
+        print("use identity transform")
+        raw_transform = identity
+    else:
+        raw_transform = None
+
+    if (args.boundary_transform and args.distance_transform) or (
+        not args.boundary_transform and not args.distance_transform
+    ):
+        raise ValueError(
+            "You must enable **exactly one** of the transforms:\n"
+            "  * --boundary_transform  (requires out_channels == 2)\n"
+            "  * --distance_transform  (requires out_channels == 3)\n"
+            f"Current values: boundary_transform={args.boundary_transform}, "
+            f"distance_transform={args.distance_transform}"
+        )
+
     if args.boundary_transform:
-        args.distance_transform = False
         assert (
             args.out_channels == 2
         ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
     if args.distance_transform:
-        args.boundary_transform = False
         assert (
             args.out_channels == 3
         ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
@@ -35,6 +50,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -45,6 +61,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
@@ -56,6 +73,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )
@@ -69,6 +87,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )
@@ -173,8 +192,6 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
-    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
     )
