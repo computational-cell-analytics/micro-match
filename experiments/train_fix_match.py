@@ -89,7 +89,7 @@ def train_fix_match(args):
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
-            nit_decoder=args.init_decoder,
+            init_decoder=args.init_decoder,
         )
         if args.checkpoint is not None:
             print("Fix Match training initialized from UNETR source model:", args.checkpoint)

@@ -1,4 +1,4 @@
-model_name : "unetr-supervised-microsam"
+model_name : "unetr-microsam-lm"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
 label_key: labels/nuclei

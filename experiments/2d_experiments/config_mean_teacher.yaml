@@ -1,4 +1,4 @@
-model_name : "mean-teacher-12"
+model_name : "mean-teacher"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw

@@ -7,6 +7,7 @@ import os
 from glob import glob
 
 import torch_em
+from micro_sam.training.util import identity
 from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
@@ -29,8 +30,14 @@ def load_model(args):
     return model
 
 
-def preprocess_2d(inp):
+def preprocess_unet_2d(inp):
     inp = standardize(inp)
+    inp = np.squeeze(inp, axis=0)
+    return inp
+
+
+def preprocess_unetr_2d(inp):
+    inp = identity(inp)
     inp = np.squeeze(inp, axis=0)
     return inp
 
@@ -50,6 +57,11 @@ def predict(data, model, args):
 
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
     print(block_shape)
+
+    if args.backbone is not None:
+        preprocess_2d = preprocess_unetr_2d
+    else:
+        preprocess_2d = preprocess_unet_2d
 
     pred = predict_with_halo(
         data,

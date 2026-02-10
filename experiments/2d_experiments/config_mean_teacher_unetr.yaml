@@ -1,11 +1,11 @@
-model_name : "mean-teacher-unetr-lm-3"
+model_name : "mean-teacher-unetr"
 unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
 
-sup_warm_up_epochs: 50
+sup_warm_up_epochs: 20
 ndim: 2
 backbone: "sam"
 model_type: "vit_b_lm"
