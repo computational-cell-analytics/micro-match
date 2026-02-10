@@ -5,6 +5,7 @@ from glob import glob
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from micro_sam.training.util import identity
 
 from micro_match.util import get_unetr_model
 from micro_match.trainer import MicroMatchTrainer
@@ -19,13 +20,22 @@ def train_micro_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
+    if (args.boundary_transform and args.distance_transform) or (
+        not args.boundary_transform and not args.distance_transform
+    ):
+        raise ValueError(
+            "You must enable **exactly one** of the transforms:\n"
+            "  * --boundary_transform  (requires out_channels == 2)\n"
+            "  * --distance_transform  (requires out_channels == 3)\n"
+            f"Current values: boundary_transform={args.boundary_transform}, "
+            f"distance_transform={args.distance_transform}"
+        )
+
     if args.boundary_transform:
-        args.distance_transform = False
         assert (
             args.out_channels == 2
         ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
     if args.distance_transform:
-        args.boundary_transform = False
         assert (
             args.out_channels == 3
         ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
@@ -38,6 +48,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -48,6 +59,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
@@ -59,6 +71,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )
@@ -72,6 +85,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )
@@ -159,8 +173,12 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
-    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
+    parser.add_argument(
+        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+    )
+    parser.add_argument(
+        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")

@@ -5,6 +5,8 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 
+from micro_sam.training.util import identity
+
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import FixMatchAugmenters
@@ -14,6 +16,11 @@ from supervised_warmup import train_supervised
 def train_fix_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    if args.backbone is not None:
+        raw_transform = identity
+    else:
+        raw_transform = None
 
     if args.boundary_transform:
         args.distance_transform = False
@@ -34,6 +41,7 @@ def train_fix_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -44,6 +52,7 @@ def train_fix_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
     )
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
@@ -55,6 +64,7 @@ def train_fix_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )
@@ -68,6 +78,7 @@ def train_fix_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
     )

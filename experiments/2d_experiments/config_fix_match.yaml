@@ -5,7 +5,7 @@ raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
 
-sup_warm_up_epochs: 2
+sup_warm_up_epochs: 20
 ndim: 2
 patch_shape: [1, 512, 512]
 batch_size: 4
