@@ -1,0 +1,10 @@
+model_name : "unet-from-scratch-2"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/3d_experiments"
+
+ndim: 3
+patch_shape: [8, 512, 512]  # 24 x 512 x 512 (376)
+batch_size: 2
+n_iterations: 10000

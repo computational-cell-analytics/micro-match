@@ -1,10 +1,12 @@
-model_name : "unet-from-scratch"
+model_name : "unetr-dinov3"
 sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
 raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/3d_experiments"
 
 ndim: 3
-patch_shape: [8, 512, 512]
+backbone: "dinov2"
+model_type: "vit_b"
+patch_shape: [4, 512, 512]
 batch_size: 2
 n_iterations: 10000

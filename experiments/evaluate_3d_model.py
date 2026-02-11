@@ -20,31 +20,18 @@ def load_model(args):
     Load a pre-trained model from a checkpoint file.
     """
     if args.backbone is not None:
-        model = get_unetr_model(ndim=args.ndim, backbone=args.backbone, model_type=args.model_type, out_channels=2)
+        model = get_unetr_model(
+            ndim=args.ndim,
+            backbone=args.backbone,
+            model_type=args.model_type,
+            out_channels=args.out_channels,
+        )
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=2)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
-    print("Load model from:", checkpoint_path)
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
     return model
-
-
-def preprocess_unet_2d(inp):
-    inp = standardize(inp)
-    inp = np.squeeze(inp, axis=0)
-    return inp
-
-
-def preprocess_unetr_2d(inp):
-    inp = identity(inp)
-    inp = np.squeeze(inp, axis=0)
-    return inp
-
-
-def postprocess_2d(inp):
-    inp = np.expand_dims(inp, axis=1)
-    return inp
 
 
 def predict(data, model, args):
@@ -53,15 +40,15 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    halo = [0, 0, 0]
+    halo = [1, 0, 0]  # 1, 64, 64
 
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    print(block_shape)
+    print(f"block shape: {block_shape}")
 
     if args.backbone is not None:
-        preprocess_2d = preprocess_unetr_2d
+        preprocess_3d = identity
     else:
-        preprocess_2d = preprocess_unet_2d
+        preprocess_3d = None
 
     pred = predict_with_halo(
         data,
@@ -69,42 +56,38 @@ def predict(data, model, args):
         gpu_ids=gpu_ids,
         block_shape=block_shape,
         halo=halo,
-        preprocess=preprocess_2d,
-        postprocess=postprocess_2d,
+        preprocess=preprocess_3d,
     )
     return pred
 
 
-def segment_from_boundaries(pred, min_size=100):
+def segment_from_boundaries(pred, min_size=10000):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
     foreground, boundaries = pred
-    seg = np.zeros_like(foreground, dtype=np.uint32)
-    z_slices = foreground.shape[0]
-
-    for z in range(z_slices):
-        boundaries_2d = boundaries[z]
-        foreground_2d = foreground[z]
-        seg_2d = watershed_from_components(
-            boundaries_2d,
-            foreground_2d,
-            min_size,
-            threshold1=0.5,
-            threshold2=0.5,
-        )
-        seg[z] = seg_2d
+    seg = watershed_from_components(
+        boundaries,
+        foreground,
+        min_size,
+        threshold1=0.5,
+        threshold2=0.5,
+    )
     return seg
 
 
 def evaluate(seg, labels):
     assert seg.shape == labels.shape
+
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
-    sbd = symmetric_best_dice_score(segmentation=seg, groundtruth=labels)
+    stats = {k: float(v) for k, v in stats.items()}
+    sbd = float(symmetric_best_dice_score(segmentation=seg, groundtruth=labels))
+
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
     ratio_str = f"{pred_count} / {actual_count}"
+
     return [stats["f1"], stats["precision"], stats["recall"], sbd, ratio_str]
 
 
@@ -116,6 +99,7 @@ def export_results(
     export_path = f"{args.output_dir}/evaluation"
     os.makedirs(export_path, exist_ok=True)
     output_path = f"{export_path}/{args.model_name}_test_results.csv"
+    print("Evaluation results are saved to:", output_path)
 
     if os.path.exists(output_path):
         results = pd.read_csv(output_path)
@@ -165,7 +149,7 @@ def evaluate_model(args):
         ds_name = os.path.basename(path).split(".")[0]
 
         f = z5py.File(path, 'r')
-        raw = f[args.raw_key][:]
+        raw = f[args.raw_key][:].astype(np.float32)
         labels = f[args.label_key][:]
 
         pred = predict(raw, model, args)
@@ -181,15 +165,11 @@ def evaluate_model(args):
             f.create_dataset("pred", data=pred, compression='gzip')
             f.create_dataset("seg", data=seg, compression='gzip')
 
-        # evaluate in 2d
-        z_slices = raw.shape[0]
-        for z in range(z_slices):
-            seg_2d = seg[z]
-            labels_2d = labels[z]
-            scores_2d = evaluate(seg_2d, labels_2d)
-            all_scores.append(scores_2d)
+        scores = evaluate(seg, labels)
+        print(f"Evaluation scores for {ds_name}:", scores)
+        all_scores.append(scores)
 
-            export_results(scores_2d, f"{ds_name}_slice_{z}", args)
+        export_results(scores, ds_name, args)
 
     # Calculate and export average scores across all files
     if all_scores:
@@ -248,5 +228,4 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
-
     evaluate_model(args)
