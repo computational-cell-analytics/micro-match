@@ -111,12 +111,15 @@ def train_fix_match(args):
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     if args.ct_scheduler:
-        print(f"use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
+        print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
+        if args.ct_increase:
+            print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
+        iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
         warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
-                                     / (len(sup_train_loader)+len(unsup_train_loader))))
+                                     / iterations_per_epoch))
         last_step_epoch = int(np.ceil(float(args.ct_last_step)
-                                      / (len(sup_train_loader)+len(unsup_train_loader))))
+                                      / iterations_per_epoch))
         print(f"Warm up epochs: {warm_up_epochs}")
         print(f"Last ct step epoch: {last_step_epoch}")
         pseudo_labeler = self_training.ScheduledPseudoLabeler(

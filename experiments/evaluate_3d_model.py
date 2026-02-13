@@ -12,7 +12,7 @@ from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, symmetric_best_dice_score
+from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy
 
 
 def load_model(args):
@@ -83,12 +83,13 @@ def evaluate(seg, labels):
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
     stats = {k: float(v) for k, v in stats.items()}
     sbd = float(symmetric_best_dice_score(segmentation=seg, groundtruth=labels))
+    msa = float(mean_segmentation_accuracy(segmentation=seg, groundtruth=labels))
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
     ratio_str = f"{pred_count} / {actual_count}"
 
-    return [stats["f1"], stats["precision"], stats["recall"], sbd, ratio_str]
+    return [stats["f1"], stats["precision"], stats["recall"], sbd, msa, ratio_str]
 
 
 def export_results(
@@ -108,7 +109,7 @@ def export_results(
 
     res = pd.DataFrame(
         [[ds_name] + scores],
-        columns=["dataset", "f1-score", "precision", "recall", "SBD score", "#pred / #actual"]
+        columns=["dataset", "f1-score", "precision", "recall", "SBD score", "MSA score", "#pred / #actual"]
     )
     if results is None:
         results = res
@@ -118,12 +119,12 @@ def export_results(
 
 
 def export_average_results(all_scores, args):
-    # Separate numeric scores (first 4 columns: f1, precision, recall, sbd)
+    # Separate numeric scores (first 5 columns: f1, precision, recall, sbd, msa)
     numeric_scores = []
 
     for score_list in all_scores:
-        # Take only the first 4 numeric values (f1, precision, recall, sbd)
-        numeric_scores.append(score_list[:4])
+        # Take only the first 5 numeric values (f1, precision, recall, sbd, msa)
+        numeric_scores.append(score_list[:-1])
 
     # Convert numeric scores to numpy array and calculate mean
     numeric_array = np.array(numeric_scores, dtype=float)
@@ -188,7 +189,7 @@ if __name__ == "__main__":
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
-    parser.add_argument("--sup_warm_up_epochs", type=int, default=0, help="Supervised training warm-up epochs")
+    parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -196,11 +197,17 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
-    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
+    parser.add_argument(
+        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+    )
+    parser.add_argument(
+        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
@@ -211,13 +218,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ct_increase", action="store_true", default=False, help="Increase confidence threshold instead of decreasing"
     )
-    parser.add_argument("--ct_last_step_epoch", type=int, default=None, help="Last step epoch for ct scheduler")
+    parser.add_argument("--ct_last_step", type=int, default=None, help="Last iteration for ct scheduler")
     parser.add_argument("--ct_patience", type=int, default=5, help="Patience before updating confidence threshold")
     parser.add_argument("--min_ct", type=float, default=0.5, help="Minimum confidence threshold")
     parser.add_argument("--max_ct", type=float, default=0.9, help="Maximum confidence threshold")
     parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
     parser.add_argument(
-        "--ct_warm_up_epochs", type=int, default=0, help="Number of warm-up epochs for confidence threshold scheduler"
+        "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
