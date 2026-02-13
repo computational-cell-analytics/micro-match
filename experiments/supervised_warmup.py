@@ -8,7 +8,7 @@ from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 
 
-def train_supervised(epochs, args):
+def train_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
@@ -29,6 +29,7 @@ def train_supervised(epochs, args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -41,6 +42,7 @@ def train_supervised(epochs, args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_val,
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -68,4 +70,4 @@ def train_supervised(epochs, args):
         compile_model=False,
         save_root=args.output_dir,
     )
-    trainer.fit(epochs=epochs)
+    trainer.fit(args.sup_warm_up_iterations)

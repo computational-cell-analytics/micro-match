@@ -1,6 +1,7 @@
 import os
 import configargparse
 from glob import glob
+import numpy as np
 
 import torch
 import torch_em
@@ -48,6 +49,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
         raw_transform=identity,
     )
 
@@ -59,6 +61,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_val,
         raw_transform=identity,
     )
 
@@ -71,6 +74,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_train,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -85,6 +89,7 @@ def train_micro_match(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
+        n_samples=args.n_samples_val,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -105,7 +110,14 @@ def train_micro_match(args):
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
 
     if args.ct_scheduler:
-        print("use ct scheduling with warm-up phase")
+        print(f"use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
+        # calculate epochs from iterations
+        warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
+                                     / (len(sup_train_loader)+len(unsup_train_loader))))
+        last_step_epoch = int(np.ceil(float(args.ct_last_step)
+                                      / (len(sup_train_loader)+len(unsup_train_loader))))
+        print(f"Warm up epochs: {warm_up_epochs}")
+        print(f"Last ct step epoch: {last_step_epoch}")
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,
@@ -113,8 +125,8 @@ def train_micro_match(args):
             min_ct=args.min_ct,
             max_ct=args.max_ct,
             factor=args.ct_step,
-            warm_up_epochs=args.ct_warm_up_epochs,
-            last_step_epoch=args.ct_last_step_epoch,
+            warm_up_epochs=warm_up_epochs,
+            last_step_epoch=last_step_epoch,
         )
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
@@ -165,7 +177,7 @@ if __name__ == "__main__":
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
-    parser.add_argument("--sup_warm_up_epochs", type=int, default=0, help="Supervised training warm-up epochs")
+    parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -182,6 +194,8 @@ if __name__ == "__main__":
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
@@ -192,13 +206,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ct_increase", action="store_true", default=False, help="Increase confidence threshold instead of decreasing"
     )
-    parser.add_argument("--ct_last_step_epoch", type=int, default=None, help="Last step epoch for ct scheduler")
+    parser.add_argument("--ct_last_step", type=int, default=None, help="Last iteration for ct scheduler")
     parser.add_argument("--ct_patience", type=int, default=5, help="Patience before updating confidence threshold")
     parser.add_argument("--min_ct", type=float, default=0.5, help="Minimum confidence threshold")
     parser.add_argument("--max_ct", type=float, default=0.9, help="Maximum confidence threshold")
     parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
     parser.add_argument(
-        "--ct_warm_up_epochs", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
+        "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
@@ -210,9 +224,9 @@ if __name__ == "__main__":
 
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_epochs > 0:
-        print(f"Start supervised warm-up training for {args.sup_warm_up_epochs} epochs...")
-        train_supervised(args.sup_warm_up_epochs, args)
+    if args.sup_warm_up_iterations > 0:
+        print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
+        train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
     train_micro_match(args)

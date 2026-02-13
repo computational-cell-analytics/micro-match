@@ -168,7 +168,7 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
 def get_unetr_model(
     ndim: int = 2,
-    backbone: Literal["sam", "sam2", "sam3", "dinov3"] = "sam",
+    backbone: Literal["sam", "sam2", "sam3", "dinov2","dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
     init_decoder: bool = False,

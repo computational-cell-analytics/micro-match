@@ -1,0 +1,22 @@
+model_name : "mean-teacher"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised/"
+raw_key: raw
+label_key: labels
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/mito_em/3d_experiments"
+
+sup_warm_up_iterations: 1000
+ndim: 3
+patch_shape: [24, 512, 512]
+batch_size: 2
+n_iterations: 10000
+n_samples_train: 500
+n_samples_val: 50
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step: 5000
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_iterations: 0
