@@ -1,14 +1,12 @@
-model_name : "unetr-sam"
+model_name : "unetr-dinov3"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/cremi/3d_experiments"
 
 ndim: 3
-backbone: "sam"
+backbone: "dinov3"
 model_type: "vit_b"
 patch_shape: [4, 512, 512]
-batch_size: 1
+batch_size: 2
 n_iterations: 10000
-n_samples_train: 500
-n_samples_val: 50

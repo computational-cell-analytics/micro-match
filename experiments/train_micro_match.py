@@ -121,7 +121,6 @@ def train_micro_match(args):
                                       / iterations_per_epoch))
         print(f"Warm up epochs: {warm_up_epochs}")
         print(f"Last ct step epoch: {last_step_epoch}")
-        breakpoint()
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,
