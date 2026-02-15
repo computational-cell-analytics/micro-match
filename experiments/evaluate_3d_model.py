@@ -1,3 +1,4 @@
+from typing import Any, Dict, List
 import torch
 import z5py
 import numpy as np
@@ -8,7 +9,6 @@ from glob import glob
 
 import torch_em
 from micro_sam.training.util import identity
-from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
@@ -27,7 +27,7 @@ def load_model(args):
             out_channels=args.out_channels,
         )
     else:
-        model = get_unet_model(ndim=args.ndim, out_channels=2)
+        model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
     checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
@@ -40,10 +40,13 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    halo = [1, 0, 0]  # 1, 64, 64
+    if "seymour" in args.output_dir:
+        halo = [1, 0, 0]
+    else:
+        halo = [1, 64, 64]
 
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    print(f"block shape: {block_shape}")
+    print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
         preprocess_3d = identity
@@ -77,23 +80,45 @@ def segment_from_boundaries(pred, min_size=10000):
     return seg
 
 
-def evaluate(seg, labels):
-    assert seg.shape == labels.shape
+def evaluate_block(
+    seg: np.ndarray,
+    labels: np.ndarray,
+    thresholds: np.ndarray = np.arange(0.5, 1.0, 0.05),
+) -> Dict[str, Any]:
+    """
+    Compute all required statistics for a *single* segmentation block.
+    """
+    if seg.shape != labels.shape:
+        raise ValueError("segmentation and labels must have the same shape")
+
+    msa, accuracies = mean_segmentation_accuracy(
+        segmentation=seg,
+        groundtruth=labels,
+        thresholds=thresholds,
+        return_accuracies=True,
+    )
 
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
     stats = {k: float(v) for k, v in stats.items()}
-    sbd = float(symmetric_best_dice_score(segmentation=seg, groundtruth=labels))
-    msa = float(mean_segmentation_accuracy(segmentation=seg, groundtruth=labels))
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
     ratio_str = f"{pred_count} / {actual_count}"
 
-    return [stats["f1"], stats["precision"], stats["recall"], sbd, msa, ratio_str]
+    out = {}
+    out["f1"] = stats["f1"]
+    out["precision"] = stats["precision"]
+    out["recall"] = stats["recall"]
+    for i, thr in enumerate(thresholds):
+        out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
+    out["msa"] = msa
+    out["#pred / #actual"] = ratio_str
+
+    return out
 
 
 def export_results(
-    scores,
+    scores_dict,
     ds_name,
     args,
 ):
@@ -107,10 +132,9 @@ def export_results(
     else:
         results = None
 
-    res = pd.DataFrame(
-        [[ds_name] + scores],
-        columns=["dataset", "f1-score", "precision", "recall", "SBD score", "MSA score", "#pred / #actual"]
-    )
+    res = pd.DataFrame([scores_dict])
+    res.insert(0, "dataset", ds_name)
+
     if results is None:
         results = res
     else:
@@ -119,22 +143,31 @@ def export_results(
 
 
 def export_average_results(all_scores, args):
-    # Separate numeric scores (first 5 columns: f1, precision, recall, sbd, msa)
-    numeric_scores = []
+    """
+    all_scores: list of dictionaries
+    """
 
-    for score_list in all_scores:
-        # Take only the first 5 numeric values (f1, precision, recall, sbd, msa)
-        numeric_scores.append(score_list[:-1])
+    # Collect numeric keys (ignore ratio column)
+    numeric_keys = [
+        k for k in all_scores[0].keys()
+        if k != "#pred / #actual"
+    ]
 
-    # Convert numeric scores to numpy array and calculate mean
-    numeric_array = np.array(numeric_scores, dtype=float)
-    avg_scores_numeric = np.mean(numeric_array, axis=0).tolist()
+    # Stack values per key
+    avg_scores = {}
 
-    # Create average scores list with blank string columns
-    # [f1, precision, recall, sbd, avg_score, ""]
-    avg_scores = avg_scores_numeric + [""]  # Blank string for avg_score column
+    for key in numeric_keys:
+        values = [score[key] for score in all_scores]
+        avg_scores[key] = float(np.mean(values))
 
-    print(f"Average evaluation results across all datasets for {args.model_name}:\n {avg_scores}")
+    # Keep ratio column but empty (since averaging makes no sense)
+    if "#pred / #actual" in all_scores[0]:
+        avg_scores["#pred / #actual"] = ""
+
+    print(
+        f"\nAverage evaluation results across all datasets "
+        f"for {args.model_name}:\n{avg_scores}"
+    )
 
     export_results(avg_scores, "all-averaged", args)
 
@@ -166,12 +199,11 @@ def evaluate_model(args):
             f.create_dataset("pred", data=pred, compression='gzip')
             f.create_dataset("seg", data=seg, compression='gzip')
 
-        scores = evaluate(seg, labels)
-        print(f"Evaluation scores for {ds_name}:", scores)
-        all_scores.append(scores)
+        metrics_dict = evaluate_block(seg, labels)
+        print(f"Evaluation scores for {ds_name}:", metrics_dict)
+        all_scores.append(metrics_dict)
 
-        export_results(scores, ds_name, args)
-
+        export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
     if all_scores:
         export_average_results(all_scores, args)
