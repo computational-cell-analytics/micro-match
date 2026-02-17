@@ -218,7 +218,7 @@ if __name__ == "__main__":
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
     parser.add_argument(
-        "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+        "--complementary_dropout", action="store_true", default=True, help="Complementary feature dropout"
     )
 
     args = parser.parse_args()
