@@ -1,183 +1,107 @@
 import os
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 from plot_util import (
     SUPERVISED,
     SEMISUPERVISED,
-    F1_SCORES_NUCLEI,
-    F1_SCORES_MITO,
-    F1_SCORES_NEURONS,
-    load_avg_metrics_from_folder,
-    to_scores_dict,
+    NAME_MAP,
+    FONT_SIZES,
+    load_metric_from_folder,
+    colormap_top3,
 )
-
-plt.rcParams.update({
-    "axes.titlesize": 11,
-    "axes.labelsize": 10,
-    "xtick.labelsize": 10,
-    "ytick.labelsize": 10,
-})
-
-
-def _dedupe_preserve_order(seq):
-    seen, out = set(), []
-    for x in seq:
-        if x in seen:
-            continue
-        seen.add(x)
-        out.append(x)
-    return out
-
-
-def compute_method_avg_ranks(scores_by_dataset, methods_filter=None):
-    ranks_per_method = {}
-    for _, score_dict in scores_by_dataset.items():
-        methods, scores = [], []
-        for m, v in score_dict.items():
-            if methods_filter is not None and m not in methods_filter:
-                continue
-            if v is None:
-                continue
-            methods.append(m)
-            scores.append(float(v))
-        if not methods:
-            continue
-
-        scores = np.asarray(scores, dtype=float)
-        idx_sorted = np.argsort(-scores)  # descending
-        for rank_pos, idx_m in enumerate(idx_sorted):
-            m = methods[idx_m]
-            ranks_per_method.setdefault(m, []).append(rank_pos + 1)
-
-    avg_rank = {m: float(np.mean(r)) for m, r in ranks_per_method.items()}
-    sorted_methods = sorted(avg_rank.keys(), key=lambda mm: avg_rank[mm])
-    final_rank = {m: i + 1 for i, m in enumerate(sorted_methods)}
-    return avg_rank, final_rank
 
 
 def _barplot_one_panel(
     ax,
-    methods,
-    vals,
-    disp_names,
-    title,
-    avg_rank_dict=None,
-    highlight_method=None,
+    metric_dict,
+    dataset_name,
+    metric,
 ):
-    color_top1 = "#1f77b4"
-    color_top2 = "#6baed6"
-    color_top3 = "#c6dbef"
-    color_rest = "#d9d9d9"
+    if dataset_name == "mito_em":
+    # force every key that contains 'microsam-em' to zero
+        for k in metric_dict:
+            if "-em" in k.lower():
+                metric_dict[k] = 0.0
 
-    x = np.arange(len(methods))
-    vals = np.asarray(vals, dtype=float)
+    ordered_keys = [k for k in NAME_MAP if k in metric_dict]
+    values = [metric_dict[k] for k in ordered_keys]
+    values = np.array(values, dtype=float)
+    labels = [NAME_MAP.get(k, k) for k in ordered_keys]
 
-    colors = [color_rest] * len(methods)
-    if len(methods) > 0:
-        sorted_idx = np.argsort(vals)[::-1]
-        top_idx = sorted_idx[:3]
-        if len(top_idx) > 0:
-            colors[top_idx[0]] = color_top1
-        if len(top_idx) > 1:
-            colors[top_idx[1]] = color_top2
-        if len(top_idx) > 2:
-            colors[top_idx[2]] = color_top3
+    colors = colormap_top3(values)
 
-    ax.bar(x, vals, color=colors)
+    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
-    highlight_indices = [i for i, m in enumerate(methods) if m == highlight_method]
+    for i, key in enumerate(ordered_keys):
+        if key in SEMISUPERVISED:  # only these get the hatch
+            bars[i].set_hatch('///')
 
-    for i, v in enumerate(vals):
-        y_text = min(v + 0.01, 0.98)
-        m = methods[i]
-        r = avg_rank_dict.get(m) if avg_rank_dict is not None else None
-        label = f"{v:.3f}\n({r:.2f})" if r is not None else f"{v:.3f}"
-        fw = "bold" if i in highlight_indices else "normal"
-        ax.text(x[i], y_text, label, ha="center", va="bottom", fontsize=8, fontweight=fw)
+    # Add value labels on top of each bar
+    for i, bar in enumerate(bars):
+        height = bar.get_height()
+        if height > 0:  # only label bars with positive height
+            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
+                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
-    ax.set_xticks(x)
-    ax.set_xticklabels(disp_names, rotation=45, ha="right")
-    for idx_lbl, lbl in enumerate(ax.get_xticklabels()):
-        if idx_lbl in highlight_indices:
-            lbl.set_fontweight("bold")
+    if dataset_name == "seymour":
+        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+    elif dataset_name == "mito_em":
+        title = "MitoEM (Mitochondria Segmentation)"
+    elif dataset_name == "cremi":
+        title = "CREMI (Neuron Segmentation)"
+    else:
+        title = dataset_name
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.set_title(title, fontweight="bold")
-    ax.set_ylim(0.0, 1.0)
+    # Customize the chart
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
+    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+
+    if dataset_name == "cremi" and metric.lower() == "cremi_score":
+        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylim(0, 1.4)
+    elif metric.lower() == "msa":
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylim(0, 1.0)
+    else:
+        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
+
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    
+    # Rotate x-axis labels by 45 degrees
+    ax.set_xticks(np.arange(len(labels)))
+    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+
+    legend_elements = [
+        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='',      label='Supervised'),
+        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///',   label='Semi‑supervised')
+    ]
+    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
 
 
-def plot_f1_three_datasets_split(
-    scores_nuclei,
-    scores_mito,
-    scores_neurons,
-    supervised_methods,
-    semisupervised_methods,
-    dataset_titles=("Nuclei", "Mitochondria", "Neurons"),
-    ylabel="F1 score (test)",
-    highlight_method=None,             # e.g. "MicroMatch (microSAM-em)"
-    display_name_map=None,
+def plot_testset_averages(
+    metrics_dicts,
+    datasets,
+    metrics,
     save_path="f1_three_datasets_split.png",
 ):
-    supervised_methods = _dedupe_preserve_order(supervised_methods)
-    semisupervised_methods = _dedupe_preserve_order(semisupervised_methods)
-
-    if display_name_map is None:
-        display_name_map = {}
-    for m in supervised_methods + semisupervised_methods:
-        display_name_map.setdefault(m, m)
-
-    scores_by_dataset = {
-        dataset_titles[0]: scores_nuclei,
-        dataset_titles[1]: scores_mito,
-        dataset_titles[2]: scores_neurons,
-    }
-
-    # Avg ranks across all datasets (computed separately for supervised and semi-supervised)
-    avg_rank_sup, _ = compute_method_avg_ranks(scores_by_dataset, methods_filter=set(supervised_methods))
-    avg_rank_semi, _ = compute_method_avg_ranks(scores_by_dataset, methods_filter=set(semisupervised_methods))
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=2,
-        figsize=(12, 7.2),
-        sharey=True,
+        nrows=3, ncols=1,
+        figsize=(12, 18),
     )
 
-    for row_idx, (ds_name, score_dict) in enumerate(scores_by_dataset.items()):
-        # left: supervised
-        ax_sup = axes[row_idx, 0]
-        methods_sup = [m for m in supervised_methods if m in score_dict and score_dict[m] is not None]
-        vals_sup = [float(score_dict[m]) for m in methods_sup]
-        disp_sup = [display_name_map[m] for m in methods_sup]
+    for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
+        ax_sup = axes[idx]
         _barplot_one_panel(
-            ax_sup, methods_sup, vals_sup, disp_sup,
-            title=f"{ds_name} — Supervised",
-            avg_rank_dict=avg_rank_sup,
-            highlight_method=highlight_method,
+            ax_sup, 
+            metric_dict,
+            dataset_name=dataset,
+            metric=metric,
         )
 
-        # right: semi-supervised
-        ax_semi = axes[row_idx, 1]
-        methods_semi = [m for m in semisupervised_methods if m in score_dict and score_dict[m] is not None]
-        vals_semi = [float(score_dict[m]) for m in methods_semi]
-        disp_semi = [display_name_map[m] for m in methods_semi]
-        _barplot_one_panel(
-            ax_semi, methods_semi, vals_semi, disp_semi,
-            title=f"{ds_name} — Semi-supervised",
-            avg_rank_dict=avg_rank_semi,
-            highlight_method=highlight_method,
-        )
-
-    # shared y label (same pattern as your reference script)
-    fig.text(
-        0.04, 0.5, ylabel,
-        va="center", ha="center",
-        rotation="vertical",
-        fontsize=11, fontweight="bold",
-    )
-
-    fig.tight_layout(rect=[0.06, 0.02, 1, 0.98])
+    fig.tight_layout()
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
@@ -189,25 +113,21 @@ def plot_f1_three_datasets_split(
 
 # ---------------- Example usage ----------------
 if __name__ == "__main__":
-    # expects you already defined:
-    #   SUPERVISED, SEMISUPERVISED, F1_SCORES (nuclei), F1_SCORES_MITO, F1_SCORES_NEURONS
 
-    NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
+    datasets = ["seymour", "mito_em", "cremi"]
+    metrics = ["msa", "msa", "cremi_score"]
 
-    nuclei_folder = "/Users/marei/git-repositories/micro-match/experiments/3d_experiments/evaluation"
-    metrics_nuclei = load_avg_metrics_from_folder(nuclei_folder, model_name_to_display=NAME_MAP)
+    metric_dicts = []
 
-    f1_scores_nuclei = to_scores_dict(F1_SCORES_NUCLEI, metric="f1")
-    f1_scores_mito = to_scores_dict(F1_SCORES_MITO, metric="f1")
-    f1_scores_neurons = to_scores_dict(F1_SCORES_NEURONS, metric="f1")
+    for i, (dataset, metric) in enumerate(zip(datasets, metrics)):
+        print(f"Loading {metric} for {dataset}...")
+        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation"
+        metric_dict = load_metric_from_folder(input_dir, metric=metric)
+        metric_dicts.append(metric_dict)
 
-    plot_f1_three_datasets_split(
-        scores_nuclei=f1_scores_nuclei,
-        scores_mito=f1_scores_mito,
-        scores_neurons=f1_scores_neurons,
-        supervised_methods=SUPERVISED,
-        semisupervised_methods=SEMISUPERVISED,
-        highlight_method="MicroMatch (microSAM-em)",
-        display_name_map=NAME_MAP,
-        save_path="f1_three_datasets_split.png",
+    plot_testset_averages(
+        metric_dicts,
+        datasets,
+        metrics,
+        save_path="test_averages.png",
     )

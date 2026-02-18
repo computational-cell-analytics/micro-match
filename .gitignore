@@ -5,6 +5,7 @@ micro_match.egg-info/
 
 checkpoints/
 logs/
+evaluation/
 *.tif
 *.h5
 *.zarr
@@ -15,3 +16,4 @@ experiments/logs
 
 *.out
 *.sh
+.DS_Store
