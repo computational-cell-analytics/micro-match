@@ -15,9 +15,10 @@ def get_supervised_loader(
     raw_transform=None,
     add_boundary_transform=False,
     add_distance_transform=False,
+    add_affinity_transform=False,
     label_dtype=torch.float32,
 ):
-
+    # add affinities
     if add_boundary_transform:
         label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
     elif add_distance_transform:
@@ -27,6 +28,10 @@ def get_supervised_loader(
             directed_distances=False,
             foreground=True,
             instances=False,
+        )
+    elif add_affinity_transform:
+        label_transform = torch_em.transform.AffinityTransform(
+            offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]]
         )
     else:
         label_transform = torch_em.transform.label.connected_components

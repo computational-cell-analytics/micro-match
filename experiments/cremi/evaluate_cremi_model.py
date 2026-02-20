@@ -6,13 +6,19 @@ import pandas as pd
 import configargparse
 import os
 from glob import glob
+from tqdm import tqdm
 
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
+import elf.segmentation.multicut as mc
+import elf.segmentation.features as feats
+import elf.segmentation.watershed as ws
+from elf.segmentation.utils import seg_to_edges
+
 from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy
+from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy, cremi_score
 
 
 def load_model(args):
@@ -64,19 +70,53 @@ def predict(data, model, args):
     return pred
 
 
-def segment_with_multicut(pred, min_size=10000):
+def segment_with_multicut(pred):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
+    aff_z, aff_y, aff_x = pred
+
+    watershed = np.zeros_like(aff_z, dtype='uint64')
+    offset = 0
+
+    # compute watershed per z-slice
+    for z in tqdm(range(watershed.shape[0]), desc="Computing watershed per z-slice"):
+        aff_xy_max = np.maximum(aff_y[z], aff_x[z])
+        wsz, max_id = ws.distance_transform_watershed(aff_xy_max, threshold=.5, sigma_seeds=2.)
+        wsz += offset
+        offset += max_id
+        watershed[z] = wsz
+
+    # compute the region adjacency graph
+    rag = feats.compute_rag(watershed)
+
+    # compute the edge costs
+    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    costs = features[:, 0]
+    edge_sizes = features[:, -1]
+
+    # in addition, we weight the costs by the size of the corresponding edge
+    # for z and xy edges
+    z_edges = feats.compute_z_edge_mask(rag, watershed)
+    xy_edges = np.logical_not(z_edges)
+    edge_populations = [z_edges, xy_edges]
+
+    costs = mc.transform_probabilities_to_costs(
+        costs,
+        beta=0.5,
+        edge_sizes=edge_sizes,
+        edge_populations=edge_populations
     )
+
+    print("Min:", costs.min())
+    print("Max:", costs.max())
+
+    node_labels = mc.multicut_kernighan_lin(rag, costs)
+
+    # map the results back to pixels to obtain the final segmentation
+    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+
     return seg
 
 
@@ -99,20 +139,22 @@ def evaluate_block(
     )
 
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
-    stats = {k: float(v) for k, v in stats.items()}
+
+    vis, vim, ari, cs = cremi_score(segmentation=seg, groundtruth=labels)
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
-    ratio_str = f"{pred_count} / {actual_count}"
 
     out = {}
     out["f1"] = stats["f1"]
     out["precision"] = stats["precision"]
     out["recall"] = stats["recall"]
+    out["cremi_score"] = cs
     for i, thr in enumerate(thresholds):
         out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
     out["msa"] = msa
-    out["#pred / #actual"] = ratio_str
+    out["#pred"] = pred_count
+    out["#actual"] = actual_count
 
     return out
 
@@ -150,7 +192,7 @@ def export_average_results(all_scores, args):
     # Collect numeric keys (ignore ratio column)
     numeric_keys = [
         k for k in all_scores[0].keys()
-        if k != "#pred / #actual"
+        if k != "#pred" and k != "#actual"
     ]
 
     # Stack values per key
@@ -160,9 +202,10 @@ def export_average_results(all_scores, args):
         values = [score[key] for score in all_scores]
         avg_scores[key] = float(np.mean(values))
 
-    # Keep ratio column but empty (since averaging makes no sense)
-    if "#pred / #actual" in all_scores[0]:
-        avg_scores["#pred / #actual"] = ""
+    if "#pred" in all_scores[0]:
+        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+    if "#actual" in all_scores[0]:
+        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -187,7 +230,7 @@ def evaluate_model(args):
         labels = f[args.label_key][:]
 
         pred = predict(raw, model, args)
-        seg = segment_from_boundaries(pred)
+        seg = segment_with_multicut(pred)
 
         # store prediction/segmentation for later
         if args.store_pred:
@@ -199,13 +242,16 @@ def evaluate_model(args):
             f.create_dataset("pred", data=pred, compression='gzip')
             f.create_dataset("seg", data=seg, compression='gzip')
 
+        if args.no_export:
+            continue
+
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
 
         export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
-    if all_scores:
+    if all_scores and not args.no_export:
         export_average_results(all_scores, args)
 
 
@@ -230,10 +276,13 @@ if __name__ == "__main__":
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(
-        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )
     parser.add_argument(
         "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
     )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
@@ -264,6 +313,10 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
+    )
+
+    parser.add_argument(
+        "--no_export", action="store_true", default=False, help="Don't export to csv"
     )
 
     args = parser.parse_args()

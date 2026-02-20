@@ -23,16 +23,33 @@ def train_fix_match(args):
     else:
         raw_transform = None
 
+    transforms = [
+        args.boundary_transform,
+        args.distance_transform,
+        args.affinity_transform,
+    ]
+    # check if only one transform is enabled
+    if sum(transforms) != 1:
+        raise ValueError(
+            "You must enable exactly one of the transforms:\n"
+            "  * --boundary_transform      (requires out_channels == 2)\n"
+            "  * --distance_transform      (requires out_channels == 3)\n"
+            "  * --affinity_transform      (requires out_channels == 3)\n"
+            f"Current values:\n"
+            f"  boundary_transform={args.boundary_transform}\n"
+            f"  distance_transform={args.distance_transform}\n"
+            f"  affinity_transform={args.affinity_transform}"
+        )
+
     if args.boundary_transform:
-        args.distance_transform = False
         assert (
             args.out_channels == 2
         ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
-    if args.distance_transform:
-        args.boundary_transform = False
+    if args.distance_transform or args.affinity_transform:
         assert (
             args.out_channels == 3
-        ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
+        ), f"Output channels must be 3 when using distance transform or affinity transform, \
+            got out_channels={args.out_channels}"
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
@@ -71,6 +88,7 @@ def train_fix_match(args):
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
+        add_affinity_transform=args.affinity_transform,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -86,6 +104,7 @@ def train_fix_match(args):
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
+        add_affinity_transform=args.affinity_transform,
     )
 
     if args.backbone is not None:
@@ -188,10 +207,13 @@ if __name__ == "__main__":
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(
-        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )
     parser.add_argument(
         "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
     )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")

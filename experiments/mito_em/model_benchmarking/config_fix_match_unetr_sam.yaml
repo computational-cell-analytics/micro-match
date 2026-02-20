@@ -10,6 +10,8 @@ ndim: 3
 backbone: "sam"
 model_type: "vit_b"
 patch_shape: [4, 512, 512]
+out_channels: 2
+boundary_transform: True
 batch_size: 1
 n_iterations: 10000
 n_samples_train: 500

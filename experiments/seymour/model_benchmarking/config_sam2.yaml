@@ -7,6 +7,8 @@ output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/seymour/3d_exper
 ndim: 3
 backbone: "sam2"
 model_type: "hvit_b"
+out_channels: 2
+boundary_transform: True
 patch_shape: [4, 512, 512]
 batch_size: 2
 n_iterations: 10000

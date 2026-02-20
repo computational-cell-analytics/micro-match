@@ -1,4 +1,4 @@
-model_name : "unetr-microsam-em-organelles"
+model_name : "unetr-microsam-em"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised/"
 raw_key: raw
 label_key: labels
@@ -7,6 +7,8 @@ output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/mito_em/3d_exper
 ndim: 3
 backbone: "sam"
 model_type: "vit_b_em_organelles"
+out_channels: 2
+boundary_transform: True
 patch_shape: [4, 512, 512]
 batch_size: 1
 n_iterations: 10000
