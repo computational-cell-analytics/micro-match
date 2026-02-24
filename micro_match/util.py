@@ -168,10 +168,11 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
 def get_unetr_model(
     ndim: int = 2,
-    backbone: Literal["sam", "sam2", "sam3", "dinov2","dinov3"] = "sam",
+    backbone: Literal["sam", "sam2", "sam3", "dinov2", "dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
     init_decoder: bool = False,
+    final_activation="Sigmoid",
 ):
     # Get the model class.
     if ndim == 2:
@@ -187,7 +188,7 @@ def get_unetr_model(
         encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
-        final_activation="Sigmoid",
+        final_activation=final_activation,
         use_skip_connection=False,
         use_conv_transpose=False,
         use_sam_stats="sam" in backbone,

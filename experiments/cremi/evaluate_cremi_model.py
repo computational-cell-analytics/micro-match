@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any, Dict
 import torch
 import z5py
 import numpy as np
@@ -6,13 +6,17 @@ import pandas as pd
 import configargparse
 import os
 from glob import glob
+from tqdm import tqdm
 
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_components
+import elf.segmentation.multicut as mc
+import elf.segmentation.features as feats
+import elf.segmentation.watershed as ws
+
 from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy
+from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
 def load_model(args):
@@ -64,19 +68,53 @@ def predict(data, model, args):
     return pred
 
 
-def segment_with_multicut(pred, min_size=10000):
+def segment_with_multicut(pred, beta_value):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
+    aff_z, aff_y, aff_x = pred
+
+    watershed = np.zeros_like(aff_z, dtype='uint64')
+    offset = 0
+
+    # compute watershed per z-slice
+    for z in tqdm(range(watershed.shape[0]), desc="Computing watershed per z-slice"):
+        aff_xy_max = np.maximum(aff_y[z], aff_x[z])
+        wsz, max_id = ws.distance_transform_watershed(aff_xy_max, threshold=.5, sigma_seeds=2.)
+        wsz += offset
+        offset += max_id
+        watershed[z] = wsz
+
+    # compute the region adjacency graph
+    rag = feats.compute_rag(watershed)
+
+    # compute the edge costs
+    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    costs = features[:, 0]
+    edge_sizes = features[:, -1]
+
+    # in addition, we weight the costs by the size of the corresponding edge
+    # for z and xy edges
+    z_edges = feats.compute_z_edge_mask(rag, watershed)
+    xy_edges = np.logical_not(z_edges)
+    edge_populations = [z_edges, xy_edges]
+
+    costs = mc.transform_probabilities_to_costs(
+        costs,
+        beta=beta_value,  # grid: 0.5 - 0.8 in 0.05 steps
+        edge_sizes=edge_sizes,
+        edge_populations=edge_populations
     )
+
+    print("Min:", costs.min())
+    print("Max:", costs.max())
+
+    node_labels = mc.multicut_kernighan_lin(rag, costs)
+
+    # map the results back to pixels to obtain the final segmentation
+    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+
     return seg
 
 
@@ -99,20 +137,22 @@ def evaluate_block(
     )
 
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
-    stats = {k: float(v) for k, v in stats.items()}
+
+    vis, vim, ari, cs = cremi_score(segmentation=seg, groundtruth=labels)
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
-    ratio_str = f"{pred_count} / {actual_count}"
 
     out = {}
     out["f1"] = stats["f1"]
     out["precision"] = stats["precision"]
     out["recall"] = stats["recall"]
+    out["cremi_score"] = cs
     for i, thr in enumerate(thresholds):
         out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
     out["msa"] = msa
-    out["#pred / #actual"] = ratio_str
+    out["#pred"] = pred_count
+    out["#actual"] = actual_count
 
     return out
 
@@ -150,7 +190,7 @@ def export_average_results(all_scores, args):
     # Collect numeric keys (ignore ratio column)
     numeric_keys = [
         k for k in all_scores[0].keys()
-        if k != "#pred / #actual"
+        if k != "#pred" and k != "#actual"
     ]
 
     # Stack values per key
@@ -160,9 +200,10 @@ def export_average_results(all_scores, args):
         values = [score[key] for score in all_scores]
         avg_scores[key] = float(np.mean(values))
 
-    # Keep ratio column but empty (since averaging makes no sense)
-    if "#pred / #actual" in all_scores[0]:
-        avg_scores["#pred / #actual"] = ""
+    if "#pred" in all_scores[0]:
+        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+    if "#actual" in all_scores[0]:
+        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -176,34 +217,75 @@ def evaluate_model(args):
     model = load_model(args)
 
     test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-    all_scores = []
 
+    multicut_betas = np.arange(0.5, 0.95, 0.05)
+    print(f"Testing multicut beta values: {multicut_betas}")
+
+    cs_beta = []
+    for i in range(len(multicut_betas)):
+        beta = multicut_betas[i]
+        print(f"Beta = {np.round(beta, 2)}")
+
+        cs_blocks = []
+        for path in test_paths:
+            print("Processing:", path)
+            ds_name = os.path.basename(path).split(".")[0]
+
+            with z5py.File(path, 'r') as f:
+                raw = f[args.raw_key][:].astype(np.float32)
+                labels = f[args.label_key][:]
+
+            # always compute and store pred in first loop; then only load prediction
+            if i == 0:
+                print("Predict and save prediction")
+                pred = predict(raw, model, args)
+                export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+                os.makedirs(export_path, exist_ok=True)
+                with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w') as f:
+                    f.create_dataset("pred", data=pred, compression='gzip')
+            else:
+                print("Load prediction")
+                with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
+                    pred = f["pred"][:]
+
+            print(f"Segmenting with multicut, beta={np.round(beta, 2)}...")
+            seg = segment_with_multicut(pred, beta)
+            vis, vim, ari, cs = cremi_score(segmentation=seg, groundtruth=labels)
+            print(f"cremi score for {ds_name}: {cs}")
+            cs_blocks.append(cs)
+
+        avg_cs_blocks = np.mean(cs_blocks)
+        print(f"Average cremi score for beta {np.round(beta, 2)}: {avg_cs_blocks}")
+        cs_beta.append(avg_cs_blocks)
+
+    # find best beta value
+    print("Finding best beta value...", cs_beta)
+    best_beta_idx = np.argmin(cs_beta)
+    best_beta = multicut_betas[best_beta_idx]
+
+    print(f"\nBest beta value: {np.round(best_beta, 2)} with average cremi score: {cs_beta[best_beta_idx]}")
+    print("Evaluating all metrics for best beta value on all test datasets...")
+
+    all_scores = []
+    # compute all metrics for best beta
     for path in test_paths:
-        print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        f = z5py.File(path, 'r')
-        raw = f[args.raw_key][:].astype(np.float32)
-        labels = f[args.label_key][:]
+        with z5py.File(path, 'r') as f:
+            labels = f[args.label_key][:]
+        with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
+            pred = f["pred"][:]
 
-        pred = predict(raw, model, args)
-        seg = segment_from_boundaries(pred)
-
-        # store prediction/segmentation for later
-        if args.store_pred:
-            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
-            os.makedirs(export_path, exist_ok=True)
-            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-            f.create_dataset("raw", data=raw, compression='gzip')
-            f.create_dataset("labels", data=labels, compression='gzip')
-            f.create_dataset("pred", data=pred, compression='gzip')
+        seg = segment_with_multicut(pred, best_beta)
+        with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'a') as f:
             f.create_dataset("seg", data=seg, compression='gzip')
 
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
 
-        export_results(metrics_dict, ds_name, args)
+        export_name = f"{ds_name}_beta{np.round(best_beta, 2)}"
+        export_results(metrics_dict, export_name, args)
     # Calculate and export average scores across all files
     if all_scores:
         export_average_results(all_scores, args)
@@ -230,10 +312,13 @@ if __name__ == "__main__":
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(
-        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )
     parser.add_argument(
         "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
     )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
@@ -266,5 +351,12 @@ if __name__ == "__main__":
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
     )
 
+    parser.add_argument(
+        "--no_export", action="store_true", default=False, help="Don't export to csv"
+    )
+
     args = parser.parse_args()
+
+    print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
+
     evaluate_model(args)

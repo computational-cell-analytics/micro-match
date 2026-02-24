@@ -23,25 +23,33 @@ def train_mean_teacher(args):
     else:
         raw_transform = None
 
-    if (args.boundary_transform and args.distance_transform) or (
-        not args.boundary_transform and not args.distance_transform
-    ):
+    transforms = [
+        args.boundary_transform,
+        args.distance_transform,
+        args.affinity_transform,
+    ]
+    # check if only one transform is enabled
+    if sum(transforms) != 1:
         raise ValueError(
-            "You must enable **exactly one** of the transforms:\n"
-            "  * --boundary_transform  (requires out_channels == 2)\n"
-            "  * --distance_transform  (requires out_channels == 3)\n"
-            f"Current values: boundary_transform={args.boundary_transform}, "
-            f"distance_transform={args.distance_transform}"
+            "You must enable exactly one of the transforms:\n"
+            "  * --boundary_transform      (requires out_channels == 2)\n"
+            "  * --distance_transform      (requires out_channels == 3)\n"
+            "  * --affinity_transform      (requires out_channels == 3)\n"
+            f"Current values:\n"
+            f"  boundary_transform={args.boundary_transform}\n"
+            f"  distance_transform={args.distance_transform}\n"
+            f"  affinity_transform={args.affinity_transform}"
         )
 
     if args.boundary_transform:
         assert (
             args.out_channels == 2
         ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
-    if args.distance_transform:
+    if args.distance_transform or args.affinity_transform:
         assert (
             args.out_channels == 3
-        ), f"Output channels must be 3 when using distance transform, got out_channels={args.out_channels}"
+        ), f"Output channels must be 3 when using distance transform or affinity transform, \
+            got out_channels={args.out_channels}"
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
@@ -80,6 +88,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
+        add_affinity_transform=args.affinity_transform,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -95,6 +104,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
+        add_affinity_transform=args.affinity_transform,
     )
 
     if args.backbone is not None:
@@ -129,12 +139,18 @@ def train_mean_teacher(args):
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
         iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
-        warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
-                                     / iterations_per_epoch))
-        last_step_epoch = int(np.ceil(float(args.ct_last_step)
-                                      / iterations_per_epoch))
-        print(f"Warm up epochs: {warm_up_epochs}")
-        print(f"Last ct step epoch: {last_step_epoch}")
+        if args.ct_warm_up_iterations is not None:
+            warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
+                                         / iterations_per_epoch))
+            print(f"Warm up epochs: {warm_up_epochs}")
+        else:
+            warm_up_epochs = None
+        if args.ct_last_step is not None:
+            last_step_epoch = int(np.ceil(float(args.ct_last_step)
+                                          / iterations_per_epoch))
+            print(f"Last ct step epoch: {last_step_epoch}")
+        else:
+            last_step_epoch = None
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,
@@ -201,8 +217,15 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument("--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels")
-    parser.add_argument("--distance_transform", action="store_true", default=False, help="Add distance transform to labels")
+    parser.add_argument(
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
+    )
+    parser.add_argument(
+        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")

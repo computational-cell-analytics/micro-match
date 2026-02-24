@@ -103,7 +103,6 @@ def evaluate_block(
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
-    ratio_str = f"{pred_count} / {actual_count}"
 
     out = {}
     out["f1"] = stats["f1"]
@@ -112,7 +111,8 @@ def evaluate_block(
     for i, thr in enumerate(thresholds):
         out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
     out["msa"] = msa
-    out["#pred / #actual"] = ratio_str
+    out["#pred"] = pred_count
+    out["#actual"] = actual_count
 
     return out
 
@@ -150,7 +150,7 @@ def export_average_results(all_scores, args):
     # Collect numeric keys (ignore ratio column)
     numeric_keys = [
         k for k in all_scores[0].keys()
-        if k != "#pred / #actual"
+        if k != "#pred" and k != "#actual"
     ]
 
     # Stack values per key
@@ -160,9 +160,10 @@ def export_average_results(all_scores, args):
         values = [score[key] for score in all_scores]
         avg_scores[key] = float(np.mean(values))
 
-    # Keep ratio column but empty (since averaging makes no sense)
-    if "#pred / #actual" in all_scores[0]:
-        avg_scores["#pred / #actual"] = ""
+    if "#pred" in all_scores[0]:
+        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+    if "#actual" in all_scores[0]:
+        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -182,22 +183,35 @@ def evaluate_model(args):
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        f = z5py.File(path, 'r')
-        raw = f[args.raw_key][:].astype(np.float32)
-        labels = f[args.label_key][:]
+        if args.only_export:
+            # Load existing results and skip prediction/segmentation
+            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
+            seg = f["seg"][:]
+            labels = f["labels"][:]
+        else:
+            f = z5py.File(path, 'r')
+            raw = f[args.raw_key][:].astype(np.float32)
+            labels = f[args.label_key][:]
 
-        pred = predict(raw, model, args)
-        seg = segment_from_boundaries(pred)
+            pred = predict(raw, model, args)
 
-        # store prediction/segmentation for later
-        if args.store_pred:
-            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
-            os.makedirs(export_path, exist_ok=True)
-            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-            f.create_dataset("raw", data=raw, compression='gzip')
-            f.create_dataset("labels", data=labels, compression='gzip')
-            f.create_dataset("pred", data=pred, compression='gzip')
-            f.create_dataset("seg", data=seg, compression='gzip')
+            if "mito_em" in args.sup_input_dir:
+                seg = segment_from_boundaries(pred, min_size=3000)
+            elif "seymour" in args.sup_input_dir:
+                seg = segment_from_boundaries(pred, min_size=10000)
+
+            # store prediction/segmentation for later
+            if args.store_pred:
+                export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+                os.makedirs(export_path, exist_ok=True)
+                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
+                f.create_dataset("raw", data=raw, compression='gzip')
+                f.create_dataset("labels", data=labels, compression='gzip')
+                f.create_dataset("pred", data=pred, compression='gzip')
+                f.create_dataset("seg", data=seg, compression='gzip')
+
+            if args.no_export:
+                continue
 
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
@@ -205,7 +219,7 @@ def evaluate_model(args):
 
         export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
-    if all_scores:
+    if all_scores and not args.no_export:
         export_average_results(all_scores, args)
 
 
@@ -230,10 +244,13 @@ if __name__ == "__main__":
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(
-        "--boundary_transform", action="store_true", default=True, help="Add boundary transform to labels"
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )
     parser.add_argument(
         "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
     )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
@@ -266,5 +283,21 @@ if __name__ == "__main__":
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
     )
 
+    parser.add_argument(
+        "--no_export", action="store_true", default=False, help="Do not export results to .csv"
+    )
+
+    parser.add_argument(
+        "--only_export", action="store_true", default=False, help="Only export results to .csv"
+    )
+
     args = parser.parse_args()
+
+    print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
+
+    if "mito_em" in args.sup_input_dir:
+        print("Min instance size: 3.000")
+    elif "seymour" in args.sup_input_dir:
+        print("Min instance size: 10.000")
+
     evaluate_model(args)

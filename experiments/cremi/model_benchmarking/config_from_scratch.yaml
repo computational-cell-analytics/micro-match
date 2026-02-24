@@ -5,6 +5,8 @@ label_key: labels/neurons
 output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/cremi/3d_experiments"
 
 ndim: 3
+out_channels: 3
+affinity_transform: True
 patch_shape: [24, 512, 512]
 batch_size: 2
 n_iterations: 10000
