@@ -6,6 +6,7 @@ from matplotlib.patches import Patch
 from plot_util import (
     SUPERVISED,
     SEMISUPERVISED,
+    BACKBONES,
     NAME_MAP,
     FONT_SIZES,
     load_metric_from_folder,
@@ -25,12 +26,18 @@ def _barplot_one_panel(
             if "-em" in k.lower():
                 metric_dict[k] = 0.0
 
-    ordered_keys = [k for k in NAME_MAP if k in metric_dict]
+    ordered_keys = [k for k in SEMISUPERVISED if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
     labels = [NAME_MAP.get(k, k) for k in ordered_keys]
 
-    colors = colormap_top3(values)
+    backbones = [k for k in BACKBONES.keys()]
+    values_backbones = [metric_dict[k] for k in backbones]
+
+    if metric.lower() == "cremi_score":
+        colors = colormap_top3(values, descending=False)
+    else:
+        colors = colormap_top3(values)
 
     bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
@@ -60,7 +67,7 @@ def _barplot_one_panel(
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.4)
+        # ax.set_ylim(0, 1.4)
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 1.0)
