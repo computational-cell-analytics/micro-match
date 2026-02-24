@@ -125,12 +125,18 @@ def train_micro_match(args):
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
         iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
-        warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
-                                     / iterations_per_epoch))
-        last_step_epoch = int(np.ceil(float(args.ct_last_step)
-                                      / iterations_per_epoch))
-        print(f"Warm up epochs: {warm_up_epochs}")
-        print(f"Last ct step epoch: {last_step_epoch}")
+        if args.ct_warm_up_iterations is not None:
+            warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
+                                         / iterations_per_epoch))
+            print(f"Warm up epochs: {warm_up_epochs}")
+        else:
+            warm_up_epochs = None
+        if args.ct_last_step is not None:
+            last_step_epoch = int(np.ceil(float(args.ct_last_step)
+                                          / iterations_per_epoch))
+            print(f"Last ct step epoch: {last_step_epoch}")
+        else:
+            last_step_epoch = None
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,
@@ -144,7 +150,7 @@ def train_micro_match(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = MicroMatchTrainingLoss()
+    loss = MicroMatchTrainingLoss()  # activation?
     loss_and_metric = MicroMatchTrainingLossAndMetric()
 
     augmenters = MicroMatchAugmenters(args.ndim)

@@ -196,7 +196,7 @@ def evaluate_model(args):
             pred = predict(raw, model, args)
 
             if "mito_em" in args.sup_input_dir:
-                seg = segment_from_boundaries(pred, min_size=1000)
+                seg = segment_from_boundaries(pred, min_size=3000)
             elif "seymour" in args.sup_input_dir:
                 seg = segment_from_boundaries(pred, min_size=10000)
 
@@ -293,8 +293,10 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
+    print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
+
     if "mito_em" in args.sup_input_dir:
-        print("Min instance size: 1.000")
+        print("Min instance size: 3.000")
     elif "seymour" in args.sup_input_dir:
         print("Min instance size: 10.000")
 

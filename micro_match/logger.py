@@ -33,15 +33,14 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
             zindex = x.shape[2] // 2
             x, y, pred = x[:, :, zindex], y[:, :, zindex], pred[:, :, zindex]
 
-        images = [
-            torch_em.transform.raw.normalize(x[0]),
-            torch_em.transform.raw.normalize(x[0]),
-            y[0, 0:1],           # y ch0
-            y[0, 1:2],           # y ch1
-            pred[0, 0:1],  # pred ch0
-            pred[0, 1:2],  # pred ch1
-        ]
-        grid = make_grid(images, nrow=2, padding=8)
+        num_channels = y.shape[1]
+
+        images = (
+            [torch_em.transform.raw.normalize(x[0])] * num_channels +
+            [y[0, c:c+1] for c in range(num_channels)] +
+            [pred[0, c:c+1] for c in range(num_channels)]
+        )
+        grid = make_grid(images, nrow=num_channels, padding=8)
         self.tb.add_image(
             tag=f"{name}/supervised/input-labels-prediction",
             img_tensor=grid,
@@ -49,43 +48,38 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
         )
 
     def _add_unsupervised_images(
-        self, step, name, x, pred_s1_inv, pred_s2_inv, pseudo_labels_inv, label_filter_inv
+        self, step, name, x, pred_s1, pred_s2, pseudo_labels, label_filter
     ):
         if x.ndim == 5:
             assert (
-                pred_s1_inv.ndim
-                == pred_s2_inv.ndim
-                == pseudo_labels_inv.ndim
+                pred_s1.ndim
+                == pred_s2.ndim
+                == pseudo_labels.ndim
                 == 5
             )
             zindex = x.shape[2] // 2
             x = x[:, :, zindex]
-            pred_s1_inv, pred_s2_inv = pred_s1_inv[:, :, zindex], pred_s2_inv[:, :, zindex]
-            pseudo_labels_inv = pseudo_labels_inv[:, :, zindex]
-            if label_filter_inv is not None:
-                assert label_filter_inv.ndim == 5
-                label_filter_inv = label_filter_inv[:, :, zindex]
+            pred_s1, pred_s2 = pred_s1[:, :, zindex], pred_s2[:, :, zindex]
+            pseudo_labels = pseudo_labels[:, :, zindex]
+            if label_filter is not None:
+                assert label_filter.ndim == 5
+                label_filter = label_filter[:, :, zindex]
+        num_channels = pred_s1.shape[1]
 
-        images = [
-            torch_em.transform.raw.normalize(x[0]),
-            torch_em.transform.raw.normalize(x[0]),
-            pred_s1_inv[0, 0:1],
-            pred_s1_inv[0, 1:2],
-            pred_s2_inv[0, 0:1],
-            pred_s2_inv[0, 1:2],
-            pseudo_labels_inv[0, 0:1],
-            pseudo_labels_inv[0, 1:2],
-        ]
+        images = (
+            [torch_em.transform.raw.normalize(x[0])] * num_channels +
+            [pred_s1[0, c:c+1] for c in range(num_channels)] +
+            [pred_s2[0, c:c+1] for c in range(num_channels)] +
+            [pseudo_labels[0, c:c+1] for c in range(num_channels)]
+        )
+
         im_name = (
             f"{name}/unsupervised/image-pred_s1-pred_s2-pseudolabels"
         )
-        if label_filter_inv is not None:
-            images.extend([
-                label_filter_inv[0, 0:1],
-                label_filter_inv[0, 1:2],
-            ])
+        if label_filter is not None:
+            images.extend([label_filter[0, c:c+1] for c in range(num_channels)])
             im_name += "-labelfilter"
-        grid = make_grid(images, nrow=2, padding=8)
+        grid = make_grid(images, nrow=num_channels, padding=8)
         self.tb.add_image(tag=im_name, img_tensor=grid, global_step=step)
 
     def log_combined_loss(self, step, loss):
@@ -121,10 +115,10 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
         step,
         loss,
         x,
-        pred_s1_inv,
-        pred_s2_inv,
-        pseudo_labels_inv,
-        label_filter_inv=None,
+        pred_s1,
+        pred_s2,
+        pseudo_labels,
+        label_filter=None,
     ):
         """@private"""
         self.tb.add_scalar(
@@ -135,10 +129,10 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
                 step,
                 "train",
                 x,
-                pred_s1_inv,
-                pred_s2_inv,
-                pseudo_labels_inv,
-                label_filter_inv,
+                pred_s1,
+                pred_s2,
+                pseudo_labels,
+                label_filter,
             )
 
     def log_validation_unsupervised(
@@ -147,10 +141,10 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
         metric,
         loss,
         x,
-        pred_s1_inv,
-        pred_s2_inv,
-        pseudo_labels_inv,
-        label_filter_inv=None,
+        pred_s1,
+        pred_s2,
+        pseudo_labels,
+        label_filter=None,
     ):
         """@private"""
         self.tb.add_scalar(
@@ -163,10 +157,10 @@ class MicroMatchTensorboardLogger(torch_em.trainer.logger_base.TorchEmLogger):
             step,
             "validation",
             x,
-            pred_s1_inv,
-            pred_s2_inv,
-            pseudo_labels_inv,
-            label_filter_inv,
+            pred_s1,
+            pred_s2,
+            pseudo_labels,
+            label_filter,
         )
 
     def log_ct(self, step, ct):
