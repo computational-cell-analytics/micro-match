@@ -136,7 +136,7 @@ def prepare_data_paths(data_dir, data_csv, class_id, key):
         lambda filename: join(data_dir, filename)
     )
 
-    set = extract_paths(data_allocation_df, key)
-    crops = list(set(set) & avalible_crops_set)
+    crops_set = extract_paths(data_allocation_df, key)
+    crops = list(set(crops_set) & avalible_crops_set)
 
     return crops
