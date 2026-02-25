@@ -114,7 +114,7 @@ def train_supervised_unetr(args):
         grouping_dict = json.load(f)
         grouping_dict = {int(key): value for key, value in grouping_dict.items()}
 
-    sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_reject)
+    sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_rej)
     pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
 
     train_loader = get_supervised_loader(
