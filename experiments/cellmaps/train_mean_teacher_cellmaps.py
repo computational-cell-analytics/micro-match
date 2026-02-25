@@ -29,9 +29,9 @@ def train_mean_teacher(args):
         args.affinity_transform,
     ]
     # check if only one transform is enabled
-    if sum(transforms) != 1:
+    if sum(transforms) > 1:
         raise ValueError(
-            "You must enable exactly one of the transforms:\n"
+            "You must enable none or exactly one of the transforms:\n"
             "  * --boundary_transform      (requires out_channels == 2)\n"
             "  * --distance_transform      (requires out_channels == 3)\n"
             "  * --affinity_transform      (requires out_channels == 3)\n"
@@ -51,7 +51,7 @@ def train_mean_teacher(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.h5"))
+    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -63,7 +63,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.h5"))
+    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*"))
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -75,7 +75,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
     sup_train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -91,7 +91,7 @@ def train_mean_teacher(args):
         add_affinity_transform=args.affinity_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.h5"))
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,

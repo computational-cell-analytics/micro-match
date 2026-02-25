@@ -40,7 +40,7 @@ def train_supervised_unetr(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -56,7 +56,7 @@ def train_supervised_unetr(args):
         add_affinity_transform=args.affinity_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,

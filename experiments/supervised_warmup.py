@@ -24,7 +24,7 @@ def train_supervised(args):
         args.affinity_transform,
     ]
     # check if only one transform is enabled
-    if sum(transforms) != 1:
+    if sum(transforms) > 1:
         raise ValueError(
             "You must enable exactly one of the transforms:\n"
             "  * --boundary_transform (requires out_channels == 2)\n"
@@ -46,8 +46,8 @@ def train_supervised(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
+    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
     train_loader = get_supervised_loader(
