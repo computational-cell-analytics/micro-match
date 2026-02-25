@@ -3,15 +3,6 @@ import glob
 import pandas as pd
 import numpy as np
 
-# SUPERVISED = {
-#     "unet-from-scratch": "UNet",
-#     "unetr-sam": "UNETR (SAM)",
-#     "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-#     "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-#     "unetr-sam2": "UNETR (SAM2)",
-#     "unetr-dinov2": "UNETR (DINOv2)",
-#     "unetr-dinov3": "UNETR (DINOv3)",
-# }
 
 SUPERVISED = {
     "unet-from-scratch": "UNet",
@@ -37,19 +28,19 @@ SEMISUPERVISED = {
     "micromatch-em": r"$\mu$Match ($\mu$SAM-em)",
 }
 
-BACKBONES = {
-    "unet-from-scratch": "UNet",
-    "unet-from-scratch": "UNet",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-}
+BACKBONES = [
+    "unet-from-scratch",
+    "unet-from-scratch",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+]
 
 NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
 
@@ -58,7 +49,7 @@ FONT_SIZES = {
     "xlabel"     : 12,   # x‑axis label
     "ylabel"     : 12,   # y‑axis label
     "ticks"      : 11,   # x‑ and y‑tick labels
-    "value"      : 10,   # numbers printed on top of the bars
+    "value"      : 8,   # numbers printed on top of the bars
     "legend"     : 11,   # legend text
     "suptitle"   : 18,   # figure‑wide title (if you use plt.suptitle)
 }
