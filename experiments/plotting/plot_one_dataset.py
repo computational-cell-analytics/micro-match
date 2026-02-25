@@ -180,7 +180,7 @@ if __name__ == "__main__":
     # Update these paths with your actual values
     dataset_name = "mito_em" # "seymour", "mito_em", or "cremi"
     metric = "msa" # "msa" or "cremi_score"
-    experiment = "model_benchmarking" # "model_benchmarking" or "data_scaling"
+    experiment = "data_scaling" # "model_benchmarking" or "data_scaling"
 
     input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset_name}/{experiment}/evaluation"
 
