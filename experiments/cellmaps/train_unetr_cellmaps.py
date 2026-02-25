@@ -6,8 +6,8 @@ import os
 import torch
 import torch_em
 
-# from micro_sam.training.util import identity
-from micro_match.dataloaders import get_supervised_loader
+from micro_sam.training.util import identity
+# from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_unetr_model
 
 from utils import GroupLabels, prepare_data_paths
@@ -125,6 +125,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
@@ -143,6 +144,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
