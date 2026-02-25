@@ -1,14 +1,14 @@
-model_name : "fixmatch-lm-2blocks"  # FixMatch (microsam-lm)
+model_name : "meanteacher-sam-2blocks"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised_2blocks/"
 raw_key: raw
 label_key: labels/neurons
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/cremi/data_scaling"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/cremi/data_scaling"
 
 sup_warm_up_iterations: 1000
 ndim: 3
 backbone: "sam"
-model_type: "vit_b_lm"
+model_type: "vit_b"
 out_channels: 3
 affinity_transform: True
 patch_shape: [4, 512, 512]

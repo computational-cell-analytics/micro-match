@@ -9,16 +9,15 @@ from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
-from micro_match.augmentation import MeanTeacherAugmenters
+from micro_match.augmentation import FixMatchAugmenters
 from supervised_warmup import train_supervised, train_da_supervised
 
 
-def train_mean_teacher(args):
+def train_fix_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     if args.backbone is not None:
-        print("use identity transform")
         raw_transform = identity
     else:
         raw_transform = None
@@ -122,18 +121,15 @@ def train_mean_teacher(args):
         if args.checkpoint is not None:
             print("Load pretrained UNETR model from:", args.checkpoint)
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
-        reinit_teacher = False
     else:
 
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
         if args.checkpoint is None:
             assert sup_train_paths is not None
-            print("Mean teacher training from scratch")
-            reinit_teacher = True
+            print("Fix Match training from scratch")
         else:
-            print("Mean teacher training initialized from source model:", args.checkpoint)
+            print("Fix Match training initialized from source model:", args.checkpoint)
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
-            reinit_teacher = False
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
@@ -171,11 +167,11 @@ def train_mean_teacher(args):
     loss = self_training.DefaultSelfTrainingLoss()
     loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
 
-    augmenters = MeanTeacherAugmenters(ndim=args.ndim)
+    augmenters = FixMatchAugmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    trainer = self_training.MeanTeacherTrainer(
+    trainer = self_training.FixMatchTrainer(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
@@ -194,7 +190,6 @@ def train_mean_teacher(args):
         log_image_interval=100,
         compile_model=False,
         device=device,
-        reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
         augmenter=augmenters,
     )
@@ -278,4 +273,4 @@ if __name__ == "__main__":
         train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
-    train_mean_teacher(args)
+    train_fix_match(args)
