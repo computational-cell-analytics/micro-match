@@ -7,7 +7,7 @@ from functools import partial
 import torch
 
 import micro_sam
-import micro_sam2
+from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
@@ -81,15 +81,16 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
     if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
     elif backbone == "sam2":
-        checkpoint_path = micro_sam2.util._get_checkpoint(model_type)
+        print(micro_sam.__file__)
+        checkpoint_path = _get_sam2_checkpoint(model_type)
     elif backbone == "dinov2":
         checkpoint_path = _get_dinov2_checkpoint(model_type)
     elif backbone == "dinov3":
         checkpoint_path = _get_dinov3_checkpoint(model_type)
-    elif backbone == "sam3":
-        assert model_type == "vit_pe"
-        import micro_sam3
-        checkpoint_path = micro_sam3.util._get_checkpoint()
+    # elif backbone == "sam3":
+    #     assert model_type == "vit_pe"
+    #     import micro_sam3
+    #     checkpoint_path = micro_sam3.util._get_checkpoint()
     else:
         raise ValueError()
 
@@ -167,10 +168,11 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
 def get_unetr_model(
     ndim: int = 2,
-    backbone: Literal["sam", "sam2", "sam3", "dinov3"] = "sam",
+    backbone: Literal["sam", "sam2", "sam3", "dinov2", "dinov3"] = "sam",
     model_type: str = "vit_b_em_organelles",
     out_channels: int = 1,
     init_decoder: bool = False,
+    final_activation="Sigmoid",
 ):
     # Get the model class.
     if ndim == 2:
@@ -186,7 +188,7 @@ def get_unetr_model(
         encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
         out_channels=out_channels,
         resize_input=True,
-        final_activation="Sigmoid",
+        final_activation=final_activation,
         use_skip_connection=False,
         use_conv_transpose=False,
         use_sam_stats="sam" in backbone,

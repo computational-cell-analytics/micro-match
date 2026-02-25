@@ -2,9 +2,11 @@
 __pycache__/
 micro_match.egg-info/
 *.png
+*.svg
 
 checkpoints/
 logs/
+evaluation/
 *.tif
 *.h5
 *.zarr
@@ -15,3 +17,4 @@ experiments/logs
 
 *.out
 *.sh
+.DS_Store

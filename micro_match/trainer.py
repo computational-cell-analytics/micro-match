@@ -4,7 +4,7 @@ import torch
 from torch_em.self_training.mean_teacher import MeanTeacherTrainer
 
 import os
-os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+# os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 
 class MicroMatchTrainer(MeanTeacherTrainer):
@@ -126,35 +126,29 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             backprop(unsupervised_loss)
 
             if self.logger is not None:
-                with torch.no_grad(), forward_context():
-                    if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = pred_s1
-                        unsup_pred_s2 = pred_s2
-                    else:
-                        unsup_pred_s1 = None
-                        unsup_pred_s2 = None
-
                 self.logger.log_train_unsupervised(
                     self._iteration,
                     unsupervised_loss,
+                    x_u,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                )
+                self.logger.log_train_augmentations(
+                    self._iteration,
                     x_u_w,
                     x_u_s1,
                     x_u_s2,
-                    unsup_pred_s1,
-                    unsup_pred_s2,
                     pseudo_labels,
-                    label_filter,
-                )
-                self.logger.log_train_inverse_augmentations(
-                    self._iteration,
-                    x_u,
-                    pseudo_labels_inv,
-                    pred_s1_inv,
-                    pred_s2_inv,
+                    pred_s1,
+                    pred_s2,
                 )
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
+                if self.pseudo_labeler.confidence_threshold is not None:
+                    self.logger.log_ct(self._iteration, self.pseudo_labeler.confidence_threshold)
 
             with torch.no_grad():
                 self._momentum_update()  # EMA update of the teacher
@@ -187,6 +181,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             x_u_w = self.augmenter.weak.transform(x_u)
             x_u_s1, x_u_s2 = self.augmenter.strong1.transform(x_u), self.augmenter.strong2.transform(x_u)
 
+            self.optimizer.zero_grad()
             # supervised loss (supervised student prediction)
             pred_s = self.model(x_s)
             supervised_loss = self.supervised_loss(pred_s, y_s)
@@ -201,10 +196,12 @@ class MicroMatchTrainer(MeanTeacherTrainer):
 
             # Perform unsupervised training
             with forward_context():
-                if self.complementary_dropout:
-                    pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
-                else:
-                    pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                # if self.complementary_dropout:
+                #     pred_s1, pred_s2 = self.predict_with_comp_drop(self.model, torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                # else:
+                #     pred_s1, pred_s2 = self.model(torch.cat((x_u_s1, x_u_s2))).chunk(2)
+                pred_s1 = self.model(x_u_s1)
+                pred_s2 = pred_s1
                 pred_s1_inv = self.augmenter.strong1.reverse_transform(pred_s1)
                 pred_s2_inv = self.augmenter.strong2.reverse_transform(pred_s2)
                 unsupervised_loss = self.unsupervised_loss(
@@ -217,40 +214,32 @@ class MicroMatchTrainer(MeanTeacherTrainer):
             backprop(unsupervised_loss)
 
             if self.logger is not None:
-                with torch.no_grad(), forward_context():
-                    if self._iteration % self.log_image_interval == 0:
-                        unsup_pred_s1 = pred_s1
-                        unsup_pred_s2 = pred_s2
-                        supervised_pred = pred_s
-                    else:
-                        unsup_pred_s1 = None
-                        unsup_pred_s2 = None
-                        supervised_pred = None
-
                 self.logger.log_train_supervised(
-                    self._iteration, supervised_loss, x_s, y_s, supervised_pred
+                    self._iteration, supervised_loss, x_s, y_s, pred_s
                 )
                 self.logger.log_train_unsupervised(
                     self._iteration,
                     unsupervised_loss,
+                    x_u,
+                    pred_s1_inv,
+                    pred_s2_inv,
+                    pseudo_labels_inv,
+                    label_filter_inv,
+                )
+                self.logger.log_train_augmentations(
+                    self._iteration,
                     x_u_w,
                     x_u_s1,
                     x_u_s2,
-                    unsup_pred_s1,
-                    unsup_pred_s2,
                     pseudo_labels,
-                    label_filter,
-                )
-                self.logger.log_train_inverse_augmentations(
-                    self._iteration,
-                    x_u,
-                    pseudo_labels_inv,
-                    pred_s1_inv,
-                    pred_s2_inv,
+                    pred_s1,
+                    pred_s2,
                 )
 
                 lr = [pm["lr"] for pm in self.optimizer.param_groups][0]
                 self.logger.log_lr(self._iteration, lr)
+                if self.pseudo_labeler.confidence_threshold is not None:
+                    self.logger.log_ct(self._iteration, self.pseudo_labeler.confidence_threshold)
 
             with torch.no_grad():
                 self._momentum_update()  # EMA update of the teacher
@@ -333,26 +322,24 @@ class MicroMatchTrainer(MeanTeacherTrainer):
                 self._iteration,
                 metric_val,
                 loss_val,
+                x,
+                pred_s1_inv,
+                pred_s2_inv,
+                pseudo_labels_inv,
+                label_filter_inv,
+            )
+
+            self.logger.log_validation_augmentations(
+                self._iteration,
                 x_w,
                 x_s1,
                 x_s2,
+                pseudo_labels,
                 pred_s1,
                 pred_s2,
-                pseudo_labels,
-                label_filter,
             )
 
-            self.logger.log_validation_inverse_augmentations(
-                self._iteration,
-                x,
-                pseudo_labels_inv,
-                pred_s1_inv,
-                pred_s2_inv,
-            )
-
-        self.pseudo_labeler.step(
-            metric_val, self._epoch
-        )
+        self.pseudo_labeler.step(metric_val, self._epoch)
 
         self.augmenter.reset_all()
 
