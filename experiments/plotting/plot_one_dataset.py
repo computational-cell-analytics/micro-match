@@ -15,7 +15,7 @@ from plot_util import (
 )
 
 
-def plot_testset_results(metric_dict, dataset_name, metric, figsize=(12, 6)):
+def plot_testset_results(metric_dict, dataset_name, metric, figsize=(12, 6), plot_all=False):
 
     if dataset_name == "mito_em":
     # force every key that contains 'microsam-em' to zero
@@ -23,16 +23,25 @@ def plot_testset_results(metric_dict, dataset_name, metric, figsize=(12, 6)):
             if "-em" in k.lower():      # case‑insensitive match
                 metric_dict[k] = 0.0
 
-    ordered_keys = [k for k in NAME_MAP if k in metric_dict]
-    values = [metric_dict[k] for k in ordered_keys]
-    values = np.array(values, dtype=float)
-    labels = [NAME_MAP.get(k, k) for k in ordered_keys]
+    if plot_all:
+        ordered_keys = list(metric_dict.keys())
+        values = [metric_dict[k] for k in ordered_keys]
+        values = np.array(values, dtype=float)
+        labels = ordered_keys
+    else:
+        ordered_keys = [k for k in NAME_MAP if k in metric_dict]
+        values = [metric_dict[k] for k in ordered_keys]
+        values = np.array(values, dtype=float)
+        labels = [NAME_MAP.get(k, k) for k in ordered_keys]
 
     # Create the bar chart
     plt.figure(figsize=figsize)
     
     # Use a professional color scheme
-    colors = colormap_top3(values)
+    if metric.lower() == "cremi_score":
+        colors = colormap_top3(values, descending=False)
+    else:
+        colors = colormap_top3(values)
     
     bars = plt.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
     for i, key in enumerate(ordered_keys):
@@ -112,7 +121,10 @@ def plot_data_scaling_results(metric_dict, dataset_name, metric, figsize=(12, 6)
     plt.figure(figsize=figsize)
     
     # Use a professional color scheme
-    colors = colormap_top1(values)
+    if metric.lower() == "cremi_score":
+        colors = colormap_top1(values, descending=False)
+    else:
+        colors = colormap_top1(values)
     
     bars = plt.bar([k for k in ordered_keys], values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
@@ -124,7 +136,7 @@ def plot_data_scaling_results(metric_dict, dataset_name, metric, figsize=(12, 6)
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = r"Fruit Fly Larva Brain (Nucleus Segmentation): FixMatch ($\mu$SAM-lm)"
+        title = r"Fruit Fly Larva Brain (Nucleus Segmentation): $\mu$Match ($\mu$SAM-em)"
     elif dataset_name == "mito_em":
         title = r"MitoEM (Mitochondria Segmentation): $\mu$Match ($\mu$SAM-lm)"
     elif dataset_name == "cremi":
@@ -166,8 +178,8 @@ def plot_data_scaling_results(metric_dict, dataset_name, metric, figsize=(12, 6)
 # Example usage:
 if __name__ == "__main__":
     # Update these paths with your actual values
-    dataset_name = "cremi" # "seymour", "mito_em", or "cremi"
-    metric = "cremi_score" # "msa" or "cremi_score"
+    dataset_name = "mito_em" # "seymour", "mito_em", or "cremi"
+    metric = "msa" # "msa" or "cremi_score"
     experiment = "data_scaling" # "model_benchmarking" or "data_scaling"
 
     input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset_name}/{experiment}/evaluation"
@@ -178,6 +190,6 @@ if __name__ == "__main__":
     print(len(metric_dict), "models found in metric dict.")
 
     if experiment == "model_benchmarking":
-        plot_testset_results(metric_dict, dataset_name=dataset_name, metric=metric)
+        plot_testset_results(metric_dict, dataset_name=dataset_name, metric=metric) #, plot_all=True)
     elif experiment == "data_scaling":
         plot_data_scaling_results(metric_dict, dataset_name=dataset_name, metric=metric)

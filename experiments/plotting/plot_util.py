@@ -3,14 +3,24 @@ import glob
 import pandas as pd
 import numpy as np
 
+# SUPERVISED = {
+#     "unet-from-scratch": "UNet",
+#     "unetr-sam": "UNETR (SAM)",
+#     "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
+#     "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
+#     "unetr-sam2": "UNETR (SAM2)",
+#     "unetr-dinov2": "UNETR (DINOv2)",
+#     "unetr-dinov3": "UNETR (DINOv3)",
+# }
+
 SUPERVISED = {
     "unet-from-scratch": "UNet",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-    "unetr-sam2": "UNETR (SAM2)",
-    "unetr-dinov2": "UNETR (DINOv2)",
-    "unetr-dinov3": "UNETR (DINOv3)",
+    "unetr-sam": "SAM",
+    "unetr-microsam-lm": r"$\mu$SAM-lm",
+    "unetr-microsam-em": r"$\mu$SAM-em",
+    "unetr-sam2": "SAM2",
+    "unetr-dinov2": "DINOv2",
+    "unetr-dinov3": "DINOv3",
 }
 
 SEMISUPERVISED = {
@@ -25,6 +35,20 @@ SEMISUPERVISED = {
     "micromatch-sam": r"$\mu$Match (SAM)",
     "micromatch-lm": r"$\mu$Match ($\mu$SAM-lm)",
     "micromatch-em": r"$\mu$Match ($\mu$SAM-em)",
+}
+
+BACKBONES = {
+    "unet-from-scratch": "UNet",
+    "unet-from-scratch": "UNet",
+    "unetr-sam": "UNETR (SAM)",
+    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
+    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
+    "unetr-sam": "UNETR (SAM)",
+    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
+    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
+    "unetr-sam": "UNETR (SAM)",
+    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
+    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
 }
 
 NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
@@ -56,7 +80,7 @@ def load_metric_from_folder(
     return metric_dict
 
 
-def colormap_top3(values):
+def colormap_top3(values, descending=True):
     """
     Return a colour list where the three highest values get special blues.
     """
@@ -71,8 +95,11 @@ def colormap_top3(values):
     if len(values):
         # make sure we are sorting numbers, not strings
         scores = np.array(values, dtype=float)
-        # indices of scores sorted descending
-        top_idx = np.argsort(-scores)[:3]          # up to three indices
+        # indices of scores sorted
+        if descending:
+            top_idx = np.argsort(-scores)[:3]          # up to three indices
+        else:
+            top_idx = np.argsort(scores)[:3]          # up to three indices
         if len(top_idx) > 0:
             colors[top_idx[0]] = color_top1
         if len(top_idx) > 1:
@@ -82,7 +109,7 @@ def colormap_top3(values):
     return colors
 
 
-def colormap_top1(values):
+def colormap_top1(values, descending=True):
     """
     Return a colour list where the highest value gets a special blue.
     """
@@ -96,7 +123,10 @@ def colormap_top1(values):
         # make sure we are sorting numbers, not strings
         scores = np.array(values, dtype=float)
         # indices of scores sorted descending
-        top_idx = np.argsort(-scores)[:1]          # up to one index
+        if descending:
+            top_idx = np.argsort(-scores)[:1]          # up to one index
+        else:
+            top_idx = np.argsort(scores)[:1]          # up to one index
         if len(top_idx) > 0:
             colors[top_idx[0]] = color_top1
     return colors
