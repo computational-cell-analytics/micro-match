@@ -10,7 +10,7 @@ backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
 patch_shape: [64, 256, 256]
-batch_size: 4
+batch_size: 2
 n_iterations: 10000
 
 class_id: 50 #mitochondria
