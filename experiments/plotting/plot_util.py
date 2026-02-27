@@ -15,8 +15,8 @@ SUPERVISED = {
 }
 
 SEMISUPERVISED = {
-    "fix-match": "FixMatch",
-    "mean-teacher": "MeanTeacher",
+    "fix-match": "FixMatch (UNet)",
+    "mean-teacher": "MeanTeacher (UNet)",
     "fix-match-unetr-sam": "FixMatch (SAM)",
     "fix-match-unetr-lm": r"FixMatch ($\mu$SAM-lm)",
     "fix-match-unetr-em": r"FixMatch ($\mu$SAM-em)",
@@ -45,13 +45,13 @@ BACKBONES = [
 NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
 
 FONT_SIZES = {
-    "title"      : 16,   # plot title
-    "xlabel"     : 12,   # x‑axis label
-    "ylabel"     : 12,   # y‑axis label
+    "title"      : 14,   # plot title
+    "xlabel"     : 11,   # x‑axis label
+    "ylabel"     : 11,   # y‑axis label
     "ticks"      : 11,   # x‑ and y‑tick labels
     "value"      : 8,   # numbers printed on top of the bars
     "legend"     : 11,   # legend text
-    "suptitle"   : 18,   # figure‑wide title (if you use plt.suptitle)
+    "suptitle"   : 16,   # figure‑wide title (if you use plt.suptitle)
 }
 
 def load_metric_from_folder(

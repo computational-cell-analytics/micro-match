@@ -43,7 +43,7 @@ def _barplot_one_panel(
                 labels[ordered_keys.index(k)] = ""
 
     x = np.arange(len(labels))
-    bar_width = 0.4
+    bar_width = 0.425
     pos_sup = x - bar_width/2
     pos_semi = x + bar_width/2
     
@@ -80,11 +80,12 @@ def _barplot_one_panel(
 
     # Customize the chart
     ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    # ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        # ax.set_ylim(0, 1.4)
+        ax.set_ylim(0, 1.4)
+        ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 1.0)
@@ -154,5 +155,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages.png",
+        save_path="test_averages.pdf",
     )
