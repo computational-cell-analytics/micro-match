@@ -1,4 +1,4 @@
-model_name : "fixmatch-sam-3blocks"
+model_name : "meanteacher-sam-3blocks"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_3blocks/"
 raw_key: raw
