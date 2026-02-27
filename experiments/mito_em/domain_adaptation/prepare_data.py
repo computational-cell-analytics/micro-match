@@ -18,9 +18,14 @@ def cut_supervised_data(input_dir, split='train'):
         with z5py.File(f"{input_dir}/supervised/{split}/{ds_name}_sup.n5", 'w') as f:
             f.create_dataset('raw', data=raw[:64, :512, :512], compression='gzip')
             f.create_dataset('labels', data=labels[:64, :512, :512], compression='gzip')
+        break  # only process one dataset for supervised set
 
 
 if __name__ == '__main__':
-    input_dir = '/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/podo/train_data'
-    cut_supervised_data(input_dir, split='train')
-    cut_supervised_data(input_dir, split='val')
+
+    datasets = ["beta", "jurkat", "mossy", "pyra", "sperm", "stem"]
+
+    for dataset in datasets:
+        input_dir = f'/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/{dataset}/train_data'
+        cut_supervised_data(input_dir, split='train')
+        cut_supervised_data(input_dir, split='val')

@@ -51,7 +51,7 @@ def train_mean_teacher(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
+    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -63,7 +63,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*"))
+    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -76,7 +76,7 @@ def train_mean_teacher(args):
     )
 
     if args.sup_input_dir is not None:
-        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
+        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
         print(f"Found {len(sup_train_paths)} supervised training blocks.")
         sup_train_loader = get_supervised_loader(
             data_paths=sup_train_paths,
@@ -92,7 +92,7 @@ def train_mean_teacher(args):
             add_affinity_transform=args.affinity_transform,
         )
 
-        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
+        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
         print(f"Found {len(sup_val_paths)} supervised validation blocks.")
         sup_val_loader = get_supervised_loader(
             data_paths=sup_val_paths,

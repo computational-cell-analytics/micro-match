@@ -185,7 +185,7 @@ def train_da_supervised(args):
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
     trainer = torch_em.default_segmentation_trainer(
-        name=f"{args.model_name}-da",
+        name=f"{args.model_name}-warmup",
         model=model,
         train_loader=train_loader,
         val_loader=val_loader,

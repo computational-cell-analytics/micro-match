@@ -1,0 +1,5 @@
+model_name : "mitonet"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/mossy/train_data/supervised/"
+raw_key: raw
+label_key: labels
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/mito_em/domain_adaptation/mossy"
