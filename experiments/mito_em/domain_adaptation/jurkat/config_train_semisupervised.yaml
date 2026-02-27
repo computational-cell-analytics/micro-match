@@ -1,4 +1,4 @@
-model_name : "mean-teacher-unetr-sam"
+model_name : "fixmatch-sam-semisupervised"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/jurkat/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/jurkat/train_data/supervised/"
 raw_key: raw

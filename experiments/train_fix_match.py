@@ -134,7 +134,10 @@ def train_fix_match(args):
         if args.ct_increase:
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
-        iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        if sup_train_loader is not None:
+            iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        else:
+            iterations_per_epoch = len(unsup_train_loader)
         if args.ct_warm_up_iterations is not None:
             warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
                                          / iterations_per_epoch))

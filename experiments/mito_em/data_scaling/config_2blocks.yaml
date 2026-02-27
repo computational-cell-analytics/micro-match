@@ -1,4 +1,4 @@
-model_name : "meanteacher-lm-2blocks"  # MeanTeacher-lm
+model_name : "meanteacher-sam-2blocks"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_2blocks/"
 raw_key: raw
@@ -8,7 +8,7 @@ output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiment
 sup_warm_up_iterations: 1000
 ndim: 3
 backbone: "sam"
-model_type: "vit_b_lm"
+model_type: "vit_b"
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]
