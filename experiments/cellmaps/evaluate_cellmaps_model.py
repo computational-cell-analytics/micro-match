@@ -293,6 +293,8 @@ def evaluate_model(args):
 
 if __name__ == "__main__":
     parser = configargparse.ArgumentParser()
+    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
+
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--checkpoint_dir", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
