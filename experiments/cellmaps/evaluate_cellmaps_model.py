@@ -1,3 +1,4 @@
+import json
 from typing import Any, Dict
 import torch
 import z5py
@@ -13,7 +14,7 @@ from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
 from elf.evaluation import matching, mean_segmentation_accuracy
-
+from utils import GroupLabels, prepare_data_paths
 
 def load_model(args):
     """
@@ -29,7 +30,7 @@ def load_model(args):
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
-    checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
+    checkpoint_path = f"{args.checkpoint_dir}/checkpoints/{args.model_name}/best.pt"
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
     return model
 
@@ -63,6 +64,65 @@ def predict(data, model, args):
     )
     return pred
 
+def matching_pixelwise(
+        segmentation: np.ndarray,
+        groundtruth: np.ndarray,
+        ignore_label: int = 0,
+) -> Dict[str, float]:
+    """
+    Compute pixel-wise semantic segmentation metrics.
+
+    Works for binary or multi-class segmentation.
+    """
+
+    assert segmentation.shape == groundtruth.shape
+
+    # Mask out ignore label
+    if ignore_label is not None:
+        mask = groundtruth != ignore_label
+        segmentation = segmentation[mask]
+        groundtruth = groundtruth[mask]
+
+    pred = segmentation.flatten()
+    gt = groundtruth.flatten()
+
+    tp = np.sum(pred == gt)
+    total = len(gt)
+
+    pixel_accuracy = tp / total
+
+    classes = np.unique(gt)
+
+    ious = []
+    dices = []
+    precisions = []
+    recalls = []
+
+    for c in classes:
+        tp_c = np.sum((pred == c) & (gt == c))
+        fp_c = np.sum((pred == c) & (gt != c))
+        fn_c = np.sum((pred != c) & (gt == c))
+
+        denom_iou = tp_c + fp_c + fn_c
+        denom_dice = 2 * tp_c + fp_c + fn_c
+
+        iou = tp_c / denom_iou if denom_iou > 0 else 0
+        dice = 2 * tp_c / denom_dice if denom_dice > 0 else 0
+        precision = tp_c / (tp_c + fp_c) if (tp_c + fp_c) > 0 else 0
+        recall = tp_c / (tp_c + fn_c) if (tp_c + fn_c) > 0 else 0
+
+        ious.append(iou)
+        dices.append(dice)
+        precisions.append(precision)
+        recalls.append(recall)
+
+    return {
+        "pixel_accuracy": pixel_accuracy,
+        "mean_iou": np.mean(ious),
+        "mean_dice": np.mean(dices),
+        "mean_precision": np.mean(precisions),
+        "mean_recall": np.mean(recalls),
+    }
 
 # TODO change to you segmentation pipeline/ leave it out for semantic segmentation
 def segment_from_boundaries(pred, min_size=10000):
@@ -70,15 +130,15 @@ def segment_from_boundaries(pred, min_size=10000):
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
-    )
-    return seg
+    # foreground, boundaries = pred
+    # seg = watershed_from_components(
+    #     boundaries,
+    #     foreground,
+    #     min_size,
+    #     threshold1=0.5,
+    #     threshold2=0.5,
+    # )
+    return pred
 
 
 def evaluate_block(
@@ -99,21 +159,25 @@ def evaluate_block(
         return_accuracies=True,
     )
 
-    stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
+    stats = matching_pixelwise(segmentation=seg, groundtruth=labels, ignore_label=0)
     stats = {k: float(v) for k, v in stats.items()}
 
-    pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
-    actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
+    # pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
+    # actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
 
     out = {}
-    out["f1"] = stats["f1"]
-    out["precision"] = stats["precision"]
-    out["recall"] = stats["recall"]
+
+    out["pixel_accuracy"] = stats["pixel_accuracy"]
+    out["mean_iou"] = stats["mean_iou"]
+    out["mean_dice"] = stats["mean_dice"]
+    out["mean_precision"] = stats["mean_precision"]
+    out["mean_recall"] = stats["mean_recall"]
+
     for i, thr in enumerate(thresholds):
         out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
     out["msa"] = msa
-    out["#pred"] = pred_count
-    out["#actual"] = actual_count
+    # out["#pred"] = pred_count
+    # out["#actual"] = actual_count
 
     return out
 
@@ -176,8 +240,15 @@ def export_average_results(all_scores, args):
 
 def evaluate_model(args):
     model = load_model(args)
+    # Load test paths
+    with open(args.groupings_json) as f:
+        grouping_dict = json.load(f)
+        grouping_dict = {int(key): value for key, value in grouping_dict.items()}
 
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
+
+    test_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "test")
+    print(f"Found {len(test_paths)} supervised test blocks.")
     all_scores = []
 
     for path in test_paths:
@@ -196,11 +267,6 @@ def evaluate_model(args):
 
             pred = predict(raw, model, args)
 
-            if "mito_em" in args.sup_input_dir:
-                seg = segment_from_boundaries(pred, min_size=3000)
-            elif "seymour" in args.sup_input_dir:
-                seg = segment_from_boundaries(pred, min_size=10000)
-
             # store prediction/segmentation for later
             if args.store_pred:
                 export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
@@ -214,7 +280,8 @@ def evaluate_model(args):
             if args.no_export:
                 continue
 
-        metrics_dict = evaluate_block(seg, labels)
+        binary_true_label = transform(labels)  # GT one-hot
+        metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
 
@@ -226,59 +293,20 @@ def evaluate_model(args):
 
 if __name__ == "__main__":
     parser = configargparse.ArgumentParser()
-    parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
-
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
-    parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
-    parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
+    parser.add_argument("--checkpoint_dir", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
-    parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
-    parser.add_argument(
-        "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
-    )
+
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
-    parser.add_argument(
-        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
-    )
-    parser.add_argument(
-        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
-    )
+
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
-    parser.add_argument("--batch_size", type=int, help="Training batch size")
-    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
-    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
-    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
-    parser.add_argument(
-        "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
-    )
-    parser.add_argument(
-        "--ct_scheduler", action="store_true", default=False, help="Confidence threshold scheduler"
-    )
-    parser.add_argument(
-        "--ct_increase", action="store_true", default=False, help="Increase confidence threshold instead of decreasing"
-    )
-    parser.add_argument("--ct_last_step", type=int, default=None, help="Last iteration for ct scheduler")
-    parser.add_argument("--ct_patience", type=int, default=5, help="Patience before updating confidence threshold")
-    parser.add_argument("--min_ct", type=float, default=0.5, help="Minimum confidence threshold")
-    parser.add_argument("--max_ct", type=float, default=0.9, help="Maximum confidence threshold")
-    parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
-    parser.add_argument(
-        "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
-    )
-    parser.add_argument(
-        "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
-    )
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
@@ -292,13 +320,14 @@ if __name__ == "__main__":
         "--only_export", action="store_true", default=False, help="Only export results to .csv"
     )
 
+    parser.add_argument("--class_id",  type=int,  help="Target class id")
+    parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
+    parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
+
+
     args = parser.parse_args()
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 
-    if "mito_em" in args.sup_input_dir:
-        print("Min instance size: 3.000")
-    elif "seymour" in args.sup_input_dir:
-        print("Min instance size: 10.000")
 
     evaluate_model(args)
