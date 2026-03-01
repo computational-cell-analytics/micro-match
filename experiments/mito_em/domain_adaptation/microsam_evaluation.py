@@ -212,7 +212,7 @@ def evaluate_model(args):
 
         export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
-    if all_scores and not args.no_export:
+    if all_scores:
         export_average_results(all_scores, args)
 
 
