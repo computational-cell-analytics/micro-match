@@ -15,17 +15,17 @@ SUPERVISED = {
 }
 
 SEMISUPERVISED = {
-    "fix-match": "FixMatch (UNet)",
     "mean-teacher": "MeanTeacher (UNet)",
-    "fix-match-unetr-sam": "FixMatch (SAM)",
-    "fix-match-unetr-lm": r"FixMatch ($\mu$SAM-lm)",
-    "fix-match-unetr-em": r"FixMatch ($\mu$SAM-em)",
+    "fix-match": "FixMatch (UNet)",
     "mean-teacher-unetr-sam": "MeanTeacher (SAM)",
     "mean-teacher-unetr-lm": r"MeanTeacher ($\mu$SAM-lm)",
     "mean-teacher-unetr-em": r"MeanTeacher ($\mu$SAM-em)",
-    "micromatch-sam": r"$\mu$Match (SAM)",
-    "micromatch-lm": r"$\mu$Match ($\mu$SAM-lm)",
-    "micromatch-em": r"$\mu$Match ($\mu$SAM-em)",
+    "fix-match-unetr-sam": "FixMatch (SAM)",
+    "fix-match-unetr-lm": r"FixMatch ($\mu$SAM-lm)",
+    "fix-match-unetr-em": r"FixMatch ($\mu$SAM-em)",
+    "micromatch-sam": r"UniMatch V2 (SAM)",
+    "micromatch-lm": r"UniMatch V2 ($\mu$SAM-lm)",
+    "micromatch-em": r"UniMatch V2 ($\mu$SAM-em)",
 }
 
 BACKBONES = [
@@ -46,11 +46,11 @@ NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
 
 FONT_SIZES = {
     "title"      : 14,   # plot title
-    "xlabel"     : 11,   # x‑axis label
-    "ylabel"     : 11,   # y‑axis label
-    "ticks"      : 11,   # x‑ and y‑tick labels
+    "xlabel"     : 12,   # x‑axis label
+    "ylabel"     : 12,   # y‑axis label
+    "ticks"      : 12,   # x‑ and y‑tick labels
     "value"      : 8,   # numbers printed on top of the bars
-    "legend"     : 11,   # legend text
+    "legend"     : 12,   # legend text
     "suptitle"   : 16,   # figure‑wide title (if you use plt.suptitle)
 }
 

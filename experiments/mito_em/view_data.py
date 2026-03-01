@@ -7,18 +7,18 @@ import os
 
 def main():
 
-    with z5py.File("/Users/marei/test/me2-macro_test01.n5", "r") as f:
+    with z5py.File("/Users/marei/git-repositories/micro-match/experiments/mito_em/pyra/train_data/supervised/val/me2-pyra_train17_sup.n5", "r") as f:
         raw = f["raw"][:]
         labels = f["labels"][:]
 
-    with h5py.File("/Users/marei/me2-macro_test01_empanada.h5", "r") as f_out:
-        print(list(f_out.keys()))
-        seg = f_out["seg"][:]
+    # with h5py.File("/Users/marei/me2-macro_test01_empanada.h5", "r") as f_out:
+    #     print(list(f_out.keys()))
+    #     seg = f_out["seg"][:]
 
     v = napari.Viewer()
     v.add_image(raw, name='raw')
     v.add_labels(labels, name='labels')
-    v.add_labels(seg, name='segmentation')
+    # v.add_labels(seg, name='segmentation')
     napari.run()
 
 

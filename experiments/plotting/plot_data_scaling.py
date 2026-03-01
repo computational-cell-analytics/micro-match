@@ -43,11 +43,12 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = r"Fruit Fly Larva Brain (Nucleus Segmentation): $\mu$Match ($\mu$SAM-em)"
+        model = r"UniMatch V2 ($\mu$SAM-em)"
+        title = f"Fruit Fly Larva Brain (Nucleus Segmentation):\n{model}"
     elif dataset_name == "mito_em":
-        title = r"MitoEM (Mitochondria Segmentation): MeanTeacher (SAM)"
+        title = f"MitoEM (Mitochondria Segmentation):\nMeanTeacher (SAM)"
     elif dataset_name == "cremi":
-        title = r"CREMI (Neuron Segmentation): MeanTeacher (SAM)"
+        title = f"CREMI (Neuron Segmentation):\nMeanTeacher (SAM)"
     else:
         title = dataset_name
 
@@ -67,8 +68,20 @@ def _barplot_one_panel(
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
-    ax.set_xticks(np.arange(len(values)))
-    ax.set_xticklabels(np.arange(1, len(values)+1), fontsize=FONT_SIZES["ticks"])
+    if dataset_name == "seymour":
+        labels = np.arange(1, 5, 1)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    elif dataset_name == "mito_em":
+        labels = np.arange(2, 9, 2)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    elif dataset_name == "cremi":
+        labels = np.arange(3, 13, 3)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    # ax.set_xticks(np.arange(len(values)))
+    # ax.set_xticklabels(np.arange(1, len(values)+1), fontsize=FONT_SIZES["ticks"])
 
 
 def plot_data_scaling(

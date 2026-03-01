@@ -79,30 +79,30 @@ def _barplot_one_panel(
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
+    ax.set_title(title, fontsize=FONT_SIZES["title"]+2, fontweight='bold', pad=20)
     # ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
-        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"]+2)
         ax.set_ylim(0, 1.4)
-        ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+        ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"]+2)
     elif metric.lower() == "msa":
-        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"]+2)
         ax.set_ylim(0, 1.0)
     else:
-        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"]+2)
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(np.arange(len(labels)))
-    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"]+2)
 
     legend_elements = [
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='',      label='Supervised'),
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///',   label='Semi‑supervised')
     ]
-    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
+    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"]+2)
 
 
 def plot_testset_averages(
