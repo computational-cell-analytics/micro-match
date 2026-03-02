@@ -278,6 +278,7 @@ def evaluate_model(args):
                 f.create_dataset("seg", data=seg, compression='gzip')
 
             if args.no_export:
+                print('Continue')
                 continue
 
         binary_true_label = transform(labels)  # GT one-hot
