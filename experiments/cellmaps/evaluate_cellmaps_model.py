@@ -111,6 +111,8 @@ def matching_pixelwise(
         tp_c = np.sum((pred == c) & (gt == c))
         fp_c = np.sum((pred == c) & (gt != c))
         fn_c = np.sum((pred != c) & (gt == c))
+        tn_c = np.sum((pred != c) & (gt != c))
+        print('tp_c, fp_c, fn_c, fp_c: ', tp_c, fp_c, fn_c, tn_c)
 
         denom_iou = tp_c + fp_c + fn_c
         denom_dice = 2 * tp_c + fp_c + fn_c
@@ -139,7 +141,7 @@ def segment_from_prob(pred, min_size=10, thr = 0.5):
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
     seg = (pred > thr)
-    seg = remove_small_objects(seg, min_size=min_size, connectivity=3)
+    seg = remove_small_objects(seg, min_size=min_size, connectivity=3) # Deside if filter small objects or not
     return seg.astype(np.uint8)
 
 def evaluate_block(
@@ -267,6 +269,8 @@ def evaluate_model(args):
             labels = f[args.label_key][:]
 
             pred = predict(raw, model, args)
+            print(pred.min(), pred.max())
+            print(pred.mean())
             seg = segment_from_prob(pred, min_size=10, thr = 0.5)
 
             # store prediction/segmentation for later
