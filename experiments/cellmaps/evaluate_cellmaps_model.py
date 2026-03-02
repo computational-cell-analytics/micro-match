@@ -41,18 +41,27 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    if "seymour" in args.output_dir:
-        halo = [1, 0, 0]
-    else:
-        halo = [1, 64, 64]
-
-    block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    print(f"halo: {halo}, block shape: {block_shape}")
+    # if "seymour" in args.output_dir:
+    #     halo = [1, 0, 0]
+    # else:
+    #     halo = [1, 64, 64]
+    #
+    # block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
+    # print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
         preprocess_3d = identity
     else:
         preprocess_3d = None
+
+    z, y, x = args.patch_shape
+    halo = {k: int(v * 0.125) for k, v in {"z": z, "y": y, "x": x}.items()}
+    tile = {k: v - 2 * halo[k] for k, v in {"z": z, "y": y, "x": x}.items()}
+    tiling = {"tile": tile, "halo": halo}
+    block_shape = [tiling["tile"]["z"], tiling["tile"]["x"], tiling["tile"]["y"]]
+    halo = [tiling["halo"]["z"], tiling["halo"]["x"], tiling["halo"]["y"]]
+
+    print(f"halo: {halo}, block shape: {block_shape}")
 
     pred = predict_with_halo(
         data,
