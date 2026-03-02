@@ -76,7 +76,6 @@ def predict(data, model, args):
 def matching_pixelwise(
         segmentation: np.ndarray,
         groundtruth: np.ndarray,
-        ignore_label: int = 0,
 ) -> Dict[str, float]:
     """
     Compute pixel-wise semantic segmentation metrics.
@@ -84,57 +83,33 @@ def matching_pixelwise(
     Works for binary or multi-class segmentation.
     """
 
-    assert segmentation.shape == groundtruth.shape
+    assert segmentation.shape == groundtruth.shape, \
+        "segmentation and groundtruth must have the same shape"
 
-    # Mask out ignore label
-    if ignore_label is not None:
-        mask = groundtruth != ignore_label
-        segmentation = segmentation[mask]
-        groundtruth = groundtruth[mask]
-
+    # Flatten
     pred = segmentation.flatten()
     gt = groundtruth.flatten()
 
-    tp = np.sum(pred == gt)
-    total = len(gt)
+    # Foreground (class 1) confusion counts
+    tp = np.sum((pred == 1) & (gt == 1))
+    fp = np.sum((pred == 1) & (gt == 0))
+    fn = np.sum((pred == 0) & (gt == 1))
+    tn = np.sum((pred == 0) & (gt == 0))
 
-    pixel_accuracy = tp / total
-
-    classes = np.unique(gt)
-
-    ious = []
-    dices = []
-    precisions = []
-    recalls = []
-
-    for c in classes:
-        tp_c = np.sum((pred == c) & (gt == c))
-        fp_c = np.sum((pred == c) & (gt != c))
-        fn_c = np.sum((pred != c) & (gt == c))
-        tn_c = np.sum((pred != c) & (gt != c))
-        print('tp_c, fp_c, fn_c, fp_c: ', tp_c, fp_c, fn_c, tn_c)
-
-        denom_iou = tp_c + fp_c + fn_c
-        denom_dice = 2 * tp_c + fp_c + fn_c
-
-        iou = tp_c / denom_iou if denom_iou > 0 else 0
-        dice = 2 * tp_c / denom_dice if denom_dice > 0 else 0
-        precision = tp_c / (tp_c + fp_c) if (tp_c + fp_c) > 0 else 0
-        recall = tp_c / (tp_c + fn_c) if (tp_c + fn_c) > 0 else 0
-
-        ious.append(iou)
-        dices.append(dice)
-        precisions.append(precision)
-        recalls.append(recall)
+    # Metrics
+    dice = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else 0.0
+    iou = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else 0.0
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    pixel_accuracy = (tp + tn) / (tp + tn + fp + fn)
 
     return {
-        "pixel_accuracy": pixel_accuracy,
-        "mean_iou": np.mean(ious),
-        "mean_dice": np.mean(dices),
-        "mean_precision": np.mean(precisions),
-        "mean_recall": np.mean(recalls),
+        "dice_fg": float(dice),
+        "iou_fg": float(iou),
+        "precision_fg": float(precision),
+        "recall_fg": float(recall),
+        "pixel_accuracy": float(pixel_accuracy),
     }
-
 
 def segment_from_prob(pred, min_size=10, thr = 0.5):
     """
