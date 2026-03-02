@@ -95,6 +95,7 @@ def matching_pixelwise(
     fp = np.sum((pred == 1) & (gt == 0))
     fn = np.sum((pred == 0) & (gt == 1))
     tn = np.sum((pred == 0) & (gt == 0))
+    print(f'tp: {tp}, fp: {fp}, fn: {fn}, tn: {tn}')
 
     # Metrics
     dice = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else 0.0
