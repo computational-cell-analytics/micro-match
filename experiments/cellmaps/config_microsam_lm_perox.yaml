@@ -1,4 +1,4 @@
-model_name : "unetr-microsam-em-perox"
+model_name : "unetr-microsam-lm-perox"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
