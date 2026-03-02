@@ -7,7 +7,7 @@ import pandas as pd
 import configargparse
 import os
 from glob import glob
-
+from skimage.morphology import remove_small_objects
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
@@ -124,27 +124,18 @@ def matching_pixelwise(
         "mean_recall": np.mean(recalls),
     }
 
-# TODO change to you segmentation pipeline/ leave it out for semantic segmentation
-def segment_from_boundaries(pred, min_size=10000):
+
+def segment_from_prob(pred, min_size=10, thr = 0.5):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
-
-    # foreground, boundaries = pred
-    # seg = watershed_from_components(
-    #     boundaries,
-    #     foreground,
-    #     min_size,
-    #     threshold1=0.5,
-    #     threshold2=0.5,
-    # )
-    return pred
-
+    seg = (pred > thr)
+    seg = remove_small_objects(seg, min_size=min_size, connectivity=3)
+    return seg.astype(np.uint8)
 
 def evaluate_block(
     seg: np.ndarray,
     labels: np.ndarray,
-    thresholds: np.ndarray = np.arange(0.5, 1.0, 0.05),
 ) -> Dict[str, Any]:
     """
     Compute all required statistics for a *single* segmentation block.
@@ -152,12 +143,12 @@ def evaluate_block(
     if seg.shape != labels.shape:
         raise ValueError("segmentation and labels must have the same shape")
 
-    msa, accuracies = mean_segmentation_accuracy(
-        segmentation=seg,
-        groundtruth=labels,
-        thresholds=thresholds,
-        return_accuracies=True,
-    )
+    # msa, accuracies = mean_segmentation_accuracy(
+    #     segmentation=seg,
+    #     groundtruth=labels,
+    #     thresholds=thresholds,
+    #     return_accuracies=True,
+    # )
 
     stats = matching_pixelwise(segmentation=seg, groundtruth=labels, ignore_label=0)
     stats = {k: float(v) for k, v in stats.items()}
@@ -173,9 +164,9 @@ def evaluate_block(
     out["mean_precision"] = stats["mean_precision"]
     out["mean_recall"] = stats["mean_recall"]
 
-    for i, thr in enumerate(thresholds):
-        out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
-    out["msa"] = msa
+    # for i, thr in enumerate(thresholds):
+    #     out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
+    # out["msa"] = msa
     # out["#pred"] = pred_count
     # out["#actual"] = actual_count
 
@@ -266,6 +257,7 @@ def evaluate_model(args):
             labels = f[args.label_key][:]
 
             pred = predict(raw, model, args)
+            seg = segment_from_prob(pred, min_size=10, thr = 0.5)
 
             # store prediction/segmentation for later
             if args.store_pred:
@@ -324,6 +316,7 @@ if __name__ == "__main__":
     )
 
     parser.add_argument("--class_id",  type=int,  help="Target class id")
+    parser.add_argument("--min_size_filter", type=int, defailt=100, help="Minimal size of objects in pixels")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
 
