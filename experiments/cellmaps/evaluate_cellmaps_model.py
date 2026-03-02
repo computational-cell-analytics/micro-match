@@ -146,10 +146,10 @@ def evaluate_block(
     out = {}
 
     out["pixel_accuracy"] = stats["pixel_accuracy"]
-    out["mean_iou"] = stats["mean_iou"]
-    out["mean_dice"] = stats["mean_dice"]
-    out["mean_precision"] = stats["mean_precision"]
-    out["mean_recall"] = stats["mean_recall"]
+    out["dice_fg"] = stats["dice_fg"]
+    out["iou_fg"] = stats["iou_fg"]
+    out["precision_fg"] = stats["precision_fg"]
+    out["recall_fg"] = stats["recall_fg"]
 
     # for i, thr in enumerate(thresholds):
     #     out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
