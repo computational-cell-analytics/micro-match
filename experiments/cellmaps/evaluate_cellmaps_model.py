@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict
 import torch
-import z5py
+import h5py
 import numpy as np
 import pandas as pd
 import configargparse
@@ -257,11 +257,11 @@ def evaluate_model(args):
 
         if args.only_export:
             # Load existing results and skip prediction/segmentation
-            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
+            f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
             seg = f["seg"][:]
             labels = f["labels"][:]
         else:
-            f = z5py.File(path, 'r')
+            f = h5py.File(path, 'r')
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 
@@ -271,7 +271,7 @@ def evaluate_model(args):
             if args.store_pred:
                 export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
                 os.makedirs(export_path, exist_ok=True)
-                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
+                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
                 f.create_dataset("raw", data=raw, compression='gzip')
                 f.create_dataset("labels", data=labels, compression='gzip')
                 f.create_dataset("pred", data=pred, compression='gzip')
