@@ -283,7 +283,8 @@ def evaluate_model(args):
                 print('Continue')
                 continue
 
-        binary_true_label = transform(labels).squeeze()  # GT one-hot
+        binary_true_label = transform(labels) # GT one-hot
+        binary_true_label = np.expand_dims(binary_true_label, axis=1)
         print(seg.shape, binary_true_label.shape)
         metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
