@@ -137,7 +137,7 @@ def evaluate_block(
     #     return_accuracies=True,
     # )
 
-    stats = matching_pixelwise(segmentation=seg, groundtruth=labels, ignore_label=0)
+    stats = matching_pixelwise(segmentation=seg, groundtruth=labels)
     stats = {k: float(v) for k, v in stats.items()}
 
     # pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
