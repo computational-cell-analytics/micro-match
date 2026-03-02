@@ -149,6 +149,7 @@ def evaluate_block(
     """
     Compute all required statistics for a *single* segmentation block.
     """
+    print(seg.shape, labels.shape)
     if seg.shape != labels.shape:
         raise ValueError("segmentation and labels must have the same shape")
 
@@ -282,7 +283,8 @@ def evaluate_model(args):
                 print('Continue')
                 continue
 
-        binary_true_label = transform(labels)  # GT one-hot
+        binary_true_label = transform(labels).squeeze()  # GT one-hot
+        print(seg.shape, binary_true_label.shape)
         metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
