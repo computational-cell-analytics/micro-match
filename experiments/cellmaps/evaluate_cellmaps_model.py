@@ -316,7 +316,7 @@ if __name__ == "__main__":
     )
 
     parser.add_argument("--class_id",  type=int,  help="Target class id")
-    parser.add_argument("--min_size_filter", type=int, defailt=100, help="Minimal size of objects in pixels")
+    parser.add_argument("--min_size_filter", type=int, default=100, help="Minimal size of objects in pixels")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
 
