@@ -14,6 +14,7 @@ n_iterations: 10000
 n_samples_train: 600
 n_samples_val: 100
 
+
 class_id: 50 #mitochondria
 min_fraction: 0.3
 p_rej: 0.9
