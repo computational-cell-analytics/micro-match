@@ -1,3 +1,4 @@
+import json
 import os
 from glob import glob
 import numpy as np
@@ -6,7 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
-
+from utils import GroupLabels, prepare_data_paths
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
@@ -59,7 +60,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
+        n_samples=args.n_samples_train*5,
         raw_transform=raw_transform,
     )
 
@@ -71,12 +72,22 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
+        n_samples=args.n_samples_val*5,
         raw_transform=raw_transform,
     )
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
+    # --- supervised paths ---
+
+    sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
+
+    with open(args.groupings_json) as f:
+        grouping_dict = json.load(f)
+        grouping_dict = {int(key): value for key, value in grouping_dict.items()}
+
+    sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction=args.min_fraction, p_reject=args.p_rej)
+    pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
+
     sup_train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -85,13 +96,16 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        raw_transform=raw_transform,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        sampler=sampler,
+        pre_label_transform=pre_label_transform
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
+    # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
+    sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -101,10 +115,12 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=raw_transform,
+        raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        sampler=sampler,
+        pre_label_transform=pre_label_transform
     )
 
     if args.backbone is not None:
@@ -249,6 +265,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
+
+    parser.add_argument("--class_id",  type=int,  help="Target class id")
+    parser.add_argument("--min_fraction", type=float, default=0.1, help="Minimal fraction for MinForeground sampler")
+    parser.add_argument("--p_rej", type=float, default=0.9,  help="p reject for MinForeground sampler")
+    parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
+    parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
+
 
     args = parser.parse_args()
 
