@@ -13,26 +13,26 @@ from plot_util import (
     colormap_top1,
 )
 
-MODELS = [
-    "meanteacher-1",
-    "fixmatch-1",
-    "micromatch-1",
-    "meanteacher-2",
-    "fixmatch-2",
-    "micromatch-2",
-    "meanteacher-3",
-    "fixmatch-3",
-    "micromatch-3",
-    "meanteacher-4",
-    "fixmatch-4",
-    "micromatch-4",
-    "meanteacher-5",
-    "fixmatch-5",
-    "micromatch-5",
-    "meanteacher-6",
-    "fixmatch-6",
-    "micromatch-6",
-]
+MODELS = {
+    "meanteacher-1": "MT (1)",
+    "fixmatch-1": "FM (1)",
+    "micromatch-1": "UM (1)",
+    "meanteacher-2": "MT (2)",
+    "fixmatch-2": "FM (2)",
+    "micromatch-2": "UM (2)",
+    "meanteacher-3": "MT (3)",
+    "fixmatch-3": "FM (3)",
+    "micromatch-3": "UM (3)",
+    "meanteacher-4": "MT (4)",
+    "fixmatch-4": "FM (4)",
+    "micromatch-4": "UM (4)",
+    "meanteacher-5": "MT (5)",
+    "fixmatch-5": "FM (5)",
+    "micromatch-5": "UM (5)",
+    "meanteacher-6": "MT (6)",
+    "fixmatch-6": "FM (6)",
+    "micromatch-6": "UM (6)",
+}
 
 
 def _barplot_one_panel(
@@ -46,7 +46,6 @@ def _barplot_one_panel(
     ordered_keys = [k for k in MODELS if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
-    labels = ordered_keys
 
     if average:
         # Extract the split index (1–6) from each model name
@@ -64,12 +63,16 @@ def _barplot_one_panel(
         else:
             colors = colormap_top1(values)
     else:
+        labels = [MODELS.get(k, k) for k in ordered_keys]
         # Extract split number (1–6)
         indices = np.array([int(k.split("-")[-1]) for k in ordered_keys])
 
         # Create 6 distinct colors from a colormap
         cmap = cmap = plt.get_cmap("Pastel2")  # or "Pastel2"   # good categorical colormap
         colors = [cmap(i - 1) for i in indices]  # i-1 because indices are 1..6
+        
+        # Define labels for the legend
+        legend_labels = ["1: CT 0.5", "2: CT 0.7", "3: CT 0.9", "4: CT decrease over training", "5: CT increase over 1/2 training", "6: CT increase over training"]
 
     bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
@@ -88,12 +91,14 @@ def _barplot_one_panel(
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('', fontsize=FONT_SIZES["xlabel"])
+    if average:
+        ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.9, pad=0)
+    else:
+        ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Average Cremi Score per method', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.5)
+        ax.set_ylim(0, 2)
     elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA per method', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 1.0)
@@ -106,6 +111,11 @@ def _barplot_one_panel(
     ax.set_xticks(np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
 
+    if not average:
+        legend_patches = [Patch(facecolor=cmap(i), edgecolor='black', linewidth=0.5, label=legend_labels[i]) 
+                         for i in range(6)]
+        ax.legend(handles=legend_patches, loc='upper right', fontsize=FONT_SIZES["xlabel"])
+
 
 def plot_ct_scheduling(
     metrics_dicts,
@@ -117,7 +127,7 @@ def plot_ct_scheduling(
 
     fig, axes = plt.subplots(
         nrows=2, ncols=1,
-        figsize=(8, 12),
+        figsize=(10, 12),
     )
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
@@ -129,7 +139,7 @@ def plot_ct_scheduling(
             metric=metric,
             average=average,
         )
-
+    
     fig.tight_layout()
     plt.show()
 

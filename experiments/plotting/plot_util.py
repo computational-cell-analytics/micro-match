@@ -15,17 +15,17 @@ SUPERVISED = {
 }
 
 SEMISUPERVISED = {
-    "mean-teacher": "MeanTeacher (UNet)",
-    "fix-match": "FixMatch (UNet)",
-    "mean-teacher-unetr-sam": "MeanTeacher (SAM)",
-    "mean-teacher-unetr-lm": r"MeanTeacher ($\mu$SAM-lm)",
-    "mean-teacher-unetr-em": r"MeanTeacher ($\mu$SAM-em)",
-    "fix-match-unetr-sam": "FixMatch (SAM)",
-    "fix-match-unetr-lm": r"FixMatch ($\mu$SAM-lm)",
-    "fix-match-unetr-em": r"FixMatch ($\mu$SAM-em)",
-    "micromatch-sam": r"UniMatch V2 (SAM)",
-    "micromatch-lm": r"UniMatch V2 ($\mu$SAM-lm)",
-    "micromatch-em": r"UniMatch V2 ($\mu$SAM-em)",
+    "mean-teacher": "MT (UNet)",
+    "fix-match": "FM (UNet)",
+    "mean-teacher-unetr-sam": "MT (SAM)",
+    "mean-teacher-unetr-lm": r"MT ($\mu$SAM-lm)",
+    "mean-teacher-unetr-em": r"MT ($\mu$SAM-em)",
+    "fix-match-unetr-sam": "FM (SAM)",
+    "fix-match-unetr-lm": r"FM ($\mu$SAM-lm)",
+    "fix-match-unetr-em": r"FM ($\mu$SAM-em)",
+    "micromatch-sam": r"UM (SAM)",
+    "micromatch-lm": r"UM ($\mu$SAM-lm)",
+    "micromatch-em": r"UM ($\mu$SAM-em)",
 }
 
 BACKBONES = [

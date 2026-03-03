@@ -45,7 +45,7 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+        title = "Seymour (Nucleus Segmentation)"
     elif dataset_name == "mito_em":
         title = "MitoEM (Mitochondria Segmentation)"
     elif dataset_name == "cremi":
@@ -54,8 +54,7 @@ def _barplot_one_panel(
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.9, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])

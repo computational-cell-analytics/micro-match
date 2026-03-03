@@ -44,7 +44,7 @@ def _barplot_one_panel(
 
     if dataset_name == "seymour":
         model = r"UniMatch V2 ($\mu$SAM-em)"
-        title = f"Fruit Fly Larva Brain (Nucleus Segmentation):\n{model}"
+        title = f"Seymour (Nucleus Segmentation):\n{model}"
     elif dataset_name == "mito_em":
         title = f"MitoEM (Mitochondria Segmentation):\nMeanTeacher (SAM)"
     elif dataset_name == "cremi":
@@ -53,12 +53,12 @@ def _barplot_one_panel(
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Number of train data blocks', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 1.4)
+        ax.set_xlabel('Number of train data blocks', fontsize=FONT_SIZES["xlabel"])
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 1.0)
