@@ -3,6 +3,7 @@ import os
 from glob import glob
 from utils import GroupLabels, prepare_data_paths
 import torch_em
+import torch
 from micro_sam.training.util import identity
 from micro_match.util import get_unet_model, get_unetr_model
 
