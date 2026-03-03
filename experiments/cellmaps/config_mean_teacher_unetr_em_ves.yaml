@@ -1,0 +1,33 @@
+model_name : "mean-teacher-unetr-em-ves"
+checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-em-ves/best.pt"
+
+unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
+
+sup_warm_up_iterations: 0 # init from checkpoints
+ndim: 3
+backbone: "sam"
+model_type: "vit_b_em_organelles"
+out_channels: 1
+patch_shape: [8, 128, 128]
+batch_size: 1
+n_iterations: 10000
+n_samples_train: 500 # in unsup x5
+n_samples_val: 50 # in unsup x5
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step: 5000
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_iterations: 0
+
+class_id: 41 #vesicles
+min_fraction: 0.2
+p_rej: 0.9
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
