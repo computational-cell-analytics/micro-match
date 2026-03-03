@@ -229,6 +229,7 @@ def train_mean_teacher(args):
             print(f"Last ct step epoch: {last_step_epoch}")
         else:
             last_step_epoch = None
+
         pseudo_labeler = self_training.ScheduledPseudoLabeler(
             confidence_threshold=args.confidence_threshold,
             increase=args.ct_increase,

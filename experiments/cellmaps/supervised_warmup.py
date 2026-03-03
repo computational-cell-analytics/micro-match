@@ -49,6 +49,7 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
     if not sampler:
         sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
 
+
     loader = torch_em.default_segmentation_loader(
         data_paths,
         raw_key,
