@@ -1,9 +1,9 @@
 model_name : "segment_er_final"
-checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/final_models_bce"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/final_models"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
-output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/unet_no_bce"
 
 ndim: 3
 
