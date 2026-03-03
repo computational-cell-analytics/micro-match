@@ -18,7 +18,7 @@ n_iterations: 10000
 n_samples_train: 500 # in unsup x5
 n_samples_val: 50 # in unsup x5
 confidence_threshold: 0.5
-#ct_scheduler: True
+ct_scheduler: True
 ct_increase: True
 ct_last_step: 5000
 min_ct: 0.5

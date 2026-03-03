@@ -271,7 +271,7 @@ def train_mean_teacher(args):
         device=device,
         reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
-        # augmenter=augmenters,
+        augmenter=augmenters,
     )
     trainer.fit(args.n_iterations)
 
