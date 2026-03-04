@@ -9,7 +9,7 @@ ndim: 3
 backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
-patch_shape: [64, 256, 256]
+patch_shape: [16, 256, 256]
 batch_size: 1
 n_iterations: 10000
 #n_samples_train: 1000
