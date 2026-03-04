@@ -10,11 +10,11 @@ backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
 patch_shape: [64, 256, 256]
-batch_size: 2
+batch_size: 1
 n_iterations: 10000
 #n_samples_train: 1000
 #n_samples_val: 100
-
+optimiser: "FlashAdamW"
 
 class_id: 51 #er
 min_fraction: 0.3

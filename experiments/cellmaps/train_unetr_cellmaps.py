@@ -172,6 +172,8 @@ def train_supervised_unetr(args):
         compile_model=False,
         device=device,
         save_root=args.output_dir,
+        optimizer=args.optimizer
+
     )
     trainer.fit(args.n_iterations)
 
@@ -211,6 +213,7 @@ if __name__ == "__main__":
     parser.add_argument("--p_rej", type=float, default=0.9,  help="p reject for MinForeground sampler")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
+    parser.add_argument("--optimiser", type=str, default="AdamW", help="Adam, FlashOptim else AdamW")
 
 
     args = parser.parse_args()
