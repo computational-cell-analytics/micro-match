@@ -1,0 +1,17 @@
+model_name : "segment_perox_class"
+# TODO train unet usual peroxisomes with vs4
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/models_mm"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
+
+ndim: 3
+
+out_channels: 1
+patch_shape: [8, 256, 256]
+no_export: False
+
+class_id: 49 #peroxisome
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
