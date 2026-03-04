@@ -13,6 +13,7 @@ from plot_util import (
     colormap_top3,
 )
 
+FONTSIZE_EXTRA = 4
 
 def _barplot_one_panel(
     ax,
@@ -70,7 +71,7 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+        title = "Seymour (Nucleus Segmentation)"
     elif dataset_name == "mito_em":
         title = "MitoEM (Mitochondria Segmentation)"
     elif dataset_name == "cremi":
@@ -79,30 +80,31 @@ def _barplot_one_panel(
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    # ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', y=0.9, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
-        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 1.4)
-        ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
     elif metric.lower() == "msa":
-        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 1.0)
     else:
-        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(np.arange(len(labels)))
-    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"]+FONTSIZE_EXTRA)
+    
+    # Increase y-axis tick fontsize
+    ax.tick_params(axis='y', labelsize=FONT_SIZES["ticks"])
 
     legend_elements = [
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='',      label='Supervised'),
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///',   label='Semi‑supervised')
     ]
-    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
+    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"]+FONTSIZE_EXTRA)
 
 
 def plot_testset_averages(
