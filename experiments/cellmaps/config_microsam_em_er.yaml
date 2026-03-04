@@ -1,6 +1,6 @@
 model_name : "unetr-microsam-em-er-vs8"
 # TODO change to your data paths and keys
-sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
@@ -14,6 +14,7 @@ batch_size: 1
 n_iterations: 10000
 n_samples_train: 5000
 n_samples_val: 500
+
 
 
 class_id: 51 #er
