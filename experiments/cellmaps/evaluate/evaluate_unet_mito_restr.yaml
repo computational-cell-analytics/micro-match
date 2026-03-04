@@ -1,4 +1,4 @@
-model_name : "segment_mito_final"
+model_name : "segment_mito_class"
 checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/models_mm"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
