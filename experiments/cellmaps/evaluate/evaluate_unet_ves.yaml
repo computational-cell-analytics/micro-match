@@ -1,5 +1,5 @@
 model_name : "segment_ves_class2"
-checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/all_lbl_w_thr"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/cellmap_output/vs4_run"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
