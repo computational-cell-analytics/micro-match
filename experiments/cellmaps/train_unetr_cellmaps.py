@@ -158,6 +158,9 @@ def train_supervised_unetr(args):
         model_type=args.model_type,
         out_channels=args.out_channels,
     )
+    if args.checkpoint is not None:
+        print("Load pretrained UNETR model from:", args.checkpoint)
+        model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = torch_em.default_segmentation_trainer(
@@ -214,6 +217,7 @@ if __name__ == "__main__":
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--optimizer", type=str, default="AdamW", help="Adam, FlashOptim else AdamW")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
 
 
     args = parser.parse_args()
