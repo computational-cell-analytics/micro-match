@@ -6,6 +6,7 @@ import os
 import yaml
 from skimage.transform import rescale, resize
 from empanada_napari.inference import Engine3d
+import h5py
 
 
 def get_empanada_config():
@@ -136,25 +137,30 @@ def segment_mitochondria(raw, visualize=False, scale=1, z_slice=None, args=None)
 
 def main(args):
     test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
 
-    # all_scores = []
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
+        ext = os.path.splitext(path)[1].lower()
+        print(f"ext: {ext}")
 
-        f = z5py.File(path, 'r')
+        if ext in [".h5", ".hdf5"]:
+            f = h5py.File(path, "r")
+        elif ext in [".n5", ".zarr"]:
+            f = z5py.File(path, "r")
+        else:
+            raise ValueError(f"Unsupported file extension: {ext}")
+
         raw = f[args.raw_key][:]
-        labels = f[args.label_key]
 
         seg = segment_mitochondria(raw, args=args)
 
         # store prediction/segmentation for later
         export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
         os.makedirs(export_path, exist_ok=True)
-        f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-        f.create_dataset("raw", data=raw, compression='gzip')
-        f.create_dataset("labels", data=labels, compression='gzip')
-        f.create_dataset("seg", data=seg, compression='gzip')
+        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w') as f_out:
+            f_out.create_dataset("seg", data=seg, compression='gzip')
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 from typing import Any, Dict, List
 import torch
 import z5py
+import h5py
 import numpy as np
 import pandas as pd
 import configargparse
@@ -178,21 +179,30 @@ def evaluate_model(args):
 
     if args.sup_input_dir is None:
         test_paths = glob(os.path.join(args.eval_input_dir, "test", "*.n5"))
+        test_paths.extend(glob(os.path.join(args.eval_input_dir, "test", "*.h5")))
     else:
         test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+        test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
     all_scores = []
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
+        ext = os.path.basename(path).split(".")[1]
 
         if args.only_export:
             # Load existing results and skip prediction/segmentation
-            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
+            if ext == "n5":
+                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
+            elif ext == "h5":
+                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r')
             seg = f["seg"][:]
             labels = f["labels"][:]
         else:
-            f = z5py.File(path, 'r')
+            if ext == "n5":
+                f = z5py.File(path, 'r')
+            elif ext == "h5":
+                f = h5py.File(path, 'r')
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 
@@ -203,9 +213,9 @@ def evaluate_model(args):
             if args.store_pred:
                 export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
                 os.makedirs(export_path, exist_ok=True)
-                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-                f.create_dataset("raw", data=raw, compression='gzip')
-                f.create_dataset("labels", data=labels, compression='gzip')
+                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w')
+                # f.create_dataset("raw", data=raw, compression='gzip')
+                # f.create_dataset("labels", data=labels, compression='gzip')
                 f.create_dataset("pred", data=pred, compression='gzip')
                 f.create_dataset("seg", data=seg, compression='gzip')
 

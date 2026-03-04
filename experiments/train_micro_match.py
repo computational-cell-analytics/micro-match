@@ -14,7 +14,7 @@ from micro_match.augmentation import MicroMatchAugmenters
 from micro_match.logger import MicroMatchTensorboardLogger
 from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from supervised_warmup import train_supervised
+from supervised_warmup import train_supervised, train_da_supervised
 
 
 def train_micro_match(args):
@@ -49,7 +49,9 @@ def train_micro_match(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
+    # look for .n5 and/or .h5 data
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    unsup_train_paths.extend(glob(os.path.join(args.unsup_input_dir, "train", "*.h5")))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -62,6 +64,7 @@ def train_micro_match(args):
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    unsup_val_paths.extend(glob(os.path.join(args.unsup_input_dir, "val", "*.h5")))
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -73,37 +76,43 @@ def train_micro_match(args):
         raw_transform=identity,
     )
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    print(f"Found {len(sup_train_paths)} supervised training blocks.")
-    sup_train_loader = get_supervised_loader(
-        data_paths=sup_train_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+    if args.sup_input_dir is not None:
+        sup_train_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+        sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+        print(f"Found {len(sup_train_paths)} supervised training blocks.")
+        sup_train_loader = get_supervised_loader(
+            data_paths=sup_train_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_train,
+            raw_transform=identity,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
-    sup_val_loader = get_supervised_loader(
-        data_paths=sup_val_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
-        raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+        sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+        print(f"Found {len(sup_val_paths)} supervised validation blocks.")
+        sup_val_loader = get_supervised_loader(
+            data_paths=sup_val_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_val,
+            raw_transform=identity,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
+    else:
+        sup_train_loader = None
+        sup_val_loader = None
 
     model = get_unetr_model(
         ndim=args.ndim,
@@ -124,7 +133,10 @@ def train_micro_match(args):
         if args.ct_increase:
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
-        iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        if sup_train_loader is not None:
+            iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        else:
+            iterations_per_epoch = len(unsup_train_loader)
         if args.ct_warm_up_iterations is not None:
             warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
                                          / iterations_per_epoch))
@@ -191,12 +203,20 @@ if __name__ == "__main__":
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
-    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, default=None, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument(
+        "--domain_adaptation", action="store_true", default=False, help="Enable domain adaptation"
+    )
     parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
+    parser.add_argument("--da_unsup_input_dir", type=str, default=None, help="Path to unsupervised input directory")
+    parser.add_argument("--da_sup_input_dir", type=str, default=None, help="Path to supervised input directory")
+    parser.add_argument("--da_raw_key", type=str, default=None, help="Dataset key for raw data")
+    parser.add_argument("--da_label_key", type=str, default=None, help="Dataset key for labels")
+
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -239,6 +259,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
     )
+    parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 
     args = parser.parse_args()
 
@@ -246,7 +267,13 @@ if __name__ == "__main__":
 
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_iterations > 0:
+    if args.domain_adaptation:
+        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
+        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
+        train_da_supervised(args)
+        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"

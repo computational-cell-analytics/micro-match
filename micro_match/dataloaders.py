@@ -67,13 +67,14 @@ def get_unsupervised_loader(
     if raw_transform is None:
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
 
+    n_samples_per_ds = None if n_samples is None else n_samples // len(data_paths)
     datasets = [
         torch_em.data.RawDataset(
             path,
             raw_key,
             patch_shape,
             raw_transform,
-            n_samples=n_samples,
+            n_samples=n_samples_per_ds,
             ndim=ndim,
         )
         for path in data_paths

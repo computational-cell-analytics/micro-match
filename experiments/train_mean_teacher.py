@@ -282,4 +282,5 @@ if __name__ == "__main__":
         train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
+    args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
     train_mean_teacher(args)

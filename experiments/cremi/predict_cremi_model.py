@@ -1,18 +1,23 @@
-from typing import Any, Dict, List
+from typing import Any, Dict
 import torch
 import z5py
+import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
 from glob import glob
+from tqdm import tqdm
 
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_components
+import elf.segmentation.multicut as mc
+import elf.segmentation.features as feats
+import elf.segmentation.watershed as ws
+
 from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, mean_segmentation_accuracy
+from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
 def load_model(args):
@@ -64,19 +69,53 @@ def predict(data, model, args):
     return pred
 
 
-def segment_from_boundaries(pred, min_size=10000):
+def segment_with_multicut(pred, beta_value):
     """
     Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
     """
 
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
+    aff_z, aff_y, aff_x = pred
+
+    watershed = np.zeros_like(aff_z, dtype='uint64')
+    offset = 0
+
+    # compute watershed per z-slice
+    for z in tqdm(range(watershed.shape[0]), desc="Computing watershed per z-slice"):
+        aff_xy_max = np.maximum(aff_y[z], aff_x[z])
+        wsz, max_id = ws.distance_transform_watershed(aff_xy_max, threshold=.5, sigma_seeds=2.)
+        wsz += offset
+        offset += max_id
+        watershed[z] = wsz
+
+    # compute the region adjacency graph
+    rag = feats.compute_rag(watershed)
+
+    # compute the edge costs
+    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    costs = features[:, 0]
+    edge_sizes = features[:, -1]
+
+    # in addition, we weight the costs by the size of the corresponding edge
+    # for z and xy edges
+    z_edges = feats.compute_z_edge_mask(rag, watershed)
+    xy_edges = np.logical_not(z_edges)
+    edge_populations = [z_edges, xy_edges]
+
+    costs = mc.transform_probabilities_to_costs(
+        costs,
+        beta=beta_value,  # grid: 0.5 - 0.8 in 0.05 steps
+        edge_sizes=edge_sizes,
+        edge_populations=edge_populations
     )
+
+    print("Min:", costs.min())
+    print("Max:", costs.max())
+
+    node_labels = mc.multicut_kernighan_lin(rag, costs)
+
+    # map the results back to pixels to obtain the final segmentation
+    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+
     return seg
 
 
@@ -99,7 +138,8 @@ def evaluate_block(
     )
 
     stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
-    stats = {k: float(v) for k, v in stats.items()}
+
+    vis, vim, ari, cs = cremi_score(segmentation=seg, groundtruth=labels)
 
     pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
     actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
@@ -108,6 +148,7 @@ def evaluate_block(
     out["f1"] = stats["f1"]
     out["precision"] = stats["precision"]
     out["recall"] = stats["recall"]
+    out["cremi_score"] = cs
     for i, thr in enumerate(thresholds):
         out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
     out["msa"] = msa
@@ -174,46 +215,30 @@ def export_average_results(all_scores, args):
 
 
 def evaluate_model(args):
-    model = get_unetr_model(
-        ndim=args.ndim,
-        backbone=args.backbone,
-        model_type=args.model_type,
-        out_channels=args.out_channels,
-        init_decoder=args.init_decoder,
-    )
+    model = load_model(args)
 
     test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-    all_scores = []
+
+    best_beta = args.best_beta
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        f = z5py.File(path, 'r')
-        raw = f[args.raw_key][:].astype(np.float32)
-        labels = f[args.label_key][:]
+        with z5py.File(path, 'r') as f:
+            raw = f[args.raw_key][:].astype(np.float32)
 
+        print("Predict...")
         pred = predict(raw, model, args)
-        seg = segment_from_boundaries(pred, min_size=10000)
 
-        # store prediction/segmentation for later
-        if args.store_pred:
-            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
-            os.makedirs(export_path, exist_ok=True)
-            f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-            f.create_dataset("raw", data=raw, compression='gzip')
-            f.create_dataset("labels", data=labels, compression='gzip')
+        print(f"Segmenting with multicut, beta={np.round(best_beta, 2)}...")
+        seg = segment_with_multicut(pred, best_beta)
+
+        export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+        os.makedirs(export_path, exist_ok=True)
+        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w') as f:
             f.create_dataset("pred", data=pred, compression='gzip')
             f.create_dataset("seg", data=seg, compression='gzip')
-
-        metrics_dict = evaluate_block(seg, labels)
-        print(f"Evaluation scores for {ds_name}:", metrics_dict)
-        all_scores.append(metrics_dict)
-
-        export_results(metrics_dict, ds_name, args)
-    # Calculate and export average scores across all files
-    if all_scores:
-        export_average_results(all_scores, args)
 
 
 if __name__ == "__main__":
@@ -221,11 +246,14 @@ if __name__ == "__main__":
     parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
 
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
-    parser.add_argument("--sup_input_dir", type=str, default=None, help="Path to supervised input data directory")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
+    parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -233,15 +261,48 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
-
-    parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
     parser.add_argument(
-        "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
+        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )
+    parser.add_argument(
+        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
+    )
+    parser.add_argument(
+        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
+    )
+    parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
+    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
+    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
+    parser.add_argument(
+        "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
+    )
+    parser.add_argument(
+        "--ct_scheduler", action="store_true", default=False, help="Confidence threshold scheduler"
+    )
+    parser.add_argument(
+        "--ct_increase", action="store_true", default=False, help="Increase confidence threshold instead of decreasing"
+    )
+    parser.add_argument("--ct_last_step", type=int, default=None, help="Last iteration for ct scheduler")
+    parser.add_argument("--ct_patience", type=int, default=5, help="Patience before updating confidence threshold")
+    parser.add_argument("--min_ct", type=float, default=0.5, help="Minimum confidence threshold")
+    parser.add_argument("--max_ct", type=float, default=0.9, help="Maximum confidence threshold")
+    parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
+    parser.add_argument(
+        "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
+    )
+    parser.add_argument(
+        "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+
+    parser.add_argument("--best_beta", type=float, help="Beta for multicut segmentation")
 
     args = parser.parse_args()
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
+
+    assert args.best_beta is not None, "Provide a beta value for multicut segmentation"
 
     evaluate_model(args)

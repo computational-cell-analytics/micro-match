@@ -1,83 +1,14 @@
-from typing import Any, Dict, List
-import torch
+from typing import Any, Dict
 import z5py
+import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
 from glob import glob
 
-import torch_em
-from micro_sam.training.util import identity
-from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy
-
-
-def load_model(args):
-    """
-    Load a pre-trained model from a checkpoint file.
-    """
-    if args.backbone is not None:
-        model = get_unetr_model(
-            ndim=args.ndim,
-            backbone=args.backbone,
-            model_type=args.model_type,
-            out_channels=args.out_channels,
-        )
-    else:
-        model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
-
-    checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
-    return model
-
-
-def predict(data, model, args):
-    """
-    Run a prediction using a trained model on the given data.
-    """
-
-    gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    if "seymour" in args.output_dir:
-        halo = [1, 0, 0]
-    else:
-        halo = [1, 64, 64]
-
-    block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    print(f"halo: {halo}, block shape: {block_shape}")
-
-    if args.backbone is not None:
-        preprocess_3d = identity
-    else:
-        preprocess_3d = None
-
-    pred = predict_with_halo(
-        data,
-        model,
-        gpu_ids=gpu_ids,
-        block_shape=block_shape,
-        halo=halo,
-        preprocess=preprocess_3d,
-    )
-    return pred
-
-
-def segment_from_boundaries(pred, min_size=10000):
-    """
-    Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
-    """
-
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
-    )
-    return seg
+from elf.evaluation import matching, mean_segmentation_accuracy
+from elf.parallel import size_filter
 
 
 def evaluate_block(
@@ -176,18 +107,37 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
 
     test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
     all_scores = []
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
+        ext = os.path.splitext(path)[1].lower()
+
+        if ext in [".h5", ".hdf5"]:
+            f = h5py.File(path, "r")
+        elif ext in [".n5", ".zarr"]:
+            f = z5py.File(path, "r")
+        else:
+            raise ValueError(f"Unsupported file extension: {ext}")
+
+        labels = f[args.label_key][:]
 
         # Load existing results and skip prediction/segmentation
-        f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
-        seg = f["seg"][:]
-        labels = f["labels"][:]
+        if "mito_em" in args.output_dir:
+            with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
+                seg = f["seg"][:]
+        else:
+            with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
+                seg = f["seg"][:]
 
-        metrics_dict = evaluate_block(seg, labels)
+        # filter segmenation with object min size
+        print("filter segmentation ...")
+        seg_filtered = np.zeros_like(seg)
+        size_filter(seg, seg_filtered, min_size=10000, block_shape=(64, 512, 512), n_threads=8)
+
+        metrics_dict = evaluate_block(seg_filtered, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
 

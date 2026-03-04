@@ -1,4 +1,4 @@
-model_name : "meanteacher-sam-da-unsupervised"
+model_name : "meanteacher-sam-da-unsupervised-2"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/pyra/train_data/unsupervised/"
 raw_key: raw
 label_key: labels
