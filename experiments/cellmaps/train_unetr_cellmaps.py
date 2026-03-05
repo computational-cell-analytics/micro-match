@@ -164,7 +164,6 @@ def train_supervised_unetr(args):
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-
     if args.optimizer == "FlashAdamW":
         mixed_precision=False
     else:
