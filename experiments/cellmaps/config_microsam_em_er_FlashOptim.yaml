@@ -10,7 +10,7 @@ backbone: "sam2"
 #model_type: "vit_b_em_organelles" hvit_s
 model_type: "hvit_s"
 out_channels: 1
-patch_shape: [30, 128, 128]
+patch_shape: [30, 100, 100]
 batch_size: 1
 n_iterations: 10000
 n_samples_train: 1000
