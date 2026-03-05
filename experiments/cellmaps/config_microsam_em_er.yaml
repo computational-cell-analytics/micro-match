@@ -14,7 +14,7 @@ n_iterations: 20000
 #n_samples_train: 5000
 #n_samples_val: 500
 
-#checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-em-er-vs8/best.pt"
+checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-em-er-vs8/latest.pt"
 class_id: 51 #er
 min_fraction: 0.2
 p_rej: 0.9
