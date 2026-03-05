@@ -15,7 +15,7 @@ n_iterations: 10000
 n_samples_train: 1000
 n_samples_val: 100
 optimizer: "FlashAdamW"
-
+mixed_precision: False
 class_id: 51 #er
 min_fraction: 0.3
 p_rej: 0.9

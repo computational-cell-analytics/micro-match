@@ -170,7 +170,7 @@ def train_supervised_unetr(args):
         val_loader=val_loader,
         learning_rate=args.learning_rate,
         scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
-        mixed_precision=True,
+        mixed_precision=args.mixed_precision,
         log_image_interval=50,
         compile_model=False,
         device=device,
@@ -218,6 +218,7 @@ if __name__ == "__main__":
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
+    parser.add_argument("--mixed_precision", type=bool, default=True, help="If to train with mixed precicion")
 
 
     args = parser.parse_args()
