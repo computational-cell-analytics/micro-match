@@ -163,7 +163,15 @@ def train_supervised_unetr(args):
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-    print(args.mixed_precision)
+
+
+    if args.optimizer == "FlashAdamW":
+        mixed_precision=False
+    else:
+        mixed_precision = True
+
+    print('Train with mixed presicion: ',mixed_precision)
+
     trainer = torch_em.default_segmentation_trainer(
         name=args.model_name,
         model=model,
@@ -171,7 +179,7 @@ def train_supervised_unetr(args):
         val_loader=val_loader,
         learning_rate=args.learning_rate,
         scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
-        mixed_precision=args.mixed_precision,
+        mixed_precision=mixed_precision,
         log_image_interval=50,
         compile_model=False,
         device=device,
@@ -219,9 +227,7 @@ if __name__ == "__main__":
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
-    parser.add_argument( "--no_mixed_precision", action="store_false", dest="mixed_precision",
-        help="Disable mixed precision training",
-    )
+
     parser.set_defaults(mixed_precision=True)
 
     args = parser.parse_args()
