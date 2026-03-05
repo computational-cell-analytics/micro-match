@@ -226,6 +226,7 @@ if __name__ == "__main__":
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
 
     parser.set_defaults(mixed_precision=True)
 
