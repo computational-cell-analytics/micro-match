@@ -166,7 +166,7 @@ def train_supervised_unetr(args):
 
 
     if args.optimizer == "FlashAdamW":
-        mixed_precision=False
+        mixed_precision=True
     else:
         mixed_precision = True
 
