@@ -8,13 +8,13 @@ ndim: 3
 backbone: "sam"
 model_type: "vit_b_lm"
 out_channels: 1
-patch_shape: [8, 256, 256]
+patch_shape: [8, 128, 128]
 batch_size: 1
 n_iterations: 20000
-n_samples_train: 5000
-n_samples_val: 500
+#n_samples_train: 5000
+#n_samples_val: 500
 
-checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-lm-er-vs8/best.pt"
+#checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-lm-er-vs8/best.pt"
 class_id: 51 #er
 min_fraction: 0.2
 p_rej: 0.9
