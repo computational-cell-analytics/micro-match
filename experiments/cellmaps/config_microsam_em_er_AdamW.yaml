@@ -1,4 +1,4 @@
-model_name : "unetr-microsam-em-er-FlashOptim-vs8"
+model_name : "unetr-microsam-em-er-AdamW-vs8"
 
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
