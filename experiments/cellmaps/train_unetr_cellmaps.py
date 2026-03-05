@@ -164,6 +164,14 @@ def train_supervised_unetr(args):
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
+
+    if args.optimizer == "FlashAdamW":
+        mixed_precision=False
+    else:
+        mixed_precision = True
+
+    print('Train with mixed presicion: ',mixed_precision)
+
     trainer = torch_em.default_segmentation_trainer(
         name=args.model_name,
         model=model,
@@ -171,7 +179,7 @@ def train_supervised_unetr(args):
         val_loader=val_loader,
         learning_rate=args.learning_rate,
         scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
-        mixed_precision=True,
+        mixed_precision=mixed_precision,
         log_image_interval=50,
         compile_model=False,
         device=device,
