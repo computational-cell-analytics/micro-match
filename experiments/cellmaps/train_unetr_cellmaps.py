@@ -163,6 +163,7 @@ def train_supervised_unetr(args):
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    print(args.mixed_precision)
     trainer = torch_em.default_segmentation_trainer(
         name=args.model_name,
         model=model,
