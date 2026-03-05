@@ -219,8 +219,10 @@ if __name__ == "__main__":
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
-    parser.add_argument("--mixed_precision", type=bool, default=True, help="If to train with mixed precicion")
-
+    parser.add_argument( "--no_mixed_precision", action="store_false", dest="mixed_precision",
+        help="Disable mixed precision training",
+    )
+    parser.set_defaults(mixed_precision=True)
 
     args = parser.parse_args()
 
