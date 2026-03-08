@@ -84,9 +84,9 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "mito_em":
-        title = f"MitoEM (Mitochondria Segmentation)"
+        title = f"MitoEM:\nMitochondrion Segmentation"
     elif dataset_name == "cremi":
-        title = f"CREMI (Neuron Segmentation)"
+        title = f"CREMI:\nNeurite Segmentation"
     else:
         title = dataset_name
 

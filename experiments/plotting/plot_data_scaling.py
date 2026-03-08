@@ -44,11 +44,11 @@ def _barplot_one_panel(
 
     if dataset_name == "seymour":
         model = r"UniMatch V2 ($\mu$SAM-em)"
-        title = f"Seymour (Nucleus Segmentation):\n{model}"
+        title = f"Seymour:\n{model}"
     elif dataset_name == "mito_em":
-        title = f"MitoEM (Mitochondria Segmentation):\nMeanTeacher (SAM)"
+        title = f"MitoEM:\nMeanTeacher (SAM)"
     elif dataset_name == "cremi":
-        title = f"CREMI (Neuron Segmentation):\nMeanTeacher (SAM)"
+        title = f"CREMI:\nMeanTeacher (SAM)"
     else:
         title = dataset_name
 
@@ -57,11 +57,11 @@ def _barplot_one_panel(
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.4)
-        ax.set_xlabel('Number of train data blocks', fontsize=FONT_SIZES["xlabel"])
+        ax.set_ylim(0, 1.3)
+        
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.0)
+        ax.set_ylim(0, 0.8)
     else:
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
@@ -92,8 +92,8 @@ def plot_data_scaling(
 ):
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=1,
-        figsize=(8, 12),
+        nrows=1, ncols=3,
+        figsize=(12, 4),
     )
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
@@ -104,6 +104,7 @@ def plot_data_scaling(
             dataset_name=dataset,
             metric=metric,
         )
+    fig.text(0.5, 0, 'Number of train data blocks', ha='center', fontsize=FONT_SIZES["xlabel"])
 
     fig.tight_layout()
     plt.show()

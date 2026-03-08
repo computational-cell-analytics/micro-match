@@ -4,6 +4,7 @@ import numpy as np
 import napari
 from glob import glob
 import os
+from skimage.segmentation import find_boundaries
 
 
 def _to_uint8_for_png(arr, is_label=False):
@@ -46,32 +47,49 @@ def _labels_to_rgb(seg2d, seed=42):
     return lut[seg_ids]
 
 
-def view_more_models(dataset, models, z_slice=None, output_path=None, visualize=True):
-    # file_name = "cremi_A_27_test"
-    file_name = "data_block_20"
+def _find_boundaries(labels_2d):
+    """Detect boundaries in a 2D label image using skimage and return as yellow RGBA with transparent background."""
+    labels_2d = np.asarray(labels_2d, dtype=np.int32)
+    boundaries = find_boundaries(labels_2d, mode='thick')
+    
+    # Create RGBA image with yellow boundaries (255, 255, 0, 255) on transparent background (0, 0, 0, 0)
+    rgba_boundaries = np.zeros((*boundaries.shape, 4), dtype=np.uint8)
+    rgba_boundaries[boundaries, 0] = 255  # Red channel
+    rgba_boundaries[boundaries, 1] = 255  # Green channel
+    rgba_boundaries[boundaries, 2] = 0    # Blue channel
+    rgba_boundaries[boundaries, 3] = 255  # Alpha channel (opaque for boundaries)
+    # Background stays at (0, 0, 0, 0) which is transparent
+    
+    return rgba_boundaries
 
-    if dataset == "cremi":
+
+def view_more_models(file_name, dataset, models, z_slice=None, output_path=None, visualize=True):
+
+    if dataset != "seymour":
         raw_path = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation/predictions/test/{file_name}.n5"
         with z5py.File(raw_path, 'r') as f:
             raw = f['raw'][:]
-            labels = f['labels/neurons'][:]
+            labels = f['labels'][:]
     else:
         raw_path = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation/predictions/{models[0]}/{file_name}.h5"
         with h5py.File(raw_path, 'r') as f:
             raw = f['raw'][:]
-            labels = f['labels'][:]
-    
+            labels = f['labels'][:]    
     
     # For mito_em dataset, only use the first 64 z-slices and 512x512 spatial crop
     if dataset == "mito_em":
         raw = raw[:64, :512, :512]
         labels = labels[:64, :512, :512]
+    elif dataset == "cremi":
+        raw = raw[:, :512, :512]
+        labels = labels[:, :512, :512]
     if z_slice is not None: # save as .png
-        if not (0 <= z_slice < raw.shape[0]):
-            raise ValueError(f"z_slice={z_slice} is out of bounds for volume depth {raw.shape[0]}")
-
         napari.utils.io.imsave(f"{output_path}/raw_{file_name}_z{z_slice}.png", _to_uint8_for_png(raw[z_slice]))
         napari.utils.io.imsave(f"{output_path}/labels_{file_name}_z{z_slice}.png", _to_uint8_for_png(labels[z_slice], is_label=True))
+        
+        # Also save label boundaries
+        label_boundaries = _find_boundaries(labels[z_slice])
+        napari.utils.io.imsave(f"{output_path}/labels_boundaries_{file_name}_z{z_slice}.png", label_boundaries)
 
     if visualize:
         v = napari.Viewer()
@@ -86,6 +104,9 @@ def view_more_models(dataset, models, z_slice=None, output_path=None, visualize=
         # Apply same crop for mito_em dataset
         if dataset == "mito_em":
             seg = seg[:64, :512, :512]
+        elif dataset == "cremi":
+            seg = seg[:, :512, :512]
+
 
         if z_slice is not None: # save as .png
             if dataset == "cremi":
@@ -134,16 +155,19 @@ def view_one_model():
 
 
 if __name__ == "__main__":
-    dataset = "seymour"
-    # models = ["unet-from-scratch", "unetr-microsam-lm", "micromatch-em"]
-    # dataset = "mito_em"
+    # dataset = "seymour"
+    # models = ["unet-from-scratch", "unetr-microsam-em", "micromatch-em"]
+    dataset = "mito_em"
     # models = ["unet-from-scratch", "unetr-microsam-lm", "mean-teacher-unetr-sam"]
     # dataset = "cremi"
     # models = ["unet-from-scratch", "unetr-sam", "mean-teacher-unetr-sam"]
-    models = ["micromatch-em"]
+    models = ["unetr-sam"]
 
-    z_slice = 30
+    file_name = "rat_test"
+    # file_name = "data_block_20"
+    z_slice = 40
+    visualize = False
     output_path = f"/Users/marei/git-repositories/micro-match/experiments/plotting/start_figure/{dataset}"
     if not os.path.exists(output_path):
         os.makedirs(output_path)
-    view_more_models(dataset=dataset, models=models, z_slice=z_slice, output_path=output_path, visualize=False)
+    view_more_models(file_name=file_name, dataset=dataset, models=models, z_slice=z_slice, output_path=output_path, visualize=visualize)

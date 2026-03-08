@@ -15,16 +15,15 @@ from plot_util import (
 )
 
 DOMAIN_ADAPTATION = {
-    "mitonet": "MitoNet",
     "microsam": r"$\mu$SAM-em",
     "sam-supervised": "SAM",
     "microsam-supervised": r"$\mu$SAM-em",
-    "meanteacher-sam-semisupervised": "SAM",
-    "meanteacher-em-semisupervised": r"$\mu$SAM-em",
-    "meanteacher-sam-da-semisupervised": "SAM",
-    "meanteacher-em-da-semisupervised": r"$\mu$SAM-em",
-    "meanteacher-sam-da-unsupervised": "SAM",
-    "meanteacher-em-da-unsupervised": r"$\mu$SAM-em",
+    "unimatch-sam-semisupervised": "SAM",
+    "unimatch-em-semisupervised": r"$\mu$SAM-em",
+    "unimatch-sam-da-semisupervised": "SAM",
+    "unimatch-em-da-semisupervised": r"$\mu$SAM-em",
+    "unimatch-sam-da-unsupervised": "SAM",
+    "unimatch-em-da-unsupervised": r"$\mu$SAM-em",
 }
 
 def _barplot_one_panel(ax, metric_dict, dataset_name):
@@ -53,15 +52,17 @@ def _barplot_one_panel(ax, metric_dict, dataset_name):
     # Add value labels on top of each bar
     for i, bar in enumerate(bars):
         height = bar.get_height()
-        if height > 0:  # only label bars with positive height
-            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+        ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
+                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
     
     # Customize the chart
-    ax.set_title(f"Dataset {dataset_name.capitalize()}", fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
+    if dataset_name == "fafb":
+        ax.set_title(f"Dataset FAFB", fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+    else:
+        ax.set_title(f"Dataset {dataset_name.capitalize()}", fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
 
-    ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-    ax.set_ylim(0, 1.0)    
+    ax.set_ylim(0, 1.15)    
     
     # Add grid for better readability
     ax.grid(axis='y', alpha=0.3, linestyle='--')
@@ -70,14 +71,15 @@ def _barplot_one_panel(ax, metric_dict, dataset_name):
     ax.set_xticks(ticks=np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
     
-    legend_elements = [
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Pre-trained'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-    ]
-    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
+    if dataset_name == "microns":
+        legend_elements = [
+            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Zero-shot'),
+            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
+            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
+            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
+            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
+        ]
+        ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
 
 
 def plot_da_results(
@@ -87,30 +89,18 @@ def plot_da_results(
     ):
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=2,
-        figsize=(12, 15),
+        nrows=1, ncols=2,
+        figsize=(11, 5),
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
-        row = idx // 2
-        col = idx % 2
-        ax_sup = axes[row, col]
+        ax_sup = axes[idx]
         _barplot_one_panel(
             ax_sup, 
             metric_dict,
             dataset_name=dataset,
         )
 
-    legend_elements = [
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Pre-trained'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-        Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-    ]
-    # ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
-    # fig.legend(handles=legend_elements, loc='lower center', fontsize=FONT_SIZES["legend"])
-    # plt.tight_layout(rect=[0, 0.1, 1, 0.95])
     fig.tight_layout()
     plt.show()
 
@@ -126,14 +116,14 @@ def plot_da_results(
 # Example usage:
 if __name__ == "__main__":
     # Update these paths with your actual values
-    dataset_name = "mito_em"
-    v2_dataset_names = [ "beta", "jurkat", "macro", "podo", "sperm", "stem"]
+    dataset_name = "seymour"
+    v2_dataset_names = ["fafb", "microns"]
 
     metric_dicts = []
 
     for i, dataset in enumerate(v2_dataset_names):
         print(f"Loading metrics for {dataset}...")
-        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/mito_em/domain_adaptation/{dataset}/evaluation"
+        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset_name}/domain_adaptation/{dataset}/evaluation"
         metric_dict = load_metric_from_folder(input_dir, metric="msa")
         print(len(metric_dict), "models found in metric dict.")
 
@@ -142,5 +132,5 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="test_averages_domain_adaptation.pdf"
+        save_path="domain_adaptation_nuclei.pdf"
     )
