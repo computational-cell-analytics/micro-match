@@ -270,7 +270,7 @@ def train_mean_teacher(args):
         log_image_interval=100,
         compile_model=False,
         device=device,
-        reinit_teacher=reinit_teacher,
+        # reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
         augmenter=augmenters,
     )
