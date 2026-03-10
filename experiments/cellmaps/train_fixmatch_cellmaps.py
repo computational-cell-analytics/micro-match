@@ -8,7 +8,7 @@ import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
 from utils import GroupLabels, prepare_data_paths
-from micro_match.dataloaders import get_unsupervised_loader
+# from micro_match.dataloaders import get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
 from supervised_warmup import train_supervised
@@ -73,6 +73,37 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
         shuffle=True,
         n_samples=n_samples,
         label_dtype=label_dtype,
+    )
+    return loader
+
+def get_unsupervised_loader(
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None
+):
+    print('ZDJBVZDFBHVZLDBFV;ZDBHFV')
+    if raw_transform is None:
+        raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
+    # n_samples across all unsupervised data
+    samples_per_ds = (
+        [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
+    )
+    print(samples_per_ds)
+    datasets = [
+        torch_em.data.RawDataset(
+            path,
+            raw_key,
+            patch_shape,
+            raw_transform,
+            n_samples=samples_per_ds[i],
+            ndim=ndim,
+        )
+        for i, path in enumerate(data_paths)
+    ]
+    ds = torch.utils.data.ConcatDataset(datasets)
+
+    num_workers = 4 * batch_size
+
+    loader = torch_em.segmentation.get_data_loader(
+        ds, batch_size=batch_size, num_workers=num_workers, shuffle=True
     )
     return loader
 
