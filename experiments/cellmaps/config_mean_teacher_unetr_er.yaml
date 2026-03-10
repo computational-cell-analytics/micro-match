@@ -1,5 +1,5 @@
 model_name : "mean-teacher-unetr-em-er-vs8"
-checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-lm-er-vs8/best.pt"
+#checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-lm-er-vs8/best.pt"
 
 unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
@@ -7,12 +7,12 @@ raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
 
-sup_warm_up_iterations: 0 # init from checlpoints
+sup_warm_up_iterations: 1000 # init from checlpoints
 ndim: 3
 backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
-patch_shape: [8, 128, 128]
+patch_shape: [4, 128, 128]
 batch_size: 1
 n_iterations: 10000
 n_samples_train: 500 # in unsup x5
