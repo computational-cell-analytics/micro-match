@@ -186,6 +186,11 @@ def train_mean_teacher(args):
         pre_label_transform=pre_label_transform
     )
 
+    print(f'Unsupervised train loader:{len(unsup_train_loader)}')
+    print(f'Unsupervised val loader:{len(unsup_val_loader)}')
+    print(f'Supervised train loader:{len(sup_train_loader)}')
+    print(f'Supervised val loader:{len(sup_val_loader)}')
+
     if args.backbone is not None:
         model = get_unetr_model(
             ndim=args.ndim,
