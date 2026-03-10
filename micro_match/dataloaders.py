@@ -1,7 +1,6 @@
 import torch
 import torch_em
 from torch_em.transform.label import PerObjectDistanceTransform
-from torch_em.segmentation import samples_to_datasets
 
 def get_supervised_loader(
     data_paths,
@@ -64,24 +63,19 @@ def get_supervised_loader(
 def get_unsupervised_loader(
     data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None
 ):
-    print('ZDJBVZDFBHVZLDBFV;ZDBHFV')
     if raw_transform is None:
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
-    # n_samples across all unsupervised data
-    samples_per_ds = (
-        [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
-    )
-    print(samples_per_ds)
+
     datasets = [
         torch_em.data.RawDataset(
             path,
             raw_key,
             patch_shape,
             raw_transform,
-            n_samples=samples_per_ds[i],
+            n_samples=n_samples,
             ndim=ndim,
         )
-        for i, path in enumerate(data_paths)
+        for path in data_paths
     ]
     ds = torch.utils.data.ConcatDataset(datasets)
 

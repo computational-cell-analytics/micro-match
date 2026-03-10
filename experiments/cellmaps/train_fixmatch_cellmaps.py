@@ -9,6 +9,7 @@ import torch_em.self_training as self_training
 from micro_sam.training.util import identity
 from utils import GroupLabels, prepare_data_paths
 # from micro_match.dataloaders import get_unsupervised_loader
+from torch_em.segmentation import samples_to_datasets
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
 from supervised_warmup import train_supervised
