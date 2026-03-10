@@ -7,73 +7,10 @@ import torch
 import torch_em
 
 from micro_sam.training.util import identity
-# from micro_match.dataloaders import get_supervised_loader
+from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
 
 from utils import GroupLabels, prepare_data_paths
-
-def get_supervised_loader( # from micro_sam.training.util need to add arg
-    data_paths,
-    raw_key,
-    label_key,
-    ndim,
-    patch_shape,
-    batch_size,
-    n_samples=None,
-    rois=None,
-    raw_transform=None,
-    add_boundary_transform=False,
-    add_distance_transform=False,
-    add_affinity_transform=False,
-    label_dtype=torch.float32,
-    sampler=None,
-    pre_label_transform=None
-):
-    # add affinities
-    if add_boundary_transform:
-        label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
-    elif add_distance_transform:
-        label_transform = PerObjectDistanceTransform(
-            distances=True,
-            boundary_distances=True,
-            directed_distances=False,
-            foreground=True,
-            instances=False,
-        )
-    elif add_affinity_transform:
-        label_transform = torch_em.transform.AffinityTransform(
-            offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]]
-        )
-    else:
-        label_transform = None
-        # label_transform = torch_em.transform.label.connected_components
-
-    num_workers = 4 * batch_size
-
-    if not sampler:
-        sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
-
-    loader = torch_em.default_segmentation_loader(
-        data_paths,
-        raw_key,
-        data_paths,
-        label_key,
-        rois=rois,
-        sampler=sampler,
-        ndim=ndim,
-        batch_size=batch_size,
-        patch_shape=patch_shape,
-        is_seg_dataset=True,
-        raw_transform=raw_transform,
-        pre_label_transform=pre_label_transform,
-        label_transform=label_transform,
-        transform=None,  # default transforms
-        num_workers=num_workers,
-        shuffle=True,
-        n_samples=n_samples,
-        label_dtype=label_dtype,
-    )
-    return loader
 
 def train_supervised_unetr(args):
 
