@@ -116,13 +116,14 @@ def train_mean_teacher(args):
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
+
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train*5,
+        n_samples=args.n_samples_train_unsup,
         raw_transform=raw_transform,
     )
 
@@ -134,7 +135,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val*5,
+        n_samples=args.n_samples_val_unsup,
         raw_transform=raw_transform,
     )
 
@@ -157,7 +158,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
+        n_samples=args.n_samples_train_sup,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -176,7 +177,7 @@ def train_mean_teacher(args):
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
+        n_samples=args.n_samples_val_sup,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -308,8 +309,12 @@ if __name__ == "__main__":
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
-    parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
-    parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
+
+    parser.add_argument("--n_samples_train_unsup", type=int, default=None, help="Number of training samples from unsupervised data")
+    parser.add_argument("--n_samples_val_unsup", type=int, default=None, help="Number of validation samples from unsupervised data")
+    parser.add_argument("--n_samples_train_sup", type=int, default=None, help="Number of training samples from supervised data")
+    parser.add_argument("--n_samples_val_sup", type=int, default=None, help="Number of validation samples from supervised data")
+
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
