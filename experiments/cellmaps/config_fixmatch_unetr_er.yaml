@@ -5,7 +5,7 @@ unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/dat
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
-output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_unsupervised"
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised"
 
 sup_warm_up_iterations: 0 # init from checlpoints
 ndim: 3
@@ -15,10 +15,10 @@ out_channels: 1
 patch_shape: [8, 128, 128]
 batch_size: 1
 n_iterations: 10000
-#n_samples_train_sup: 500
-#n_samples_val_sup: 50
-#n_samples_train_unsup: 500
-#n_samples_val_unsup: 50
+n_samples_train_sup: 500
+n_samples_val_sup: 50
+n_samples_train_unsup: 2500
+n_samples_val_unsup: 250
 confidence_threshold: 0.5
 ct_scheduler: True
 ct_increase: True
