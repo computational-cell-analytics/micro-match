@@ -1,0 +1,17 @@
+model_name : "mean-teacher-unetr-lm-er-vs8"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised"
+
+ndim: 3
+backbone: "sam"
+model_type: "vit_b_lm"
+out_channels: 1
+patch_shape: [4, 128, 128]
+no_export: False
+
+class_id: 42 #endosome
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
