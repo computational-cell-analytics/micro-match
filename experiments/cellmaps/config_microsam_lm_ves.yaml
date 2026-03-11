@@ -1,5 +1,5 @@
-model_name : "unetr-microsam-lm-ves"
-sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+model_name : "unetr-microsam-lm-ves-vs8"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised"
