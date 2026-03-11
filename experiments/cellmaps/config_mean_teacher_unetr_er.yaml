@@ -1,13 +1,13 @@
 model_name : "mean-teacher-unetr-em-er-vs8"
-#checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/checkpoints/unetr-microsam-lm-er-vs8/best.pt"
+checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised/checkpoints/mean-teacher-unetr-em-er-vs8-warmup/best.pt"
 
-unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
+unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi_vs8/"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised"
 
-sup_warm_up_iterations: 10000 #train good supervised
+sup_warm_up_iterations: 0
 ndim: 3
 backbone: "sam"
 model_type: "vit_b_em_organelles"
