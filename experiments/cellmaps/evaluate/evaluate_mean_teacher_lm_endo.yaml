@@ -1,4 +1,4 @@
-model_name : "mean-teacher-unetr-lm-er-vs8"
+model_name : "mean-teacher-unetr-lm-endo"
 checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_semisupervised"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
