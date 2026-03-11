@@ -10,7 +10,7 @@ model_type: "vit_b_em_organelles"
 out_channels: 1
 patch_shape: [8, 128, 128]
 batch_size: 1
-n_iterations: 10000
+n_iterations: 30000
 n_samples_train: 1000
 n_samples_val: 100
 
