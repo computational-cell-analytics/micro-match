@@ -120,7 +120,7 @@ def train_supervised_unetr(args):
         compile_model=False,
         device=device,
         save_root=args.output_dir,
-        optimizer=args.optimizer
+        # optimizer=args.optimizer
 
     )
     trainer.fit(args.n_iterations)
