@@ -16,8 +16,8 @@ batch_size: 1
 n_iterations: 10000
 #n_samples_train_sup: 500
 #n_samples_val_sup: 50
-#n_samples_train_unsup: 2500
-#n_samples_val_unsup: 250
+n_samples_train_unsup: 6000
+n_samples_val_unsup: 600
 confidence_threshold: 0.5
 ct_scheduler: True
 ct_increase: True
