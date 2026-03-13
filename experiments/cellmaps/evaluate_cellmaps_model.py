@@ -247,7 +247,7 @@ def evaluate_model(args):
             pred = predict(raw, model, args)
             print(pred.min(), pred.max())
             print(pred.mean())
-            seg = segment_from_prob(pred, min_size=10, thr = 0.5)
+            seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
             # store prediction/segmentation for later
             if args.store_pred:
@@ -311,7 +311,7 @@ if __name__ == "__main__":
     parser.add_argument("--min_size_filter", type=int, default=100, help="Minimal size of objects in pixels")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
-
+    parser.add_argument("--thr", type=float, help="Threshold for predictions")
 
     args = parser.parse_args()
 
