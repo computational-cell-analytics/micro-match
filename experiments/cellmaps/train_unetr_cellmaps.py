@@ -11,7 +11,7 @@ from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
 from torch_em.trainer.flashoptim_trainer import FlashOptimTrainer
 
-from utils import GroupLabels, prepare_data_paths
+from utils import GroupLabels, prepare_data_paths, setup_env
 
 def train_supervised_unetr(args):
 
@@ -89,6 +89,9 @@ def train_supervised_unetr(args):
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
+
+    print(f'Train loader size (in batches):{len(train_loader)}')
+    print(f'Val loader size (in batches):{len(val_loader)}')
 
     model = get_unetr_model(
         ndim=args.ndim,
@@ -182,5 +185,7 @@ if __name__ == "__main__":
 
     print("Start training with the following arguments:\n", args)
 
+    if args.optimizer == 'FlashAdamW':
+        setup_env()
     train_supervised_unetr(args)
 

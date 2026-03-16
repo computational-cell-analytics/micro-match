@@ -1,9 +1,27 @@
+import os
+
 import numpy as np
 from os import listdir
 from os.path import isfile, join
 
 import pandas as pd
+import torch
 
+def setup_env():
+    """Prepends the linker and CUDA include paths required for FlashOptim kernel compilation.
+
+    The CUDA include path is derived from the version PyTorch was built against,
+    with a fallback to the `/usr/local/cuda` classic symlink if the versioned directory is absent.
+
+    NOTE: This is currently optimized for NHR cluster users.
+    """
+    cuda_version = torch.version.cuda  # e.g. "12.8"
+    cuda_include = f"/usr/local/cuda-{cuda_version}/targets/x86_64-linux/include"
+    print("Setting up env:", cuda_include)
+    if not os.path.isdir(cuda_include):
+        cuda_include = "/usr/local/cuda/targets/x86_64-linux/include"
+    os.environ["LIBRARY_PATH"] = "/usr/lib64:" + os.environ.get("LIBRARY_PATH", "")
+    os.environ["CPATH"] = cuda_include + ":" + os.environ.get("CPATH", "")
 
 def json_to_one_to_one_mapping(label_json: dict) -> dict:
 
