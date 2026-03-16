@@ -9,6 +9,7 @@ import torch_em
 from micro_sam.training.util import identity
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
+from torch_em.trainer.flashoptim_trainer import FlashOptimTrainer
 
 from utils import GroupLabels, prepare_data_paths
 
@@ -102,27 +103,38 @@ def train_supervised_unetr(args):
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
     if args.optimizer == "FlashAdamW":
-        mixed_precision=True
+        trainer = torch_em.default_segmentation_trainer(
+            name=args.model_name,
+            model=model,
+            train_loader=train_loader,
+            val_loader=val_loader,
+            learning_rate=args.learning_rate,
+            scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
+            mixed_precision=False,
+            log_image_interval=50,
+            compile_model=False,
+            device=device,
+            trainer_class=FlashOptimTrainer,
+            save_root=args.output_dir,
+            # optimizer=args.optimizer
+        )
+
     else:
-        mixed_precision = True
+        trainer = torch_em.default_segmentation_trainer(
+            name=args.model_name,
+            model=model,
+            train_loader=train_loader,
+            val_loader=val_loader,
+            learning_rate=args.learning_rate,
+            scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
+            mixed_precision=True,
+            log_image_interval=50,
+            compile_model=False,
+            device=device,
+            save_root=args.output_dir,
+            # optimizer=args.optimizer
+        )
 
-    print('Train with mixed presicion: ',mixed_precision)
-
-    trainer = torch_em.default_segmentation_trainer(
-        name=args.model_name,
-        model=model,
-        train_loader=train_loader,
-        val_loader=val_loader,
-        learning_rate=args.learning_rate,
-        scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
-        mixed_precision=mixed_precision,
-        log_image_interval=50,
-        compile_model=False,
-        device=device,
-        save_root=args.output_dir,
-        # optimizer=args.optimizer
-
-    )
     trainer.fit(args.n_iterations)
 
 
@@ -161,7 +173,7 @@ if __name__ == "__main__":
     parser.add_argument("--p_rej", type=float, default=0.9,  help="p reject for MinForeground sampler")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
-    parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
+    parser.add_argument("--optimizer", type=str, default=None, help="FlashAdamW or AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
 
     args = parser.parse_args()
