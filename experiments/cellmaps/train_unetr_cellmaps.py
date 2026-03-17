@@ -9,7 +9,6 @@ import torch_em
 from micro_sam.training.util import identity
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
-from torch_em.trainer.flashoptim_trainer import FlashOptimTrainer
 
 from utils import GroupLabels, prepare_data_paths, setup_env
 
