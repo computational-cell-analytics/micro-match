@@ -114,10 +114,11 @@ def train_supervised_unetr(args):
             learning_rate=args.learning_rate,
             scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
             mixed_precision=False,
+            flash_optim=True,
             log_image_interval=50,
             compile_model=False,
             device=device,
-            trainer_class=FlashOptimTrainer,
+            # trainer_class=FlashOptimTrainer,
             save_root=args.output_dir,
             # optimizer=args.optimizer
         )
@@ -131,6 +132,7 @@ def train_supervised_unetr(args):
             learning_rate=args.learning_rate,
             scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
             mixed_precision=True,
+            flash_optim=False,
             log_image_interval=50,
             compile_model=False,
             device=device,
