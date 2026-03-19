@@ -15,6 +15,7 @@ from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
 from elf.evaluation import matching, mean_segmentation_accuracy
 from utils import GroupLabels, prepare_data_paths
+from plot_func import plot_prediction_single_channel, plot_row
 
 def load_model(args):
     """
@@ -253,11 +254,20 @@ def evaluate_model(args):
             if args.store_pred:
                 export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
                 os.makedirs(export_path, exist_ok=True)
-                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
-                f.create_dataset("raw", data=raw, compression='gzip')
-                f.create_dataset("labels", data=labels, compression='gzip')
-                f.create_dataset("pred", data=pred, compression='gzip')
-                f.create_dataset("seg", data=seg, compression='gzip')
+                if args.store_slice:
+                    plot_row( {
+                        'Raw': raw,
+                        'Labels': labels,
+                        'Pred': pred,
+                        'Seg': seg
+                    }
+                    )
+                else:
+                    f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')
+                    f.create_dataset("raw", data=raw, compression='gzip')
+                    f.create_dataset("labels", data=labels, compression='gzip')
+                    f.create_dataset("pred", data=pred, compression='gzip')
+                    f.create_dataset("seg", data=seg, compression='gzip')
 
             if args.no_export:
                 print('Continue')
@@ -297,6 +307,10 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
+    )
+
+    parser.add_argument(
+        "--store_slice", action="store_true", default=False, help="Store prediction and segmentation results"
     )
 
     parser.add_argument(
