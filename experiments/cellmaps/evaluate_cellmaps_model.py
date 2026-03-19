@@ -260,7 +260,8 @@ def evaluate_model(args):
                         'Labels': labels,
                         'Pred': pred,
                         'Seg': seg
-                    }
+                    },
+                        f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.png"
                     )
                 else:
                     f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w')

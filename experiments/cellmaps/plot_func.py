@@ -92,7 +92,7 @@ def _is_binary(x):
     return np.all(np.isin(x, [0, 1]))
 
 
-def plot_row(data_dict, z=None, title=None, figsize=(4, 4)):
+def plot_row(data_dict, output_path, z=None, title=None, figsize=(4, 4)):
     """
     data_dict: dict[str, array]
         arrays can be (Z,Y,X), (1,Z,Y,X), or (Y,X)
@@ -136,5 +136,7 @@ def plot_row(data_dict, z=None, title=None, figsize=(4, 4)):
         plt.suptitle(title)
 
     plt.tight_layout()
-    plt.show()
-    plt.close(fig)
+
+    if output_path:
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        plt.savefig(output_path, dpi=150, bbox_inches="tight")
