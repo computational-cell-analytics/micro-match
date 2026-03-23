@@ -11,8 +11,8 @@ out_channels: 1
 patch_shape: [8, 128, 128]
 batch_size: 1
 n_iterations: 25000
-#n_samples_train: 5000
-#n_samples_val: 500
+n_samples_train: 1000
+n_samples_val: 250
 
 class_id: 51 #er
 min_fraction: 0.2
