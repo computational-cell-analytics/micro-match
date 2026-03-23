@@ -45,7 +45,6 @@ def train_supervised_unetr(args):
 
     # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
-    print(f"Found {len(sup_train_paths)} supervised training blocks.")
 
     with open(args.groupings_json) as f:
         grouping_dict = json.load(f)
@@ -72,7 +71,6 @@ def train_supervised_unetr(args):
 
     # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
-    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -88,6 +86,11 @@ def train_supervised_unetr(args):
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
+
+    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
+    print(f"Found {len(val_loader)} supervised validation batches.")
+    print(f"Found {len(sup_train_paths)} supervised train blocks.")
+    print(f"Found {len(train_loader)} supervised train batches.")
 
     model = get_unetr_model(
         ndim=args.ndim,
