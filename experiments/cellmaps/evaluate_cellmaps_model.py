@@ -55,7 +55,8 @@ def predict(data, model, args):
         preprocess_3d = None
 
     z, y, x = args.patch_shape
-    halo = {k: int(v * 0.125) for k, v in {"z": z, "y": y, "x": x}.items()}
+    factor = dict(zip(["z", "y", "x"], args.halo_shape))
+    halo = {k: int(v * factor[k]) for k, v in {"z": z, "y": y, "x": x}.items()}
     tile = {k: v - 2 * halo[k] for k, v in {"z": z, "y": y, "x": x}.items()}
     tiling = {"tile": tile, "halo": halo}
     block_shape = [tiling["tile"]["z"], tiling["tile"]["x"], tiling["tile"]["y"]]
@@ -294,6 +295,7 @@ if __name__ == "__main__":
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
 
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
+    parser.add_argument("--halo_shape", type=float, default=(0.125, 0.125, 0.125),nargs=3, help="Halo in fraction for each dim: z, y, x")
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
