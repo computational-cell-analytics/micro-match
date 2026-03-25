@@ -1,6 +1,6 @@
 model_name : "unet-er-vs4"
 checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/unet_report"
-sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_supervised/unet_report"
