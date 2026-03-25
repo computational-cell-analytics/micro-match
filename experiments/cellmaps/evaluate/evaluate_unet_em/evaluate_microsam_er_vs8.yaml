@@ -10,7 +10,7 @@ backbone: "sam"
 model_type: "vit_b"
 out_channels: 1
 patch_shape: [8, 128, 128]
-halo_shape: [0.125, 0.25, 0.25]
+halo_shape: [0.25, 0.25, 0.25]
 no_export: False
 
 class_id: 51 #er
