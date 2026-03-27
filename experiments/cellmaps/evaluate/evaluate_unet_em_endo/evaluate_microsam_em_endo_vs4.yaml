@@ -1,5 +1,5 @@
-model_name : "unetr-microsam-endo-vs4"
-checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_fair_comparison"
+model_name : "unetr-microsam-em-endo-vs4"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_fair_comparison/endo"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
@@ -7,7 +7,7 @@ output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_fair_compariso
 
 ndim: 3
 backbone: "sam"
-model_type: "vit_b"
+model_type: "vit_b_em_organelles"
 out_channels: 1
 patch_shape: [8, 256, 256]
 halo_shape: [0.25, 0.25, 0.25]

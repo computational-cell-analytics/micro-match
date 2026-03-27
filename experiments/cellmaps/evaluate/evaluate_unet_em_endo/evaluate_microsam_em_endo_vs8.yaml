@@ -1,5 +1,5 @@
 model_name : "unetr-microsam-em-endo-vs8"
-checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_fair_comparison"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/mm_fair_comparison/endo"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
