@@ -10,6 +10,7 @@ backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
 patch_shape: [4, 256, 256]
+halo_shape: [0.25, 0.25, 0.25]
 no_export: False
 thr: 0.9
 class_id: 51 #er

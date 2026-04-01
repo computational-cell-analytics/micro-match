@@ -246,8 +246,7 @@ def evaluate_model(args):
             labels = f[args.label_key][:]
 
             pred = predict(raw, model, args)
-            print(pred.min(), pred.max())
-            print(pred.mean())
+
             seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
             # store prediction/segmentation for later
@@ -265,7 +264,7 @@ def evaluate_model(args):
                 continue
 
         binary_true_label = transform(labels) # GT one-hot
-        binary_true_label = np.expand_dims(binary_true_label, axis=0)
+        binary_true_label = np.expand_dims(binary_true_label, axis=0) # Fix this for new models
         print(seg.shape, binary_true_label.shape)
         metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
