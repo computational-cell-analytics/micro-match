@@ -10,7 +10,7 @@ sup_warm_up_iterations: 1000
 ndim: 3
 
 out_channels: 1
-patch_shape: [4, 256, 256]
+patch_shape: [8, 256, 256]
 batch_size: 4
 n_iterations: 10000
 
