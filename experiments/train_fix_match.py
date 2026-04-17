@@ -163,14 +163,14 @@ def train_fix_match(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
+    loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = FixMatchAugmenters(args.ndim)
+    augmenters = self_training.invertible_augmentations.FixMatchAugmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    trainer = self_training.FixMatchTrainer(
+    trainer = self_training.FixMatchTrainerWithInvertibleAugmentations(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
