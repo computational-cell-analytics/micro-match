@@ -26,7 +26,7 @@ DOMAIN_ADAPTATION = {
     "unimatch-em-da-unsupervised": r"$\mu$SAM-em",
 }
 
-def _barplot_one_panel(ax, metric_dict, dataset_name):
+def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
 
     ordered_keys = [k for k in DOMAIN_ADAPTATION.keys() if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
@@ -62,7 +62,11 @@ def _barplot_one_panel(ax, metric_dict, dataset_name):
     else:
         ax.set_title(f"Dataset {dataset_name.capitalize()}", fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
 
-    ax.set_ylim(0, 1.15)    
+    if show_ylabel:
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+    else:
+        ax.set_ylabel('')
+    ax.set_ylim(0, 0.95)    
     
     # Add grid for better readability
     ax.grid(axis='y', alpha=0.3, linestyle='--')
@@ -89,16 +93,19 @@ def plot_da_results(
     ):
 
     fig, axes = plt.subplots(
-        nrows=1, ncols=2,
-        figsize=(11, 5),
+        nrows=2, ncols=2,
+        figsize=(10, 10),
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
-        ax_sup = axes[idx]
+        row = idx // 2
+        col = idx % 2
+        ax_sup = axes[row, col]
         _barplot_one_panel(
             ax_sup, 
             metric_dict,
             dataset_name=dataset,
+            show_ylabel=(col == 0),
         )
 
     fig.tight_layout()
@@ -117,7 +124,7 @@ def plot_da_results(
 if __name__ == "__main__":
     # Update these paths with your actual values
     dataset_name = "seymour"
-    v2_dataset_names = ["fafb", "microns"]
+    v2_dataset_names = ["fafb", "microns", 'igor', 'platy']
 
     metric_dicts = []
 
@@ -132,5 +139,5 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="domain_adaptation_nuclei.pdf"
+        save_path="domain_adaptation_all_nuclei.pdf"
     )
