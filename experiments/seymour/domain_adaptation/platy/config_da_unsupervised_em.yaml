@@ -1,4 +1,4 @@
-model_name : "unimatch-em-da-unsupervised"
+model_name : "unimatch-em-da-unsupervised-2"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/unsupervised/"
 raw_key: volumes/raw
 label_key: volumes/labels/nucleus_instance_labels
@@ -16,18 +16,11 @@ model_type: "vit_b_em_organelles"
 complementary_dropout: True
 out_channels: 2
 boundary_transform: True
-patch_shape: [4, 512, 512]
+patch_shape: [4, 375, 375]
 batch_size: 1
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 50
 confidence_threshold: 0.5
-ct_scheduler: True
-ct_increase: True
-ct_last_step: 5000
-min_ct: 0.5
-max_ct: 0.9
-ct_step: 0.05
-ct_warm_up_iterations: 0
 
 eval_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/supervised/"

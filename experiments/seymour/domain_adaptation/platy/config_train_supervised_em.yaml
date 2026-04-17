@@ -1,4 +1,4 @@
-model_name : "microsam-supervised"
+model_name : "microsam-supervised-2"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/supervised/"
 raw_key: volumes/raw
 label_key: volumes/labels/nucleus_instance_labels
@@ -9,6 +9,6 @@ backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 2
 boundary_transform: True
-patch_shape: [4, 512, 512]
+patch_shape: [4, 375, 375]
 batch_size: 1
 n_iterations: 10000

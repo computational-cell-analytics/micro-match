@@ -1,6 +1,23 @@
+import os
+
 import h5py
 from glob import glob
 import numpy as np
+
+
+def compute_halo_size(labels, ignore_label=-1):
+    """
+    Computes halo thickness in z, y, x by finding the bounding box
+    of all voxels != ignore_label.
+    """
+    valid = labels != ignore_label
+
+    coords = np.where(valid)
+    z_min, z_max = coords[0].min(), coords[0].max()
+    y_min, y_max = coords[1].min(), coords[1].max()
+    x_min, x_max = coords[2].min(), coords[2].max()
+
+    return z_min, z_max, y_min, y_max, x_min, x_max
 
 
 def cut_supervised_data(input_dir, split='train'):
@@ -9,34 +26,33 @@ def cut_supervised_data(input_dir, split='train'):
 
     for path in input_paths:
         print(f'Processing {path}')
-        ds_name = path.split('/')[-1].split('.')[0]
+
         with h5py.File(path, 'r') as f:
-            raw = f['raw'][:]
-            labels = f['labels/nuclei'][:]
+            raw = f['volumes/raw'][:]
+            labels = f['volumes/labels/nucleus_instance_labels'][:]
 
         print(f'raw shape: {raw.shape}')
 
-        z, y, x = raw.shape
-        dz, dy, dx = 64, 512, 512
+        z_min, z_max, y_min, y_max, x_min, x_max = compute_halo_size(labels, ignore_label=-1)
+        print(f'Computed halo: z_min={z_min}, z_max={z_max}, y_min={y_min}, y_max={y_max}, x_min={x_min}, x_max={x_max}')
 
-        z0 = np.floor((z - dz) // 2)
-        y0 = np.floor((y - dy) // 2)
-        x0 = np.floor((x - dx) // 2)
+        raw_crop = raw[z_min:z_max+1, y_min:y_max+1, x_min:x_max+1]
+        labels_crop = labels[z_min:z_max+1, y_min:y_max+1, x_min:x_max+1]
 
-        print(f'Crop: z={z0}:{z0+dz}, y={y0}:{y0+dy}, x={x0}:{x0+dx}')
+        print(f'Cropped raw shape: {raw_crop.shape}')
 
-        raw_crop = raw[z0:z0+dz, y0:y0+dy, x0:x0+dx]
-        labels_crop = labels[z0:z0+dz, y0:y0+dy, x0:x0+dx]
+        if os.path.exists(path):
+            os.remove(path)
 
-        with h5py.File(f"{input_dir}/supervised/{split}/{ds_name}_sup.h5", 'w') as f:
-            f.create_dataset('raw', data=raw_crop, compression='gzip')
-            f.create_dataset('labels/nuclei', data=labels_crop, compression='gzip')
-        break  # only process one dataset for supervised set
-
+        with h5py.File(path, 'w') as f:
+            f.create_dataset('volumes/raw', data=raw_crop, compression='gzip')
+            f.create_dataset('volumes/labels/nucleus_instance_labels', data=labels_crop, compression='gzip')
+        
 
 if __name__ == '__main__':
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/supervised"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy"
     # ignore label -1 as halo on each block, that needs to be cut
     cut_supervised_data(input_dir, split='train')
     cut_supervised_data(input_dir, split='val')
+    # cut_supervised_data(input_dir, split='test')
