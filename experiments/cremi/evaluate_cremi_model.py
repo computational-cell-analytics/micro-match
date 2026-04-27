@@ -1,6 +1,7 @@
 from typing import Any, Dict
 import torch
 import z5py
+import h5py
 import numpy as np
 import pandas as pd
 import configargparse
@@ -241,11 +242,11 @@ def evaluate_model(args):
                 pred = predict(raw, model, args)
                 export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
                 os.makedirs(export_path, exist_ok=True)
-                with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'w') as f:
+                with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w') as f:
                     f.create_dataset("pred", data=pred, compression='gzip')
             else:
                 print("Load prediction")
-                with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
+                with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
                     pred = f["pred"][:]
 
             print(f"Segmenting with multicut, beta={np.round(beta, 2)}...")
@@ -273,13 +274,15 @@ def evaluate_model(args):
 
         with z5py.File(path, 'r') as f:
             labels = f[args.label_key][:]
-        with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
+        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
             pred = f["pred"][:]
 
         seg = segment_with_multicut(pred, best_beta)
-        with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'a') as f:
+        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'a') as f:
             f.create_dataset("seg", data=seg, compression='gzip')
 
+        if args.no_export:
+            continue
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
@@ -287,7 +290,7 @@ def evaluate_model(args):
         export_name = f"{ds_name}_beta{np.round(best_beta, 2)}"
         export_results(metrics_dict, export_name, args)
     # Calculate and export average scores across all files
-    if all_scores:
+    if all_scores and not args.no_export:
         export_average_results(all_scores, args)
 
 

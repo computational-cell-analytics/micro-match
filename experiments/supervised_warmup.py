@@ -47,7 +47,9 @@ def train_supervised(args):
             got out_channels={args.out_channels}"
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
     train_loader = get_supervised_loader(
@@ -142,7 +144,10 @@ def train_da_supervised(args):
             got out_channels={args.out_channels}"
 
     train_paths = glob(os.path.join(args.da_sup_input_dir, "train", "*.n5"))
+    train_paths.extend(glob(os.path.join(args.da_sup_input_dir, "train", "*.h5")))
     val_paths = glob(os.path.join(args.da_sup_input_dir, "val", "*.n5"))
+    val_paths.extend(glob(os.path.join(args.da_sup_input_dir, "val", "*.h5")))
+
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
     train_loader = get_supervised_loader(
@@ -185,7 +190,7 @@ def train_da_supervised(args):
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
     trainer = torch_em.default_segmentation_trainer(
-        name=f"{args.model_name}-da",
+        name=f"{args.model_name}-warmup",
         model=model,
         train_loader=train_loader,
         val_loader=val_loader,

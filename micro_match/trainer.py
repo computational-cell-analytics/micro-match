@@ -95,7 +95,7 @@ class MicroMatchTrainer(MeanTeacherTrainer):
         n_iter = 0
         t_per_iter = time.time()
 
-        for i, x_u in self.unsupervised_train_loader:
+        for x_u in self.unsupervised_train_loader:
 
             x_u = x_u.to(self.device, non_blocking=True)
 

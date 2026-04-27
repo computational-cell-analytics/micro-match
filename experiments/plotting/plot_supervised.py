@@ -45,24 +45,23 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+        title = "Seymour:\nNucleus Segmentation"
     elif dataset_name == "mito_em":
-        title = "MitoEM (Mitochondria Segmentation)"
+        title = "MitoEM:\nMitochondrion Segmentation"
     elif dataset_name == "cremi":
-        title = "CREMI (Neuron Segmentation)"
+        title = "CREMI\nNeurite Segmentation"
     else:
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.4)
+        ax.set_ylim(0, 1.6)
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.0)
+        ax.set_ylim(0, 0.8)
     else:
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
@@ -81,8 +80,8 @@ def plot_testset_averages(
 ):
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=1,
-        figsize=(8, 12),
+        nrows=1, ncols=3,
+        figsize=(12, 4),
     )
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
@@ -121,5 +120,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages_supervised.png",
+        save_path="test_averages_supervised.pdf",
     )

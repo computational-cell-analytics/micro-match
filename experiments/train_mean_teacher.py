@@ -10,7 +10,7 @@ from micro_sam.training.util import identity
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
-from supervised_warmup import train_supervised
+from supervised_warmup import train_supervised, train_da_supervised
 
 
 def train_mean_teacher(args):
@@ -29,9 +29,9 @@ def train_mean_teacher(args):
         args.affinity_transform,
     ]
     # check if only one transform is enabled
-    if sum(transforms) != 1:
+    if sum(transforms) > 1:
         raise ValueError(
-            "You must enable exactly one of the transforms:\n"
+            "You must enable none or exactly one of the transforms:\n"
             "  * --boundary_transform      (requires out_channels == 2)\n"
             "  * --distance_transform      (requires out_channels == 3)\n"
             "  * --affinity_transform      (requires out_channels == 3)\n"
@@ -75,37 +75,41 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    print(f"Found {len(sup_train_paths)} supervised training blocks.")
-    sup_train_loader = get_supervised_loader(
-        data_paths=sup_train_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+    if args.sup_input_dir is not None:
+        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+        print(f"Found {len(sup_train_paths)} supervised training blocks.")
+        sup_train_loader = get_supervised_loader(
+            data_paths=sup_train_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_train,
+            raw_transform=raw_transform,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
-    sup_val_loader = get_supervised_loader(
-        data_paths=sup_val_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
-        raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+        print(f"Found {len(sup_val_paths)} supervised validation blocks.")
+        sup_val_loader = get_supervised_loader(
+            data_paths=sup_val_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_val,
+            raw_transform=raw_transform,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
+    else:
+        sup_train_loader = None
+        sup_val_loader = None
 
     if args.backbone is not None:
         model = get_unetr_model(
@@ -138,7 +142,10 @@ def train_mean_teacher(args):
         if args.ct_increase:
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
-        iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        if sup_train_loader is not None:
+            iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        else:
+            iterations_per_epoch = len(unsup_train_loader)
         if args.ct_warm_up_iterations is not None:
             warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
                                          / iterations_per_epoch))
@@ -164,14 +171,14 @@ def train_mean_teacher(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
+    loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = MeanTeacherAugmenters(ndim=args.ndim)
+    augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    trainer = self_training.MeanTeacherTrainer(
+    trainer = self_training.MeanTeacherTrainerWithInvertibleAugmentations(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
@@ -204,12 +211,20 @@ if __name__ == "__main__":
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
-    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, default=None, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument(
+        "--domain_adaptation", action="store_true", default=False, help="Enable domain adaptation"
+    )
     parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
+    parser.add_argument("--da_unsup_input_dir", type=str, default=None, help="Path to unsupervised input directory")
+    parser.add_argument("--da_sup_input_dir", type=str, default=None, help="Path to supervised input directory")
+    parser.add_argument("--da_raw_key", type=str, default=None, help="Dataset key for raw data")
+    parser.add_argument("--da_label_key", type=str, default=None, help="Dataset key for labels")
+
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -249,15 +264,23 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
     )
+    parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_iterations > 0:
+    if args.domain_adaptation:
+        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
+        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
+        train_da_supervised(args)
+        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
+    args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
     train_mean_teacher(args)

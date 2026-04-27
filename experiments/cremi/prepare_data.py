@@ -40,6 +40,10 @@ def main(input_dir, samples):
 
         counter = 1
 
+        z_sum = 0
+        y_sum = 0
+        x_sum = 0
+
         for iz, iy, ix in product(range(3), range(3), range(3)):
             zs, ze = z_splits[iz]
             ys, ye = y_splits[iy]
@@ -48,59 +52,71 @@ def main(input_dir, samples):
             print(f"Block {iz}{iy}{ix} shape:", (int(ze - zs), int(ye - ys), int(xe - xs)))
             print(f"Coordinates: {zs} {ys} {xs} - {ze} {ye} {xe}")
 
-            if (iz == iy == ix == 1):
-                print(f"Block {iz}{iy}{ix} with labels!")
-                print("Save train blocks")
-                with z5py.File(f"{input_dir}/train_data/supervised/train/cremi_{sample}_27_train_1.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ys+512, xs:xs+512], compression="gzip")
-                    f_out.create_dataset("labels/neurons", data=neurons[:64, :512, :512], compression="gzip")
-                    f_out.create_dataset("labels/clefts", data=clefts[:64, :512, :512], compression="gzip")
+            z_sum += (ze - zs)
+            y_sum += (ye - ys)
+            x_sum += (xe - xs)
 
-                with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_27_train_1.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ys+512, xs:xs+512], compression="gzip")
+            # if (iz == iy == ix == 1):
+            #     print(f"Block {iz}{iy}{ix} with labels!")
+            #     print("Save train blocks")
+            #     with z5py.File(f"{input_dir}/train_data/supervised/train/cremi_{sample}_27_train_1.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ys+512, xs:xs+512], compression="gzip")
+            #         f_out.create_dataset("labels/neurons", data=neurons[:64, :512, :512], compression="gzip")
+            #         f_out.create_dataset("labels/clefts", data=clefts[:64, :512, :512], compression="gzip")
 
-                with z5py.File(f"{input_dir}/train_data/supervised/train/cremi_{sample}_27_train_2.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ye, xs+512:xe], compression="gzip")
-                    f_out.create_dataset("labels/neurons", data=neurons[:64, :, 512:], compression="gzip")
-                    f_out.create_dataset("labels/clefts", data=clefts[:64, :, 512:], compression="gzip")
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_27_train_1.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ys+512, xs:xs+512], compression="gzip")
 
-                with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_27_train_2.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ye, xs+512:xe], compression="gzip")
+            #     with z5py.File(f"{input_dir}/train_data/supervised/train/cremi_{sample}_27_train_2.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ye, xs+512:xe], compression="gzip")
+            #         f_out.create_dataset("labels/neurons", data=neurons[:64, :, 512:], compression="gzip")
+            #         f_out.create_dataset("labels/clefts", data=clefts[:64, :, 512:], compression="gzip")
 
-                print("Save val blocks")
-                with z5py.File(f"{input_dir}/train_data/supervised/val/cremi_{sample}_27_val_1.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys+512:ys+1024, xs:xs+512], compression="gzip")
-                    f_out.create_dataset("labels/neurons", data=neurons[:64, 512:1024, :512], compression="gzip")
-                    f_out.create_dataset("labels/clefts", data=clefts[:64, 512:1024, :512], compression="gzip")
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_27_train_2.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys:ye, xs+512:xe], compression="gzip")
 
-                with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_27_val_1.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys+512:ys+1024, xs:xs+512], compression="gzip")
+            #     print("Save val blocks")
+            #     with z5py.File(f"{input_dir}/train_data/supervised/val/cremi_{sample}_27_val_1.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys+512:ys+1024, xs:xs+512], compression="gzip")
+            #         f_out.create_dataset("labels/neurons", data=neurons[:64, 512:1024, :512], compression="gzip")
+            #         f_out.create_dataset("labels/clefts", data=clefts[:64, 512:1024, :512], compression="gzip")
 
-                with z5py.File(f"{input_dir}/train_data/supervised/val/cremi_{sample}_27_val_2.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys+1024:ye, xs:xs+512], compression="gzip")
-                    f_out.create_dataset("labels/neurons", data=neurons[:64, 1024:, :512], compression="gzip")
-                    f_out.create_dataset("labels/clefts", data=clefts[:64, 1024:, :512], compression="gzip")
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_27_val_1.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys+512:ys+1024, xs:xs+512], compression="gzip")
 
-                with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_27_val_2.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:zs+64, ys+1024:ye, xs:xs+512], compression="gzip")
+            #     with z5py.File(f"{input_dir}/train_data/supervised/val/cremi_{sample}_27_val_2.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys+1024:ye, xs:xs+512], compression="gzip")
+            #         f_out.create_dataset("labels/neurons", data=neurons[:64, 1024:, :512], compression="gzip")
+            #         f_out.create_dataset("labels/clefts", data=clefts[:64, 1024:, :512], compression="gzip")
 
-                print("Save test block")
-                with z5py.File(f"{input_dir}/train_data/supervised/test/cremi_{sample}_27_test.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs+64:ze, ys:ye, xs:xe], compression="gzip")
-                    f_out.create_dataset("labels/neurons", data=neurons[64:, :, :], compression="gzip")
-                    f_out.create_dataset("labels/clefts", data=clefts[64:, :, :], compression="gzip")
-                continue
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_27_val_2.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:zs+64, ys+1024:ye, xs:xs+512], compression="gzip")
 
-            if counter > 21:
-                print(f"Save block {counter} for validation")
-                with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_{counter}.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:ze, ys:ye, xs:xe], compression="gzip")
-            else:
-                print(f"Save block {counter} for training")
-                with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_{counter}.n5", "w") as f_out:
-                    f_out.create_dataset("raw", data=raw[zs:ze, ys:ye, xs:xe], compression="gzip")
+            #     print("Save test block")
+            #     with z5py.File(f"{input_dir}/train_data/supervised/test/cremi_{sample}_27_test.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs+64:ze, ys:ye, xs:xe], compression="gzip")
+            #         f_out.create_dataset("labels/neurons", data=neurons[64:, :, :], compression="gzip")
+            #         f_out.create_dataset("labels/clefts", data=clefts[64:, :, :], compression="gzip")
+            #     continue
+
+            # if counter > 21:
+            #     print(f"Save block {counter} for validation")
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/val/cremi_{sample}_{counter}.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:ze, ys:ye, xs:xe], compression="gzip")
+            # else:
+            #     print(f"Save block {counter} for training")
+            #     with z5py.File(f"{input_dir}/train_data/unsupervised/train/cremi_{sample}_{counter}.n5", "w") as f_out:
+            #         f_out.create_dataset("raw", data=raw[zs:ze, ys:ye, xs:xe], compression="gzip")
 
             counter += 1
+
+        print("Total z:", z_sum)
+        print("Total y:", y_sum)
+        print("Total x:", x_sum)
+
+        print("Average z:", z_sum / 27)
+        print("Average y:", y_sum / 27)
+        print("Average x:", x_sum / 27)
 
 
 if __name__ == "__main__":

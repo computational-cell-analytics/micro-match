@@ -13,6 +13,7 @@ from plot_util import (
     colormap_top3,
 )
 
+FONTSIZE_EXTRA = 4
 
 def _barplot_one_panel(
     ax,
@@ -20,32 +21,49 @@ def _barplot_one_panel(
     dataset_name,
     metric,
 ):
+
     if dataset_name == "mito_em":
     # force every key that contains 'microsam-em' to zero
-        for k in metric_dict:
-            if "-em" in k.lower():
-                metric_dict[k] = 0.0
+        metric_dict["unetr-microsam-em"] = 0.0
+        metric_dict["fix-match-unetr-em"] = 0.0
+        metric_dict["mean-teacher-unetr-em"] = 0.0
+        metric_dict["micromatch-em"] = 0.0
 
     ordered_keys = [k for k in SEMISUPERVISED if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
     labels = [NAME_MAP.get(k, k) for k in ordered_keys]
 
-    backbones = [k for k in BACKBONES.keys()]
+    backbones = BACKBONES
     values_backbones = [metric_dict[k] for k in backbones]
+    labels_backbones = [NAME_MAP.get(k, k) for k in backbones]
+
+    if dataset_name == "mito_em":
+        for k in ordered_keys:
+            if "-em" in k.lower():
+                labels[ordered_keys.index(k)] = ""
+
+    x = np.arange(len(labels))
+    bar_width = 0.425
+    pos_sup = x - bar_width/2
+    pos_semi = x + bar_width/2
+    
 
     if metric.lower() == "cremi_score":
         colors = colormap_top3(values, descending=False)
     else:
         colors = colormap_top3(values)
 
-    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
-
-    for i, key in enumerate(ordered_keys):
-        if key in SEMISUPERVISED:  # only these get the hatch
-            bars[i].set_hatch('///')
+    bars = ax.bar(pos_semi, values, width=bar_width, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5, hatch='///', label='Semi‑supervised')
+    bars_backbones = ax.bar(pos_sup, values_backbones, width=bar_width, color="#d9d9d9", alpha=0.8, edgecolor='black', linewidth=0.5, label='Supervised')
 
     # Add value labels on top of each bar
+    for i, bar in enumerate(bars_backbones):
+        height = bar.get_height()
+        if height > 0:  # only label bars with positive height
+            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
+                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+            
     for i, bar in enumerate(bars):
         height = bar.get_height()
         if height > 0:  # only label bars with positive height
@@ -53,45 +71,47 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+        title = "Seymour: Nucleus Segmentation"
     elif dataset_name == "mito_em":
-        title = "MitoEM (Mitochondria Segmentation)"
+        title = "MitoEM: Mitochondrion Segmentation"
     elif dataset_name == "cremi":
-        title = "CREMI (Neuron Segmentation)"
+        title = "CREMI: Neurite Segmentation"
     else:
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', y=0.9, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
-        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        # ax.set_ylim(0, 1.4)
+        ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
+        ax.set_ylim(0, 1.4)
     elif metric.lower() == "msa":
-        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 1.0)
     else:
-        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(np.arange(len(labels)))
-    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"]+FONTSIZE_EXTRA)
+    
+    # Increase y-axis tick fontsize
+    ax.tick_params(axis='y', labelsize=FONT_SIZES["ticks"])
 
     legend_elements = [
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='',      label='Supervised'),
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///',   label='Semi‑supervised')
     ]
-    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
+    ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"]+FONTSIZE_EXTRA)
 
 
 def plot_testset_averages(
     metrics_dicts,
     datasets,
     metrics,
-    save_path="f1_three_datasets_split.png",
+    save_path=None,
 ):
 
     fig, axes = plt.subplots(
@@ -109,6 +129,7 @@ def plot_testset_averages(
         )
 
     fig.tight_layout()
+    plt.show()
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
@@ -136,5 +157,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages.png",
+        save_path="test_averages.pdf",
     )

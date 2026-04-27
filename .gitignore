@@ -3,6 +3,7 @@ __pycache__/
 micro_match.egg-info/
 *.png
 *.svg
+*.pdf
 
 checkpoints/
 logs/
@@ -18,3 +19,5 @@ experiments/logs
 *.out
 *.sh
 .DS_Store
+
+mossy/

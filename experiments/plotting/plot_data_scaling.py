@@ -28,7 +28,10 @@ def _barplot_one_panel(
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
 
-    colors = colormap_top1(values)
+    if metric.lower() == "cremi_score":
+        colors = colormap_top1(values, descending=False)
+    else:
+        colors = colormap_top1(values)
 
     bars = ax.bar([k for k in ordered_keys], values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
@@ -40,32 +43,45 @@ def _barplot_one_panel(
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "seymour":
-        title = r"Fruit Fly Larva Brain (Nucleus Segmentation): FixMatch ($\mu$SAM-lm)"
+        model = r"UniMatch V2 ($\mu$SAM-em)"
+        title = f"Seymour:\n{model}"
     elif dataset_name == "mito_em":
-        title = r"MitoEM (Mitochondria Segmentation): $\mu$Match ($\mu$SAM-lm)"
+        title = f"MitoEM:\nMeanTeacher (SAM)"
     elif dataset_name == "cremi":
-        title = r"CREMI (Neuron Segmentation): FixMatch ($\mu$SAM-lm)"
+        title = f"CREMI:\nMeanTeacher (SAM)"
     else:
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('# of train data blocks', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.4)
+        ax.set_ylim(0, 1.3)
+        
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.0)
+        ax.set_ylim(0, 0.8)
     else:
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
-    ax.set_xticks(np.arange(len(values)))
-    ax.set_xticklabels(np.arange(1, len(values)+1), fontsize=FONT_SIZES["ticks"])
+    if dataset_name == "seymour":
+        labels = np.arange(1, 5, 1)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    elif dataset_name == "mito_em":
+        labels = np.arange(2, 9, 2)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    elif dataset_name == "cremi":
+        labels = np.arange(3, 13, 3)
+        ax.set_xticks(np.arange(len(ordered_keys)))
+        ax.set_xticklabels(labels, fontsize=FONT_SIZES["ticks"])
+    # ax.set_xticks(np.arange(len(values)))
+    # ax.set_xticklabels(np.arange(1, len(values)+1), fontsize=FONT_SIZES["ticks"])
 
 
 def plot_data_scaling(
@@ -76,8 +92,8 @@ def plot_data_scaling(
 ):
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=1,
-        figsize=(8, 12),
+        nrows=1, ncols=3,
+        figsize=(12, 4),
     )
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
@@ -88,8 +104,10 @@ def plot_data_scaling(
             dataset_name=dataset,
             metric=metric,
         )
+    fig.text(0.5, 0, 'Number of train data blocks', ha='center', fontsize=FONT_SIZES["xlabel"])
 
     fig.tight_layout()
+    plt.show()
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
@@ -117,5 +135,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="data_scaling_results.png",
+        save_path="data_scaling_results.pdf",
     )
