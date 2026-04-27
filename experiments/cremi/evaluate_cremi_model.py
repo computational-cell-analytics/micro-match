@@ -264,6 +264,7 @@ def evaluate_model(args):
     best_beta_idx = np.argmin(cs_beta)
     best_beta = multicut_betas[best_beta_idx]
 
+    # FIXME: evaluate best beta score on validation
     print(f"\nBest beta value: {np.round(best_beta, 2)} with average cremi score: {cs_beta[best_beta_idx]}")
     print("Evaluating all metrics for best beta value on all test datasets...")
 

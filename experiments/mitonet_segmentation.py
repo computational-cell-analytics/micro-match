@@ -60,44 +60,7 @@ def get_empanada_config():
 
 
 def adjust_size(input_volume, scale=None, is_segmentation=False, orig_shape=None):
-    """
-    ggf. meine Daten auf voxel size von MitoNet anpassen (10x10x10 sagt Chatty)
-    Rescale or resize a 2D/3D volume, using interpolation appropriate for images vs. label maps.
 
-    This function has two modes:
-
-    1) Rescaling (when ``orig_shape is None``):
-       - Uses ``skimage.transform.rescale`` with the provided ``scale``.
-
-    2) Resizing to a target shape (when ``orig_shape is not None``):
-       - Uses ``skimage.transform.resize`` to match ``orig_shape``.
-
-    For segmentation/label volumes (``is_segmentation=True``), nearest-neighbor interpolation
-    is used (``order=0`` and ``anti_aliasing=False``) to avoid creating non-integer labels.
-    For intensity images (``is_segmentation=False``), default interpolation is used.
-
-    Parameters
-    ----------
-    input_volume : np.ndarray
-        Input image/volume (2D or 3D). The output is cast back to ``input_volume.dtype``.
-    scale : float or sequence of float, optional
-        Scale factor(s) passed to ``rescale``. Required when ``orig_shape`` is None.
-        Examples: ``0.5`` to downsample by 2, or ``(1, 0.5, 0.5)`` for anisotropic scaling.
-    is_segmentation : bool, default=False
-        If True, treat ``input_volume`` as a label map and use nearest-neighbor interpolation.
-    orig_shape : tuple of int, optional
-        Target output shape passed to ``resize``. If provided, ``scale`` is ignored.
-
-    Returns
-    -------
-    np.ndarray
-        Rescaled/resized volume with the same dtype as the input.
-
-    Notes
-    -----
-    - ``preserve_range=True`` is used to avoid normalization to [0, 1] by scikit-image.
-    - For segmentation resizing, nearest-neighbor interpolation preserves label identities.
-    """
     if orig_shape is None:
         if is_segmentation:
             input_volume = rescale(
@@ -115,7 +78,7 @@ def adjust_size(input_volume, scale=None, is_segmentation=False, orig_shape=None
     return input_volume
 
 
-def segment_mitochondria(raw, visualize=False, scale=1, z_slice=None, args=None) -> dict:
+def segment_mitochondria(raw, args=None) -> dict:
 
     if args.scaler is not None:
         original_shape = raw.shape

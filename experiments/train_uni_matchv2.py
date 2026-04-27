@@ -9,15 +9,11 @@ import torch_em.self_training as self_training
 from micro_sam.training.util import identity
 
 from micro_match.util import get_unetr_model
-from micro_match.trainer import MicroMatchTrainer
-from micro_match.augmentation import MicroMatchAugmenters
-from micro_match.logger import MicroMatchTensorboardLogger
-from micro_match.loss import MicroMatchTrainingLoss, MicroMatchTrainingLossAndMetric
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from supervised_warmup import train_supervised, train_da_supervised
 
 
-def train_micro_match(args):
+def train_uni_matchv2(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
@@ -125,7 +121,7 @@ def train_micro_match(args):
         print("Load pretrained UNETR model from:", args.checkpoint)
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
 
     if args.ct_scheduler:
@@ -162,13 +158,13 @@ def train_micro_match(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = MicroMatchTrainingLoss()  # activation?
-    loss_and_metric = MicroMatchTrainingLossAndMetric()
+    loss = self_training.UniMatchv2Loss()
+    loss_and_metric = self_training.UniMatchv2LossAndMetric()
 
-    augmenters = MicroMatchAugmenters(args.ndim)
+    augmenters = torch_em.transform.UniMatchv2Augmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-    trainer = MicroMatchTrainer(
+    trainer = self_training.UniMatchv2Trainer(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
@@ -182,7 +178,7 @@ def train_micro_match(args):
         unsupervised_val_loader=unsup_val_loader,
         supervised_loss=loss,
         supervised_loss_and_metric=loss_and_metric,
-        logger=MicroMatchTensorboardLogger,
+        logger=self_training.UniMatchv2TensorboardLogger,
         mixed_precision=True,
         log_image_interval=100,
         compile_model=False,
@@ -267,16 +263,15 @@ if __name__ == "__main__":
 
     print("Start training with the following arguments:\n", args)
 
-    # if args.domain_adaptation:
-    #     assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
-    #     print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
-    #     train_da_supervised(args)
-    #     args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+    if args.domain_adaptation:
+        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
+        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
+        train_da_supervised(args)
+        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
-    # elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
-    #     print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
-    #     train_supervised(args)
-    #     args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
+        print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
+        train_supervised(args)
+        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
-    args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
-    train_micro_match(args)
+    train_uni_matchv2(args)
