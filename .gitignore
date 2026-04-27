@@ -21,3 +21,4 @@ experiments/logs
 .DS_Store
 
 mossy/
+evaluation/*.csv
