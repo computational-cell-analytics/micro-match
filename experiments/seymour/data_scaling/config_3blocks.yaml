@@ -1,0 +1,25 @@
+model_name : "micromatch-em-3blocks"  # micromatch-em
+unsup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised_3blocks/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/seymour/data_scaling"
+
+sup_warm_up_iterations: 1000
+ndim: 3
+backbone: "sam"
+model_type: "vit_b_em_organelles"
+complementary_dropout: True
+out_channels: 2
+boundary_transform: True
+patch_shape: [4, 512, 512]
+batch_size: 1
+n_iterations: 10000
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step: 5000
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_iterations: 0

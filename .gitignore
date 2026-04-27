@@ -1,0 +1,24 @@
+# Ignore other things
+__pycache__/
+micro_match.egg-info/
+*.png
+*.svg
+*.pdf
+
+checkpoints/
+logs/
+evaluation/
+*.tif
+*.h5
+*.zarr
+*.pt
+
+experiments/checkpoints
+experiments/logs
+
+*.out
+*.sh
+.DS_Store
+
+mossy/
+evaluation/*.csv

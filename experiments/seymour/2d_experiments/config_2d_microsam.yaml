@@ -1,0 +1,12 @@
+model_name : "unetr-microsam-lm"
+sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
+
+ndim: 2
+backbone: "sam"
+model_type: "vit_b_lm"
+patch_shape: [1, 512, 512]
+batch_size: 4
+n_iterations: 10000

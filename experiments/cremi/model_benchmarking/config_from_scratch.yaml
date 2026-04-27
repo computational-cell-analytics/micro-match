@@ -1,0 +1,12 @@
+model_name : "unet-from-scratch"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/"
+raw_key: raw
+label_key: labels/neurons
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/cremi/model_benchmarking"
+
+ndim: 3
+out_channels: 3
+affinity_transform: True
+patch_shape: [24, 512, 512]
+batch_size: 2
+n_iterations: 10000
