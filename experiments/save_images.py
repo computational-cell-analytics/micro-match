@@ -2,7 +2,6 @@ import z5py
 import h5py
 import numpy as np
 import napari
-from glob import glob
 import os
 from skimage.segmentation import find_boundaries
 
@@ -51,7 +50,7 @@ def _find_boundaries(labels_2d):
     """Detect boundaries in a 2D label image using skimage and return as yellow RGBA with transparent background."""
     labels_2d = np.asarray(labels_2d, dtype=np.int32)
     boundaries = find_boundaries(labels_2d, mode='thick')
-    
+
     # Create RGBA image with yellow boundaries (255, 255, 0, 255) on transparent background (0, 0, 0, 0)
     rgba_boundaries = np.zeros((*boundaries.shape, 4), dtype=np.uint8)
     rgba_boundaries[boundaries, 0] = 255  # Red channel
@@ -59,23 +58,25 @@ def _find_boundaries(labels_2d):
     rgba_boundaries[boundaries, 2] = 0    # Blue channel
     rgba_boundaries[boundaries, 3] = 255  # Alpha channel (opaque for boundaries)
     # Background stays at (0, 0, 0, 0) which is transparent
-    
+
     return rgba_boundaries
 
 
 def view_more_models(file_name, dataset, models, z_slice=None, output_path=None, visualize=True):
 
+    input_path = "/Users/marei/git-repositories/micro-match/experiments"
+
     if dataset != "seymour":
-        raw_path = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation/predictions/test/{file_name}.n5"
+        raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/test/{file_name}.n5"
         with z5py.File(raw_path, 'r') as f:
             raw = f['raw'][:]
             labels = f['labels'][:]
     else:
-        raw_path = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation/predictions/{models[0]}/{file_name}.h5"
+        raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{models[0]}/{file_name}.h5"
         with h5py.File(raw_path, 'r') as f:
             raw = f['raw'][:]
-            labels = f['labels'][:]    
-    
+            labels = f['labels'][:]
+
     # For mito_em dataset, only use the first 64 z-slices and 512x512 spatial crop
     if dataset == "mito_em":
         raw = raw[:64, :512, :512]
@@ -83,10 +84,16 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
     elif dataset == "cremi":
         raw = raw[:, :512, :512]
         labels = labels[:, :512, :512]
-    if z_slice is not None: # save as .png
-        napari.utils.io.imsave(f"{output_path}/raw_{file_name}_z{z_slice}.png", _to_uint8_for_png(raw[z_slice]))
-        napari.utils.io.imsave(f"{output_path}/labels_{file_name}_z{z_slice}.png", _to_uint8_for_png(labels[z_slice], is_label=True))
-        
+    if z_slice is not None:  # save as .png
+        napari.utils.io.imsave(
+            f"{output_path}/raw_{file_name}_z{z_slice}.png",
+            _to_uint8_for_png(raw[z_slice]),
+        )
+        napari.utils.io.imsave(
+            f"{output_path}/labels_{file_name}_z{z_slice}.png",
+            _to_uint8_for_png(labels[z_slice], is_label=True),
+        )
+
         # Also save label boundaries
         label_boundaries = _find_boundaries(labels[z_slice])
         napari.utils.io.imsave(f"{output_path}/labels_boundaries_{file_name}_z{z_slice}.png", label_boundaries)
@@ -97,41 +104,59 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
         v.add_image(labels, name='labels')
 
     for model in models:
-        with h5py.File(f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5", 'r') as f_pred:
+        with h5py.File(
+            f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5",
+            "r",
+        ) as f_pred:
             pred = f_pred['pred'][:]
             seg = f_pred['seg'][:]
-        
+
         # Apply same crop for mito_em dataset
         if dataset == "mito_em":
             seg = seg[:64, :512, :512]
         elif dataset == "cremi":
             seg = seg[:, :512, :512]
 
-
-        if z_slice is not None: # save as .png
+        if z_slice is not None:  # save as .png
             if dataset == "cremi":
                 pred_z_slice = pred[0, z_slice, :, :]
                 pred_y_slice = pred[1, z_slice, :, :]
                 pred_x_slice = pred[2, z_slice, :, :]
-                napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_predz.png", _to_uint8_for_png(pred_z_slice))
-                napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_predy.png", _to_uint8_for_png(pred_y_slice))
-                napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_predx.png", _to_uint8_for_png(pred_x_slice))
+                napari.utils.io.imsave(
+                    f"{output_path}/{model}_{file_name}_z{z_slice}_predz.png",
+                    _to_uint8_for_png(pred_z_slice),
+                )
+                napari.utils.io.imsave(
+                    f"{output_path}/{model}_{file_name}_z{z_slice}_predy.png",
+                    _to_uint8_for_png(pred_y_slice),
+                )
+                napari.utils.io.imsave(
+                    f"{output_path}/{model}_{file_name}_z{z_slice}_predx.png",
+                    _to_uint8_for_png(pred_x_slice),
+                )
             else:
                 pred_1_slice = pred[0, z_slice, :, :]
                 pred_2_slice = pred[1, z_slice, :, :]
-                napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_pred1.png", _to_uint8_for_png(pred_1_slice))
-                napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_pred2.png", _to_uint8_for_png(pred_2_slice))
+                napari.utils.io.imsave(
+                    f"{output_path}/{model}_{file_name}_z{z_slice}_pred1.png",
+                    _to_uint8_for_png(pred_1_slice),
+                )
+                napari.utils.io.imsave(
+                    f"{output_path}/{model}_{file_name}_z{z_slice}_pred2.png",
+                    _to_uint8_for_png(pred_2_slice),
+                )
             seg_slice = seg[z_slice]
             napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_seg.png", _labels_to_rgb(seg_slice))
         if visualize:
             v.add_labels(seg, name=model)
-    
+
     if visualize:
         napari.run()
 
 
 if __name__ == "__main__":
-    input_path = "/Users/marei/fruit-fly-data/igor-the-larva/segmentation/nucleus_segmentation/data/train_data_backup/data_block_26.h5"
+    input_path = "/Users/marei/fruit-fly-data/igor-the-larva/segmentation\
+        /nucleus_segmentation/data/train_data_backup/data_block_26.h5"
     file_name = os.path.splitext(os.path.basename(input_path))[0]
 
     with h5py.File(input_path, 'r') as f:
@@ -145,7 +170,7 @@ if __name__ == "__main__":
     # breakpoint()
 
     z_slice = 63
-    output_path = f"/Users/marei/git-repositories/micro-match/experiments/plotting/images"
+    output_path = "/Users/marei/git-repositories/micro-match/experiments/plotting/images"
     if not os.path.exists(output_path):
         os.makedirs(output_path)
 

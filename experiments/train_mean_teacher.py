@@ -9,7 +9,6 @@ from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
-from micro_match.augmentation import MeanTeacherAugmenters
 from supervised_warmup import train_supervised, train_da_supervised
 
 
@@ -135,7 +134,7 @@ def train_mean_teacher(args):
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
             reinit_teacher = False
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
