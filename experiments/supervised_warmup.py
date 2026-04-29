@@ -12,8 +12,9 @@ def train_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        print("use identity transform")
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        raw_transform = lambda x: x.astype("float32") / 255.0
+    elif args.backbone is not None:
         raw_transform = identity
     else:
         raw_transform = None
@@ -109,8 +110,9 @@ def train_da_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        print("use identity transform")
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        raw_transform = lambda x: x.astype("float32") / 255.0
+    elif args.backbone is not None:
         raw_transform = identity
     else:
         raw_transform = None
