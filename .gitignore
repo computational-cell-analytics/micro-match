@@ -22,3 +22,5 @@ experiments/logs
 
 mossy/
 evaluation/*.csv
+
+CLAUDE.md
