@@ -13,7 +13,7 @@ from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, symmetric_best_dice_score, mean_segmentation_accuracy
+from elf.evaluation import matching, mean_segmentation_accuracy
 
 
 def load_model(args):

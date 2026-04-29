@@ -1,8 +1,8 @@
 model_name : "unetr-dinov3"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/cremi/3d_experiments"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/cremi/model_benchmarking"
 
 ndim: 3
 backbone: "dinov3"

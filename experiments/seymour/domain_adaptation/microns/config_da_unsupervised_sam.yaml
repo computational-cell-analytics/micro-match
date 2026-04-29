@@ -1,12 +1,12 @@
 model_name : "unimatch-sam-da-unsupervised-ct05"
-unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/microns/unsupervised/"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/microns/unsupervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/seymour/domain_adaptation/microns"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/domain_adaptation/microns"
 
 domain_adaptation: True
 sup_warm_up_iterations: 25000
-da_sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised_4blocks/"
+da_sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised_4blocks/"
 da_raw_key: raw
 da_label_key: labels/nuclei
 
@@ -23,4 +23,4 @@ n_samples_train: 500
 n_samples_val: 50
 confidence_threshold: 0.5
 
-eval_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/microns/supervised/"
+eval_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/microns/supervised/"
