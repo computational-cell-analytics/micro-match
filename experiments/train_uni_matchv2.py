@@ -11,6 +11,7 @@ from micro_sam.training.util import identity
 from micro_match.util import get_unetr_model
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from supervised_warmup import train_supervised, train_da_supervised
+from intensity_augmenters import get_unimatchv2_intensity_augmenters
 
 
 def train_uni_matchv2(args):
@@ -166,7 +167,10 @@ def train_uni_matchv2(args):
     loss = self_training.UniMatchv2Loss()
     loss_and_metric = self_training.UniMatchv2LossAndMetric()
 
-    augmenters = torch_em.transform.UniMatchv2Augmenters(args.ndim)
+    if args.affinity_transform:
+        augmenters = get_unimatchv2_intensity_augmenters(args.ndim)
+    else:
+        augmenters = torch_em.transform.UniMatchv2Augmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = self_training.UniMatchv2Trainer(

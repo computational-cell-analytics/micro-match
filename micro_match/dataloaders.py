@@ -1,5 +1,7 @@
 import torch
 import torch_em
+import kornia.augmentation as K
+from torch_em.transform.augmentation import KorniaAugmentationPipeline
 from torch_em.transform.label import PerObjectDistanceTransform
 
 
@@ -18,7 +20,7 @@ def get_supervised_loader(
     add_affinity_transform=False,
     label_dtype=torch.float32,
 ):
-    # add affinities
+
     if add_boundary_transform:
         label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
     elif add_distance_transform:
@@ -36,6 +38,14 @@ def get_supervised_loader(
     else:
         label_transform = torch_em.transform.label.connected_components
 
+    if add_affinity_transform:
+        transform = KorniaAugmentationPipeline(
+            K.RandomGaussianBlur(kernel_size=(3, 3), sigma=(0.1, 1.0), p=0.5),
+            K.RandomGaussianNoise(mean=0.0, std=0.1, p=0.5),
+        )
+    else:
+        transform = None  # torch_em default
+
     num_workers = 4 * batch_size
 
     sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
@@ -52,7 +62,7 @@ def get_supervised_loader(
         is_seg_dataset=True,
         raw_transform=raw_transform,
         label_transform=label_transform,
-        transform=None,  # default transforms
+        transform=transform,
         num_workers=num_workers,
         shuffle=True,
         n_samples=n_samples,

@@ -10,6 +10,7 @@ from micro_sam.training.util import identity
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
 from supervised_warmup import train_supervised
+from intensity_augmenters import get_fixmatch_intensity_augmenters
 
 
 def train_fix_match(args):
@@ -166,7 +167,10 @@ def train_fix_match(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = self_training.invertible_augmentations.FixMatchAugmenters(args.ndim)
+    if args.affinity_transform:
+        augmenters = get_fixmatch_intensity_augmenters(args.ndim)
+    else:
+        augmenters = self_training.invertible_augmentations.FixMatchAugmenters(args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
