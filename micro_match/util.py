@@ -16,12 +16,16 @@ from torch_em.transform.raw import normalize_percentile
 
 def normalize_to_0_1(raw):
     raw = normalize_percentile(raw)
+    if torch.is_tensor(raw):
+        return torch.clamp(raw, 0, 1)
     raw = np.clip(raw, 0, 1)
     return raw
 
 def normalize_to_0_255(raw):
     raw = normalize_to_0_1(raw)
-    return raw * 255
+    raw = raw * 255.0
+    print("min: ", raw.min(), "max: ", raw.max())
+    return raw
 
 
 def _get_dinov2_checkpoint(model_type: str):

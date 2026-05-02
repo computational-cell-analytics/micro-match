@@ -7,13 +7,13 @@ from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, A
 from torch_em.transform.label import PerObjectDistanceTransform
 from micro_sam.training.util import identity
 from torchvision import transforms
-
+from micro_match.util import normalize_to_0_1
 
 def identity_transform(raw, labels):
     return raw, labels
 
 
-def get_affinity_augmentations(
+def get_intensity_augmentations(
     p: float = 0.75,
     norm: Optional[Callable] = None,
     blur_kwargs: Optional[Dict] = None,
@@ -33,11 +33,9 @@ def get_affinity_augmentations(
     Returns:
         The raw transformation with augmentations.
     """
-    if norm is None:
-        norm = normalize
 
     aug1 = transforms.Compose([
-        norm,
+        normalize_to_0_1,
         transforms.RandomApply([GaussianBlur(**({} if blur_kwargs is None else blur_kwargs))], p=p),
         transforms.RandomApply([AdditiveGaussianNoise(**({} if noise_kwargs is None else noise_kwargs))], p=p)
     ])
@@ -81,7 +79,7 @@ def get_supervised_loader(
 
     if add_affinity_transform:
         transform = identity_transform  # No geometrical augmentations for affinity transform, since it can mess with directions
-        raw_transform = get_affinity_augmentations(p=0.75, norm=raw_transform, blur_kwargs={"sigma": (0.1, 1.0)}, noise_kwargs={})
+        raw_transform = get_intensity_augmentations(p=0.75, norm=raw_transform, blur_kwargs={"sigma": (0.1, 1.0)}, noise_kwargs={})
     else:
         transform = None  # torch_em default
 
