@@ -3,14 +3,25 @@ import pooch
 import warnings
 from typing import Literal
 from functools import partial
+import numpy as np
 
 import torch
-
 import micro_sam
 from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
+from torch_em.transform.raw import normalize_percentile
+
+
+def normalize_to_0_1(raw):
+    raw = normalize_percentile(raw)
+    raw = np.clip(raw, 0, 1)
+    return raw
+
+def normalize_to_0_255(raw):
+    raw = normalize_to_0_1(raw)
+    return raw * 255
 
 
 def _get_dinov2_checkpoint(model_type: str):

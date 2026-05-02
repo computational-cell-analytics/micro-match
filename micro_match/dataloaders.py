@@ -1,8 +1,49 @@
+from typing import Callable, Dict, Optional
 import torch
 import torch_em
 import kornia.augmentation as K
 from torch_em.transform.augmentation import KorniaAugmentationPipeline
+from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, AdditiveGaussianNoise
 from torch_em.transform.label import PerObjectDistanceTransform
+from micro_sam.training.util import identity
+from torchvision import transforms
+
+
+def identity_transform(raw, labels):
+    return raw, labels
+
+
+def get_affinity_augmentations(
+    p: float = 0.75,
+    norm: Optional[Callable] = None,
+    blur_kwargs: Optional[Dict] = None,
+    noise_kwargs: Optional[Dict] = None,
+) -> Callable:
+    """Get the default augmentations for training with affinities.
+
+    The default values for the augmentations are designed for an image with pixel values in range [0, 1].
+    By default, a normalization transformation is applied for this reason.
+
+    Args:
+        p: The probability for applying the individual intensity transformations.
+        norm: The normalization function.
+        blur_kwargs: The keyword arguments for `GaussianBlur`.
+        noise_kwargs: The keyword arguments for `GaussianNoise`.
+
+    Returns:
+        The raw transformation with augmentations.
+    """
+    if norm is None:
+        norm = normalize
+
+    aug1 = transforms.Compose([
+        norm,
+        transforms.RandomApply([GaussianBlur(**({} if blur_kwargs is None else blur_kwargs))], p=p),
+        transforms.RandomApply([AdditiveGaussianNoise(**({} if noise_kwargs is None else noise_kwargs))], p=p)
+    ])
+
+    aug2 = None
+    return get_raw_transform(normalizer=norm, augmentation1=aug1, augmentation2=aug2)
 
 
 def get_supervised_loader(
@@ -39,10 +80,8 @@ def get_supervised_loader(
         label_transform = torch_em.transform.label.connected_components
 
     if add_affinity_transform:
-        transform = KorniaAugmentationPipeline(
-            K.RandomGaussianBlur(kernel_size=(3, 3), sigma=(0.1, 1.0), p=0.5),
-            K.RandomGaussianNoise(mean=0.0, std=0.1, p=0.5),
-        )
+        transform = identity_transform  # No geometrical augmentations for affinity transform, since it can mess with directions
+        raw_transform = get_affinity_augmentations(p=0.75, norm=raw_transform, blur_kwargs={"sigma": (0.1, 1.0)}, noise_kwargs={})
     else:
         transform = None  # torch_em default
 

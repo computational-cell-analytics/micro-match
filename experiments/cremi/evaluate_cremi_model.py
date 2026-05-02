@@ -1,4 +1,5 @@
 from typing import Any, Dict
+import shutil
 import torch
 import z5py
 import h5py
@@ -214,72 +215,85 @@ def export_average_results(all_scores, args):
     export_results(avg_scores, "all-averaged", args)
 
 
+def predict_and_cache(paths, pred_dir, model, args):
+    """Run inference on all paths and cache predictions; skip if already on disk."""
+    os.makedirs(pred_dir, exist_ok=True)
+    for path in paths:
+        ds_name = os.path.basename(path).split(".")[0]
+        pred_path = os.path.join(pred_dir, f"{ds_name}.h5")
+        if os.path.exists(pred_path):
+            print(f"Prediction already cached for {ds_name}, skipping.")
+            continue
+        print(f"Predict and save prediction for {ds_name}")
+        with z5py.File(path, 'r') as f:
+            raw = f[args.raw_key][:].astype(np.float32)
+        pred = predict(raw, model, args)
+        with h5py.File(pred_path, 'w') as f:
+            f.create_dataset("pred", data=pred, compression='gzip')
+
+
+def grid_search_beta(paths, pred_dir, label_key, multicut_betas):
+    """Return the beta minimising average CREMI score across paths."""
+    cs_beta = []
+    for beta in multicut_betas:
+        print(f"Beta = {np.round(beta, 2)}")
+        cs_blocks = []
+        for path in paths:
+            ds_name = os.path.basename(path).split(".")[0]
+            with z5py.File(path, 'r') as f:
+                labels = f[label_key][:]
+            with h5py.File(os.path.join(pred_dir, f"{ds_name}.h5"), 'r') as f:
+                pred = f["pred"][:]
+            seg = segment_with_multicut(pred, beta)
+            _, _, _, cs = cremi_score(segmentation=seg, groundtruth=labels)
+            print(f"  cremi score for {ds_name}: {cs}")
+            cs_blocks.append(cs)
+        avg_cs = np.mean(cs_blocks)
+        print(f"Average cremi score for beta {np.round(beta, 2)}: {avg_cs}")
+        cs_beta.append(avg_cs)
+
+    best_idx = np.argmin(cs_beta)
+    return multicut_betas[best_idx], cs_beta[best_idx]
+
+
 def evaluate_model(args):
     model = load_model(args)
 
+    base_pred_dir = os.path.join(args.output_dir, "evaluation", "predictions", args.model_name)
+    val_pred_dir = os.path.join(base_pred_dir, "val")
+    test_pred_dir = os.path.join(base_pred_dir, "test")
+
+    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
     test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
 
     multicut_betas = np.arange(0.5, 0.95, 0.05)
     print(f"Testing multicut beta values: {multicut_betas}")
 
-    cs_beta = []
-    for i in range(len(multicut_betas)):
-        beta = multicut_betas[i]
-        print(f"Beta = {np.round(beta, 2)}")
+    # Phase 1: grid search on validation set to find best beta
+    print("\n--- Phase 1: Beta grid search on validation set ---")
+    predict_and_cache(val_paths, val_pred_dir, model, args)
+    best_beta, best_val_cs = grid_search_beta(val_paths, val_pred_dir, args.label_key, multicut_betas)
+    print(f"\nBest beta: {np.round(best_beta, 2)} (val CREMI score: {best_val_cs})")
+    shutil.rmtree(val_pred_dir)
 
-        cs_blocks = []
-        for path in test_paths:
-            print("Processing:", path)
-            ds_name = os.path.basename(path).split(".")[0]
-
-            with z5py.File(path, 'r') as f:
-                raw = f[args.raw_key][:].astype(np.float32)
-                labels = f[args.label_key][:]
-
-            # always compute and store pred in first loop; then only load prediction
-            if i == 0:
-                print("Predict and save prediction")
-                pred = predict(raw, model, args)
-                export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
-                os.makedirs(export_path, exist_ok=True)
-                with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w') as f:
-                    f.create_dataset("pred", data=pred, compression='gzip')
-            else:
-                print("Load prediction")
-                with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
-                    pred = f["pred"][:]
-
-            print(f"Segmenting with multicut, beta={np.round(beta, 2)}...")
-            seg = segment_with_multicut(pred, beta)
-            vis, vim, ari, cs = cremi_score(segmentation=seg, groundtruth=labels)
-            print(f"cremi score for {ds_name}: {cs}")
-            cs_blocks.append(cs)
-
-        avg_cs_blocks = np.mean(cs_blocks)
-        print(f"Average cremi score for beta {np.round(beta, 2)}: {avg_cs_blocks}")
-        cs_beta.append(avg_cs_blocks)
-
-    # find best beta value
-    print("Finding best beta value...", cs_beta)
-    best_beta_idx = np.argmin(cs_beta)
-    best_beta = multicut_betas[best_beta_idx]
-
-    # FIXME: evaluate best beta score on validation
-    print(f"\nBest beta value: {np.round(best_beta, 2)} with average cremi score: {cs_beta[best_beta_idx]}")
-    print("Evaluating all metrics for best beta value on all test datasets...")
+    # Phase 2: evaluate on test set with best beta
+    print(f"\n--- Phase 2: Evaluation on test set with best beta ({np.round(best_beta, 2)}) ---")
+    predict_and_cache(test_paths, test_pred_dir, model, args)
 
     all_scores = []
-    # compute all metrics for best beta
     for path in test_paths:
         ds_name = os.path.basename(path).split(".")[0]
+        pred_path = os.path.join(test_pred_dir, f"{ds_name}.h5")
 
         with z5py.File(path, 'r') as f:
             labels = f[args.label_key][:]
-        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
+        with h5py.File(pred_path, 'r') as f:
             pred = f["pred"][:]
 
         seg = segment_with_multicut(pred, best_beta)
-        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'a') as f:
+        with h5py.File(pred_path, 'a') as f:
+            if "seg" in f:
+                del f["seg"]
             f.create_dataset("seg", data=seg, compression='gzip')
 
         if args.no_export:
@@ -287,10 +301,9 @@ def evaluate_model(args):
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
-
         export_name = f"{ds_name}_beta{np.round(best_beta, 2)}"
         export_results(metrics_dict, export_name, args)
-    # Calculate and export average scores across all files
+
     if all_scores and not args.no_export:
         export_average_results(all_scores, args)
 

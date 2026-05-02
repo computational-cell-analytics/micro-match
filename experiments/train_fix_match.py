@@ -5,10 +5,9 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model, get_unetr_model
+from micro_match.util import get_unet_model, get_unetr_model, normalize_to_0_1, normalize_to_0_255
 from supervised_warmup import train_supervised
 from intensity_augmenters import get_fixmatch_intensity_augmenters
 
@@ -18,9 +17,9 @@ def train_fix_match(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     if args.backbone in ("sam2", "dinov2", "dinov3"):
-        raw_transform = lambda x: x.astype("float32") / 255.0
+        raw_transform = normalize_to_0_1
     elif args.backbone is not None:
-        raw_transform = identity
+        raw_transform = normalize_to_0_255
     else:
         raw_transform = None
 
@@ -128,7 +127,7 @@ def train_fix_match(args):
             print("Fix Match training initialized from UNET source model:", args.checkpoint)
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
