@@ -17,7 +17,7 @@ import elf.segmentation.multicut as mc
 import elf.segmentation.features as feats
 import elf.segmentation.watershed as ws
 
-from micro_match.util import get_unetr_model, get_unet_model
+from micro_match.util import get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
@@ -54,8 +54,10 @@ def predict(data, model, args):
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
     print(f"halo: {halo}, block shape: {block_shape}")
 
-    if args.backbone is not None:
-        preprocess_3d = identity
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        preprocess_3d = normalize_percentile_to_0_1
+    elif args.backbone is not None:
+        preprocess_3d = normalize_percentile_to_0_255
     else:
         preprocess_3d = None
 

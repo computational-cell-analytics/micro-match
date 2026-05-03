@@ -49,7 +49,7 @@ class IntensityOnlyAugmenter(torch.nn.Module):
         return x
 
 
-def _build_intensity_augmentations(aug_dict: dict, ndim: int, p: float) -> K.AugmentationSequential:
+def _get_intensity_augmentations(aug_dict: dict, ndim: int, p: float) -> K.AugmentationSequential:
     transforms_list = []
     for trafo, kwargs in aug_dict.items():
         assert trafo in dir(K), f"{trafo} not found in kornia.augmentation"
@@ -65,13 +65,13 @@ def _build_intensity_augmentations(aug_dict: dict, ndim: int, p: float) -> K.Aug
 
 def _weak_augmenter(ndim: int, p: float) -> IntensityOnlyAugmenter:
     return IntensityOnlyAugmenter(
-        _build_intensity_augmentations(WEAK_INTENSITY_AUGMENTATIONS["intensity"], ndim, p)
+        _get_intensity_augmentations(WEAK_INTENSITY_AUGMENTATIONS["intensity"], ndim, p)
     )
 
 
 def _strong_augmenter(ndim: int, p: float) -> IntensityOnlyAugmenter:
     return IntensityOnlyAugmenter(
-        _build_intensity_augmentations(STRONG_INTENSITY_AUGMENTATIONS["intensity"], ndim, p)
+        _get_intensity_augmentations(STRONG_INTENSITY_AUGMENTATIONS["intensity"], ndim, p)
     )
 
 

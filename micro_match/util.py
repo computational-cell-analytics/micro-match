@@ -14,17 +14,21 @@ from torch_em.model import UNet2d, AnisotropicUNet
 from torch_em.transform.raw import normalize_percentile
 
 
-def normalize_to_0_1(raw):
+def normalize_percentile_to_0_1(raw):
     raw = normalize_percentile(raw)
     if torch.is_tensor(raw):
         return torch.clamp(raw, 0, 1)
     raw = np.clip(raw, 0, 1)
     return raw
 
-def normalize_to_0_255(raw):
+def normalize_percentile_to_0_255(raw):
     raw = normalize_to_0_1(raw)
     raw = raw * 255.0
-    print("min: ", raw.min(), "max: ", raw.max())
+    return raw
+
+def normalize_to_0_255(raw):
+    raw = normalize(raw)
+    raw = raw * 255.0
     return raw
 
 
