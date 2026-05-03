@@ -11,7 +11,7 @@ from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
-from torch_em.transform.raw import normalize_percentile
+from torch_em.transform.raw import normalize_percentile, normalize
 
 
 def normalize_percentile_to_0_1(raw):
@@ -22,7 +22,7 @@ def normalize_percentile_to_0_1(raw):
     return raw
 
 def normalize_percentile_to_0_255(raw):
-    raw = normalize_to_0_1(raw)
+    raw = normalize_percentile_to_0_1(raw)
     raw = raw * 255.0
     return raw
 

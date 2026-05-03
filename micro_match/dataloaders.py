@@ -7,7 +7,7 @@ from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, A
 from torch_em.transform.label import PerObjectDistanceTransform
 from micro_sam.training.util import identity
 from torchvision import transforms
-from micro_match.util import normalize_percentile_to_0_1, nonormalize_percentile_to_0_255, normalize_to_0_255
+from micro_match.util import normalize_percentile_to_0_1, normalize_percentile_to_0_255, normalize_to_0_255
 
 def identity_transform(raw, labels):
     return raw, labels
@@ -33,7 +33,7 @@ def get_intensity_augmentations(
     Returns:
         The raw transformation with augmentations.
     """
-    if norm == nonormalize_percentile_to_0_255:
+    if norm == normalize_percentile_to_0_255:
         normalizer = normalize_to_0_255
     else:
         normalizer = normalize
