@@ -18,10 +18,13 @@ def train_mean_teacher(args):
 
     if args.backbone in ("sam2", "dinov2", "dinov3"):
         raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
     elif args.backbone is not None:
         raw_transform = normalize_percentile_to_0_255
+        clip_max = 255
     else:
         raw_transform = None
+        clip_max = None
 
     transforms = [
         args.boundary_transform,
@@ -177,7 +180,7 @@ def train_mean_teacher(args):
     if args.affinity_transform:
         augmenters = get_mean_teacher_intensity_augmenters(args.ndim)
     else:
-        augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim)
+        augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 

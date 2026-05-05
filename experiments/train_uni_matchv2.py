@@ -19,8 +19,10 @@ def train_uni_matchv2(args):
 
     if args.backbone in ("sam2", "dinov2", "dinov3"):
         raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
     else:
         raw_transform = normalize_percentile_to_0_255
+        clip_max = 255
 
     transforms = [
         args.boundary_transform,
@@ -169,7 +171,7 @@ def train_uni_matchv2(args):
     if args.affinity_transform:
         augmenters = get_unimatchv2_intensity_augmenters(args.ndim)
     else:
-        augmenters = torch_em.transform.UniMatchv2Augmenters(args.ndim)
+        augmenters = torch_em.transform.UniMatchv2Augmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = self_training.UniMatchv2Trainer(

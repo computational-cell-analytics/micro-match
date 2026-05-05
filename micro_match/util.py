@@ -21,6 +21,9 @@ def normalize_percentile_to_0_1(raw):
     raw = np.clip(raw, 0, 1)
     return raw
 
+def normalize_to_0_1(raw):
+    return normalize_percentile_to_0_1(raw)
+
 def normalize_percentile_to_0_255(raw):
     raw = normalize_percentile_to_0_1(raw)
     raw = raw * 255.0
