@@ -1,5 +1,6 @@
 import os
 from glob import glob
+from pathlib import Path
 import numpy as np
 import configargparse
 import torch
@@ -170,12 +171,13 @@ def train_fix_match(args):
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
     if args.affinity_transform:
-        augmenters = get_fixmatch_intensity_augmenters(args.ndim)
+        print("Use only intensity augmentations")
+        augmenters = get_fixmatch_intensity_augmenters(args.ndim, clip_max=clip_max)
     else:
         augmenters = self_training.invertible_augmentations.FixMatchAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-    breakpoint()
+
     trainer = self_training.FixMatchTrainerWithInvertibleAugmentations(
         name=args.model_name,
         model=model,
@@ -259,9 +261,17 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_iterations > 0:
+    warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    if args.checkpoint is None and args.sup_warm_up_iterations > 0:
+        args.checkpoint = warmup_ckpt
+
+    if args.checkpoint is not None and Path(args.checkpoint).exists():
+        print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
+
+    elif args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     train_fix_match(args)

@@ -1,5 +1,6 @@
 import os
 from glob import glob
+from pathlib import Path
 import numpy as np
 import configargparse
 import torch
@@ -178,7 +179,8 @@ def train_mean_teacher(args):
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
     if args.affinity_transform:
-        augmenters = get_mean_teacher_intensity_augmenters(args.ndim)
+        print("Use only intensity augmentations")
+        augmenters = get_mean_teacher_intensity_augmenters(ndim=args.ndim, clip_max=clip_max)
     else:
         augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
@@ -277,16 +279,23 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.domain_adaptation:
+    warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    if args.checkpoint is None and (args.domain_adaptation or args.sup_warm_up_iterations > 0):
+        args.checkpoint = warmup_ckpt
+
+    if args.checkpoint is not None and Path(args.checkpoint).exists():
+        print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
+
+    elif args.domain_adaptation:
         assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
         print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
         train_da_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
-    args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
     train_mean_teacher(args)
