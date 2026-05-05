@@ -244,3 +244,40 @@ def get_unet_model(
         final_activation=final_activation,
     )
     return model
+
+
+def get_unetr_model_wo_range_checks(
+    ndim: int = 2,
+    backbone: Literal["sam", "sam2", "sam3", "dinov2", "dinov3"] = "sam",
+    model_type: str = "vit_b_em_organelles",
+    out_channels: int = 1,
+    init_decoder: bool = False,
+    final_activation="Sigmoid",
+):
+    # Get the model class.
+    if ndim == 2:
+        model_class = UNETR2D
+    else:
+        model_class = partial(UNETR3D, use_strip_pooling=False)
+
+    # Load the model
+    model = model_class(
+        img_size=518 if backbone == "dinov2" else 1024,
+        backbone=backbone,
+        encoder=_get_vit_type(model_type),
+        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
+        out_channels=out_channels,
+        resize_input=True,
+        final_activation=final_activation,
+        use_skip_connection=False,
+        use_conv_transpose=False,
+        use_sam_stats="sam" in backbone,
+        use_dino_stats="dino" in backbone,
+        embed_dim=_get_embed_dim(backbone=backbone),
+        perform_range_checks=False,
+    )
+
+    if init_decoder and ndim == 2:
+        model = _init_microsam_decoder(model, backbone, model_type, out_channels)
+
+    return model

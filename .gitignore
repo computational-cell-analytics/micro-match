@@ -24,3 +24,4 @@ mossy/
 evaluation/*.csv
 
 CLAUDE.md
+.claude/
