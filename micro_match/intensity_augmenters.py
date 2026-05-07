@@ -10,20 +10,31 @@ from torch_em.transform.invertible_augmentations import (
 )
 
 
+# WEAK_INTENSITY_AUGMENTATIONS = {
+#     "intensity": {
+#         "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
+#         "RandomGaussianNoise": {"mean": 0.0, "std": 0.05},
+#     },
+#     "geometrical": {}
+# }
+
+# STRONG_INTENSITY_AUGMENTATIONS = {
 WEAK_INTENSITY_AUGMENTATIONS = {
     "intensity": {
-        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
-        "RandomGaussianNoise": {"mean": 0.0, "std": 0.05},
+        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.5, 1.5)},
+        # "RandomGamma": {"gamma": (0.9, 1.0)},
+        "RandomBrightness": {"brightness": (0.9, 1.1)},
+        "RandomGaussianNoise": {"mean": 0.0, "std": 0.2},
     },
     "geometrical": {}
 }
 
-STRONG_INTENSITY_AUGMENTATIONS = {
+STRONG_INTENSITY_AUGMENTATIONS = {  # stronger!
     "intensity": {
-        "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.5, 1.5)},
-        "RandomGaussianNoise": {"mean": 0.0, "std": 0.1},
-        "RandomGamma": {"gamma": (0.9, 1.0)},
-        "RandomBrightness": {"brightness": (0.9, 1.1)},
+        "RandomGaussianBlur": {"kernel_size": (5, 5), "sigma": (1.0, 3)},
+        # "RandomGamma": {"gamma": (0.8, 1.0)},
+        "RandomBrightness": {"brightness": (0.6, 1.4)},
+        "RandomGaussianNoise": {"mean": 0.0, "std": 0.5},
     },
     "geometrical": {}
 }
@@ -45,7 +56,10 @@ class IntensityOnlyAugmenter(torch.nn.Module):
         pass
 
     def transform(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.intensity_transforms(x)
+        if self.clip_max is not None and self.clip_max > 1.0:
+            x = self.intensity_transforms(x / self.clip_max) * self.clip_max
+        else:
+            x = self.intensity_transforms(x)
         if self.clip_max is not None:
             x = torch.clamp(x, 0.0, self.clip_max)
         return x

@@ -10,7 +10,7 @@ from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_unetr_model_wo_range_checks
-from supervised_warmup import train_supervised
+
 
 def train_supervised(args):
 

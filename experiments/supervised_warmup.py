@@ -15,7 +15,7 @@ def train_supervised(args):
     elif args.backbone is not None:
         raw_transform = normalize_percentile_to_0_255
     else:
-        raw_transform = None
+        raw_transform = normalize_percentile_to_0_1
 
     transforms = [
         args.boundary_transform,
@@ -113,7 +113,7 @@ def train_da_supervised(args):
     elif args.backbone is not None:
         raw_transform = normalize_percentile_to_0_255
     else:
-        raw_transform = None
+        raw_transform = normalize_percentile_to_0_1
 
     transforms = [
         args.boundary_transform,

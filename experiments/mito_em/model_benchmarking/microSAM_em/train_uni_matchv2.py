@@ -11,7 +11,7 @@ from micro_sam.training.util import identity
 
 from micro_match.util import get_unetr_model_wo_range_checks, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from supervised_warmup import train_supervised, train_da_supervised
+from train_supervised_warmup import train_supervised
 
 
 def train_uni_matchv2(args):
@@ -273,16 +273,14 @@ if __name__ == "__main__":
 
     if args.checkpoint is not None and Path(args.checkpoint).exists():
         print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
-
-    elif args.domain_adaptation:
-        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
-        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
-        train_da_supervised(args)
-        args.checkpoint = warmup_ckpt
-
-    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
-        print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
-        train_supervised(args)
-        args.checkpoint = warmup_ckpt
+    else:
+        raise FileNotFoundError(
+            f"Warm-up checkpoint not found: {args.checkpoint}. Please train the supervised warm-up first."
+        )
+        
+    # elif args.sup_warm_up_iterations > 0:
+    #     print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
+    #     train_supervised(args)
+    #     args.checkpoint = warmup_ckpt
 
     train_uni_matchv2(args)

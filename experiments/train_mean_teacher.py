@@ -24,8 +24,8 @@ def train_mean_teacher(args):
         raw_transform = normalize_percentile_to_0_255
         clip_max = 255
     else:
-        raw_transform = None
-        clip_max = None
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
 
     transforms = [
         args.boundary_transform,

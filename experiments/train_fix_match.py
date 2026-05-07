@@ -24,8 +24,8 @@ def train_fix_match(args):
         raw_transform = normalize_percentile_to_0_255
         clip_max = 255
     else:
-        raw_transform = None
-        clip_max = None
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
 
     transforms = [
         args.boundary_transform,
@@ -174,7 +174,7 @@ def train_fix_match(args):
         print("Use only intensity augmentations")
         augmenters = get_fixmatch_intensity_augmenters(args.ndim, clip_max=clip_max)
     else:
-        augmenters = self_training.invertible_augmentations.FixMatchAugmenters(ndim=args.ndim, clip_max=clip_max)
+        augmenters = torch_em.transform.invertible_augmentations.FixMatchAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 

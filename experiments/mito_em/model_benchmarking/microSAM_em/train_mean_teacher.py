@@ -6,11 +6,12 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
+from torch_em.transform.invertible_augmentations import MeanTeacherAugmenters
 from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unetr_model_wo_range_checks
-from supervised_warmup import train_supervised, train_da_supervised
+from train_supervised_warmup import train_supervised
 
 
 def train_mean_teacher(args):
@@ -159,7 +160,7 @@ def train_mean_teacher(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=None)
+    augmenters = MeanTeacherAugmenters(ndim=args.ndim, clip_max=None)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
@@ -263,16 +264,13 @@ if __name__ == "__main__":
 
     if args.checkpoint is not None and Path(args.checkpoint).exists():
         print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
-
-    elif args.domain_adaptation:
-        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
-        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
-        train_da_supervised(args)
-        args.checkpoint = warmup_ckpt
-
-    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
-        print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
-        train_supervised(args)
-        args.checkpoint = warmup_ckpt
+    else:
+        raise FileNotFoundError(
+            f"Warm-up checkpoint not found: {args.checkpoint}. Please train the supervised warm-up first."
+        )
+    # elif args.sup_warm_up_iterations > 0:
+    #     print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
+    #     train_supervised(args)
+    #     args.checkpoint = warmup_ckpt
 
     train_mean_teacher(args)
