@@ -81,7 +81,7 @@ def _barplot_one_panel(
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Average Cremi Score per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
-        ax.set_ylim(0, 1.8)
+        ax.set_ylim(0, 1.0)
     elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 0.8)
@@ -127,8 +127,8 @@ def plot_ct_scheduling(
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
-        root, _ = os.path.splitext(save_path)
-        fig.savefig(root + ".svg", bbox_inches="tight")
+        # root, _ = os.path.splitext(save_path)
+        # fig.savefig(root + ".svg", bbox_inches="tight")
 
     return fig, axes
 

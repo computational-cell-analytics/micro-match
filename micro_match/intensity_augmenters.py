@@ -10,15 +10,6 @@ from torch_em.transform.invertible_augmentations import (
 )
 
 
-# WEAK_INTENSITY_AUGMENTATIONS = {
-#     "intensity": {
-#         "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.1, 1.0)},
-#         "RandomGaussianNoise": {"mean": 0.0, "std": 0.05},
-#     },
-#     "geometrical": {}
-# }
-
-# STRONG_INTENSITY_AUGMENTATIONS = {
 WEAK_INTENSITY_AUGMENTATIONS = {
     "intensity": {
         "RandomGaussianBlur": {"kernel_size": (3, 3), "sigma": (0.5, 1.5)},
