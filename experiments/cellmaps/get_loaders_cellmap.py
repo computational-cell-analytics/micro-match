@@ -10,6 +10,7 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
     patch_shape,
     batch_size,
     n_samples=None,
+    stratify=None,
     rois=None,
     raw_transform=None,
     add_boundary_transform=False,
@@ -61,6 +62,8 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
         num_workers=num_workers,
         shuffle=True,
         n_samples=n_samples,
+        # In torch_em "balanced_sampler" branch
+        stratify=stratify,
         label_dtype=label_dtype,
     )
     return loader

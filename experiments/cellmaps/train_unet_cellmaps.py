@@ -1,16 +1,19 @@
 import json
 import configargparse
 import os
+
+import numpy as np
 import torch
 import torch_em
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unet_model
 
-from utils import GroupLabels, prepare_data_paths
+from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
 def train_supervised_unet(args):
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
+    dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
 
     with open(args.groupings_json) as f:
         grouping_dict = json.load(f)
@@ -27,6 +30,7 @@ def train_supervised_unet(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        stratify=dataset_list_train,
         raw_transform=None,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -36,6 +40,7 @@ def train_supervised_unet(args):
     )
 
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
+    dataset_list_val = get_stratification_col(args.stratify_col, args.data_csv, sup_val_paths)
 
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -45,6 +50,7 @@ def train_supervised_unet(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        stratify=dataset_list_val,
         raw_transform=None, # Use standartize default for unet models
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -120,6 +126,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
+    parser.add_argument("--stratify_col", type=str, default=None, help="Column in csv file, containing values for stratified split.")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
 
     parser.add_argument("--class_id",  type=int,  help="Target class id")

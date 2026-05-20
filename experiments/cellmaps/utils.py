@@ -140,3 +140,14 @@ def prepare_data_paths(data_dir, data_csv, class_id, key):
     crops = list(set(crops_set) & avalible_crops_set)
 
     return crops
+
+def get_stratification_col(stratify_col, data_csv, paths):
+    if stratify_col:
+        crops = [x.split("/")[-1] for x in paths]
+        dataset_list = data_csv.loc[
+            data_csv["file_name"].isin(crops),
+            stratify_col
+        ].tolist()
+    else:
+        dataset_list = None
+    return dataset_list
