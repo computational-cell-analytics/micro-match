@@ -141,7 +141,8 @@ def prepare_data_paths(data_dir, data_csv, class_id, key):
 
     return crops
 
-def get_stratification_col(stratify_col, data_csv, paths):
+def get_stratification_col(stratify_col, data_csv_path, paths):
+    data_csv = pd.read_csv(data_csv_path, index_col=None)
     if stratify_col:
         crops = [x.split("/")[-1] for x in paths]
         dataset_list = data_csv.loc[

@@ -162,6 +162,7 @@ def train_mean_teacher(args):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
+
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
         if args.ct_increase:

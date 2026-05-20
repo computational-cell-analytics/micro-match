@@ -40,7 +40,10 @@ def train_supervised_unet(args):
     )
 
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
-    dataset_list_val = get_stratification_col(args.stratify_col, args.data_csv, sup_val_paths)
+    dataset_list_val = get_stratification_col(stratify_col = args.stratify_col,
+                                              data_csv_path = args.data_csv,
+                                              paths = sup_val_paths
+                                              )
 
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
