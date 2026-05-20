@@ -7,7 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
-from utils import GroupLabels, prepare_data_paths
+from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
@@ -56,6 +56,7 @@ def train_mean_teacher(args):
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
+
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=args.raw_key,
@@ -81,6 +82,8 @@ def train_mean_teacher(args):
     # --- supervised paths ---
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
+    dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
+
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
 
     with open(args.groupings_json) as f:
@@ -98,6 +101,7 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_sup,
+        stratify=dataset_list_train,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -108,6 +112,7 @@ def train_mean_teacher(args):
 
     # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
+    dataset_list_val = get_stratification_col(args.stratify_col, args.data_csv, sup_val_paths)
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     sup_val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -117,6 +122,7 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_sup,
+        stratify=dataset_list_val,
         raw_transform=identity,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
@@ -258,6 +264,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_val_unsup", type=int, default=None, help="Number of validation samples from unsupervised data")
     parser.add_argument("--n_samples_train_sup", type=int, default=None, help="Number of training samples from supervised data")
     parser.add_argument("--n_samples_val_sup", type=int, default=None, help="Number of validation samples from supervised data")
+    parser.add_argument("--stratify_col", type=str, default=None, help="Column in csv file, containing values for stratified split.")
 
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument(
