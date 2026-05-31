@@ -32,9 +32,6 @@ def train_supervised_unet(args):
         n_samples=args.n_samples_train,
         stratify=dataset_list_train,
         raw_transform=None,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -55,9 +52,6 @@ def train_supervised_unet(args):
         n_samples=args.n_samples_val,
         stratify=dataset_list_val,
         raw_transform=None, # Use standartize default for unet models
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -115,15 +109,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
-    parser.add_argument(
-        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
-    )
-    parser.add_argument(
-        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
-    )
+
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
