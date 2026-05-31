@@ -8,7 +8,7 @@ ndim: 3
 out_channels: 1
 patch_shape: [8, 128, 128]
 batch_size: 1
-n_iterations: 25000
+n_iterations: 100000
 n_samples_train: 1000
 n_samples_val: 300
 stratify_col: "dataset_name"
