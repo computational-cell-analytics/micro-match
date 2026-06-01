@@ -10,7 +10,6 @@ from micro_sam.training.util import identity
 from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
-
 from micro_match.util import get_unet_model, get_unetr_model
 from micro_match.augmentation import MeanTeacherAugmenters
 from supervised_warmup import train_supervised

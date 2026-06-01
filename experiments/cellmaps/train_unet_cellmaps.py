@@ -1,8 +1,6 @@
 import json
 import configargparse
 import os
-
-import numpy as np
 import torch
 import torch_em
 from get_loaders_cellmap import get_supervised_loader

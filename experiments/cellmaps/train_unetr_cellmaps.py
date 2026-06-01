@@ -1,7 +1,6 @@
 import json
 
 import configargparse
-from glob import glob
 import os
 import torch
 import torch_em
