@@ -161,8 +161,9 @@ def train_mean_teacher(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
+    loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
+    # Self training Loss
 
     augmenters = MeanTeacherAugmenters(ndim=args.ndim)
 
