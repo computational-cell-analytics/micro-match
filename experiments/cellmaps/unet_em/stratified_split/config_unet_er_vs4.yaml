@@ -8,9 +8,9 @@ ndim: 3
 out_channels: 1
 patch_shape: [8, 256, 256]
 batch_size: 1
-n_iterations: 100000
-n_samples_train: 500
-n_samples_val: 100
+n_iterations: 50000
+n_samples_train: 1000
+n_samples_val: 250
 
 class_id: 51 #er
 min_fraction: 0.2
