@@ -16,25 +16,9 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
     sampler=None,
     pre_label_transform=None
 ):
-    # add affinities
-    if add_boundary_transform:
-        label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
-    elif add_distance_transform:
-        label_transform = PerObjectDistanceTransform(
-            distances=True,
-            boundary_distances=True,
-            directed_distances=False,
-            foreground=True,
-            instances=False,
-        )
-    elif add_affinity_transform:
-        label_transform = torch_em.transform.AffinityTransform(
-            offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]]
-        )
-    else:
-        label_transform = None
 
     num_workers = 4 * batch_size
+    label_transform = None
 
     if not sampler:
         sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
