@@ -5,6 +5,7 @@ from glob import glob
 import os
 import torch
 import torch_em
+from kornia.color import raw_to_rgb
 
 from micro_sam.training.util import identity
 from get_loaders_cellmap import get_supervised_loader
@@ -16,32 +17,7 @@ def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    transforms = [
-        args.boundary_transform,
-        args.distance_transform,
-        args.affinity_transform,
-    ]
-    # check if only one transform is enabled
-    if sum(transforms) > 1:
-        raise ValueError(
-            "You must enable exactly one of the transforms:\n"
-            "  * --boundary_transform      (requires out_channels == 2)\n"
-            "  * --distance_transform      (requires out_channels == 3)\n"
-            "  * --affinity_transform      (requires out_channels == X)\n"
-            f"Current values:\n"
-            f"  boundary_transform={args.boundary_transform}\n"
-            f"  distance_transform={args.distance_transform}\n"
-            f"  affinity_transform={args.affinity_transform}"
-        )
-    if args.boundary_transform:
-        assert (
-            args.out_channels == 2
-        ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
-    if args.distance_transform or args.affinity_transform:
-        assert (
-            args.out_channels == 3
-        ), f"Output channels must be 3 when using distance transform or affinity transform, \
-            got out_channels={args.out_channels}"
+    raw_transform = identity # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
 
     # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
@@ -61,10 +37,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -79,10 +52,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )

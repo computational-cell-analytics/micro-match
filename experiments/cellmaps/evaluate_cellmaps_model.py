@@ -1,4 +1,5 @@
 import json
+from locale import normalize
 from typing import Any, Dict
 import torch
 import h5py
@@ -9,6 +10,7 @@ import os
 from glob import glob
 from skimage.morphology import remove_small_objects
 import torch_em
+from torch_em.transform.raw import normalize
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
@@ -50,7 +52,10 @@ def predict(data, model, args):
     # print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
-        preprocess_3d = identity
+        if args.model_type == "microSAM2":
+            preprocess_3d = normalize # micro sam 2 require input [0,1]
+        else:
+            preprocess_3d = identity
     else:
         preprocess_3d = None
 
@@ -219,6 +224,7 @@ def export_average_results(all_scores, args):
 
 
 def evaluate_model(args):
+
     model = load_model(args)
     # Load test paths
     with open(args.groupings_json) as f:

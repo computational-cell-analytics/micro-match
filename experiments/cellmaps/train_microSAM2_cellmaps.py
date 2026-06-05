@@ -8,12 +8,13 @@ import torch_em
 
 from micro_sam.training.util import identity
 from get_loaders_cellmap import get_supervised_loader
-from micro_match.util import get_unetr_model
-
+from torch_em.transform.raw import normalize
 from utils import GroupLabels, prepare_data_paths
 from SAM2_Experiments.scripts.load_micro_sam2 import download_micro_sam2_model, get_micro_sam2_modular_model
 
 def train_supervised_microSAM2(args):
+
+    raw_transform = normalize
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
@@ -35,7 +36,7 @@ def train_supervised_microSAM2(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -50,7 +51,7 @@ def train_supervised_microSAM2(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
