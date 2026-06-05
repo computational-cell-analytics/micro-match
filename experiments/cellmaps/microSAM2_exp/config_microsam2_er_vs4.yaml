@@ -1,0 +1,21 @@
+model_name : "unetr-microsam2-er-vs4"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2"
+
+ndim: 3
+
+model_type: "microSAM2"
+out_channels: 1
+patch_shape: [8, 256, 256]
+batch_size: 1
+n_iterations: 25000
+n_samples_train: 1000
+n_samples_val: 250
+
+class_id: 51 #er
+min_fraction: 0.2
+p_rej: 0.9
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
