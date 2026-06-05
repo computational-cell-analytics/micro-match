@@ -222,3 +222,24 @@ def get_unet_model(
         final_activation=final_activation,
     )
     return model
+
+def get_mi_model(
+    ndim,
+    out_channels,
+    initial_features=32,
+    final_activation="Sigmoid",
+):
+    # Get the model class.
+    if ndim == 2:
+        model_class = UNet2d
+    else:
+        scale_factors = [[1, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
+        model_class = partial(AnisotropicUNet, scale_factors=scale_factors)
+
+    model = model_class(
+        in_channels=1,
+        out_channels=out_channels,
+        initial_features=initial_features,
+        final_activation=final_activation,
+    )
+    return model
