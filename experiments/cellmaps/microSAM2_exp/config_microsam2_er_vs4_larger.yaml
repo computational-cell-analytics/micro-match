@@ -1,4 +1,4 @@
-model_name : "unetr-microsam2-er-vs4"
+model_name : "unetr-microsam2-er-vs4-larger"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
@@ -8,9 +8,9 @@ ndim: 3
 
 model_type: "microSAM2"
 out_channels: 1
-patch_shape: [16, 256, 256]
+patch_shape: [24, 256, 256]
 batch_size: 1
-n_iterations: 25000
+n_iterations: 50000
 n_samples_train: 1000
 n_samples_val: 250
 
