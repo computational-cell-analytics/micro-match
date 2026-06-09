@@ -62,7 +62,7 @@ def train_supervised_microSAM2(args):
     print(f"Found {len(train_loader)} supervised train batches.")
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
-
+    print('Device:', device)
     if args.checkpoint is not None:
         print("Load pretrained microSAM2 model from:", args.checkpoint)
         # model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
