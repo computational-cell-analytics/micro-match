@@ -4,6 +4,14 @@ from os.path import isfile, join
 
 import pandas as pd
 
+def identity(x):
+    """Identity transformation.
+
+    This is a helper function to skip data normalization when finetuning SAM.
+    Data normalization is performed within the model and should thus be skipped as
+    a preprocessing step in training.
+    """
+    return np.clip(x, 0.0, 255.0)
 
 def json_to_one_to_one_mapping(label_json: dict) -> dict:
 

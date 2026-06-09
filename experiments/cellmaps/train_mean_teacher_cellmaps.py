@@ -7,7 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
-from utils import GroupLabels, prepare_data_paths, get_stratification_col
+from utils import GroupLabels, prepare_data_paths, get_stratification_col, identity
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_unet_model, get_unetr_model
