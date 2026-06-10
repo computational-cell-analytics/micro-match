@@ -1,4 +1,4 @@
-model_name : "strat-mean-teacher-unetr-em-er-vs4"
+model_name : "strat-mean-teacher-unetr-em-er-vs4-pretrained"
 checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/stratified_split_try/checkpoints/strat-unetr-microsam-em-er-vs4"
 unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
