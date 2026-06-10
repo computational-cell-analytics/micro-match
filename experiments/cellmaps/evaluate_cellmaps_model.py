@@ -25,20 +25,18 @@ def load_model(args):
     """
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    if args.backbone is not None:
+    if (args.backbone is not None) & (args.model_type != "hvit_t_em_organelles"):
         model = get_unetr_model(
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
         )
-    elif args.model_type == "microSAM2":
+    elif args.model_type == "hvit_t_em_organelles":
         model = get_micro_sam2_modular_model(checkpoint_path=args.checkpoint,
                                              out_channels=args.out_channels,
                                              final_activation="Sigmoid",
                                              device=device)
-
-
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
@@ -62,7 +60,7 @@ def predict(data, model, args):
     # print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
-        if args.model_type == "microSAM2":
+        if args.model_type == "hvit_t_em_organelles":
             preprocess_3d = normalize # micro sam 2 require input [0,1]
         else:
             preprocess_3d = identity
