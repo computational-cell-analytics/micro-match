@@ -7,6 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
+from torch_em.transform.raw import normalize
 from utils import GroupLabels, prepare_data_paths
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
@@ -20,11 +21,13 @@ def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
+    if args.backbone is not None: # Train Unetr models
         print("use identity transform")
         raw_transform = identity
-    else:
-        raw_transform = None # Used standartize
+    elif args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles": # Train microsam2
+        raw_transform = normalize
+    else: # Train unet
+        raw_transform = None
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")

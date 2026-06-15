@@ -8,6 +8,7 @@ import torch_em
 from kornia.color import raw_to_rgb
 
 from micro_sam.training.util import identity
+from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
 
@@ -17,7 +18,10 @@ def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    raw_transform = identity # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
+    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
+        raw_transform = normalize
+    else:
+        raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
 
     # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
@@ -68,6 +72,7 @@ def train_supervised_unetr(args):
         model_type=args.model_type,
         out_channels=args.out_channels,
     )
+
     if args.checkpoint is not None:
         print("Load pretrained UNETR model from:", args.checkpoint)
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)

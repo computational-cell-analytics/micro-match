@@ -51,13 +51,6 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    # if "seymour" in args.output_dir:
-    #     halo = [1, 0, 0]
-    # else:
-    #     halo = [1, 64, 64]
-    #
-    # block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    # print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
         if args.model_type == "hvit_t_em_organelles":
