@@ -107,6 +107,7 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     elif backbone == "sam2":
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
+            print(backbone, model_type)
             checkpoint_path = _get_microsam2_checkpoint(model_type)
         else:
             print(micro_sam.__file__)
