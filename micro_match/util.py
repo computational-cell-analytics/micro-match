@@ -12,7 +12,6 @@ from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
 
-
 def _get_dinov2_checkpoint(model_type: str):
     """Downloads the model checkpoints and returns filepath to it.
     """
@@ -72,6 +71,31 @@ def _get_dinov3_checkpoint(model_type: str):
 
     return checkpoint_path
 
+def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
+    """Download the UniSAM2 model weights and return the local path.
+
+    Args:
+        cache_dir: Directory to cache the weights. Defaults to the micro_sam
+            pooch cache (``~/.cache/micro_sam/v2/models`` or OS equivalent).
+
+    Returns:
+        Absolute path to the cached model file.
+    """
+    if cache_dir is None:
+        save_directory = os.path.expanduser(pooch.os_cache("micro_match/microsam2_models"))
+
+    urls = {"vit_b": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
+    hashes = {"vit_b": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
+
+    pooch.retrieve(
+        url=urls[model_type],
+        known_hash=hashes[model_type],
+        fname=model_type,
+        path=save_directory,
+        progressbar=True,
+    )
+    return os.path.join(cache_dir, model_type)
+
 
 def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
@@ -80,11 +104,17 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
+
     elif backbone == "sam2":
-        print(micro_sam.__file__)
-        checkpoint_path = _get_sam2_checkpoint(model_type)
+        if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
+            checkpoint_path = _get_microsam2_checkpoint(model_type)
+        else:
+            print(micro_sam.__file__)
+            checkpoint_path = _get_sam2_checkpoint(model_type)
+
     elif backbone == "dinov2":
         checkpoint_path = _get_dinov2_checkpoint(model_type)
+
     elif backbone == "dinov3":
         checkpoint_path = _get_dinov3_checkpoint(model_type)
     # elif backbone == "sam3":
@@ -165,6 +195,65 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
     return model
 
+def _init_sam2_decoder(model, checkpoint_path, out_channels):
+    """
+    Initialize decoder weights from a pretrained SAM2/UNETR checkpoint.
+
+    Encoder weights are ignored.
+    Final output layer (`out_conv`) is always kept randomly initialized
+    to support arbitrary `out_channels`.
+    """
+
+    decoder_state = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=True,
+    )
+
+    model_state = model.state_dict()
+    load_state = {}
+
+    for k, v in model_state.items():
+
+        if k.startswith("encoder"):
+            continue
+
+        # segmentation head random
+        if k.startswith("out_conv"):
+            warnings.warn(
+                f"Keeping '{k}' randomly initialized "
+                f"(out_channels={out_channels})."
+            )
+            continue
+
+        # Missing in checkpoint
+        if k not in decoder_state:
+            warnings.warn(
+                f"'{k}' not found in checkpoint → keeping random init."
+            )
+            continue
+
+        # Shape mismatch
+        if decoder_state[k].shape != v.shape:
+            warnings.warn(
+                f"Shape mismatch for '{k}' "
+                f"{decoder_state[k].shape} != {v.shape} "
+                f"→ keeping random init."
+            )
+            continue
+
+        load_state[k] = decoder_state[k]
+
+    missing, unexpected = model.load_state_dict(load_state, strict=False)
+
+    loaded = sum(p.numel() for k, p in load_state.items())
+    print(f"Loaded {loaded:,} decoder parameters from checkpoint.")
+
+    if unexpected:
+        warnings.warn(f"Unexpected checkpoint keys: {unexpected}")
+
+    return model
+
 
 def get_unetr_model(
     ndim: int = 2,
@@ -198,32 +287,16 @@ def get_unetr_model(
 
     if init_decoder and ndim == 2:
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
+    # Init decoder for microSAM2 model
+    if init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
+        model = _init_sam2_decoder(model,
+                                   _get_checkpoint(backbone=backbone, model_type=model_type),
+                                   out_channels)
 
     return model
 
 
 def get_unet_model(
-    ndim,
-    out_channels,
-    initial_features=32,
-    final_activation="Sigmoid",
-):
-    # Get the model class.
-    if ndim == 2:
-        model_class = UNet2d
-    else:
-        scale_factors = [[1, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
-        model_class = partial(AnisotropicUNet, scale_factors=scale_factors)
-
-    model = model_class(
-        in_channels=1,
-        out_channels=out_channels,
-        initial_features=initial_features,
-        final_activation=final_activation,
-    )
-    return model
-
-def get_mi_model(
     ndim,
     out_channels,
     initial_features=32,
