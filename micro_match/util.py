@@ -82,7 +82,7 @@ def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
         Absolute path to the cached model file.
     """
     if cache_dir is None:
-        save_directory = os.path.expanduser(pooch.os_cache("micro_match/microsam2_models"))
+        cache_dir = os.path.expanduser(pooch.os_cache("micro_match/microsam2_models"))
 
     urls = {"hvit_t_em_organelles": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
     hashes = {"hvit_t_em_organelles": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
@@ -91,7 +91,7 @@ def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
         url=urls[model_type],
         known_hash=hashes[model_type],
         fname=model_type,
-        path=save_directory,
+        path=cache_dir,
         progressbar=True,
     )
     return os.path.join(cache_dir, model_type)
@@ -270,7 +270,6 @@ def get_unetr_model(
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
     # Load the model
-    print(model_type, backbone)
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
