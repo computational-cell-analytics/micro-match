@@ -84,8 +84,8 @@ def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
     if cache_dir is None:
         save_directory = os.path.expanduser(pooch.os_cache("micro_match/microsam2_models"))
 
-    urls = {"vit_b": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
-    hashes = {"vit_b": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
+    urls = {"hvit_t_em_organelles": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
+    hashes = {"hvit_t_em_organelles": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
 
     pooch.retrieve(
         url=urls[model_type],
@@ -107,7 +107,6 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     elif backbone == "sam2":
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
-            print(backbone, model_type)
             checkpoint_path = _get_microsam2_checkpoint(model_type)
         else:
             print(micro_sam.__file__)
@@ -271,7 +270,6 @@ def get_unetr_model(
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
     # Load the model
-    print(backbone, model_type, _get_vit_type(model_type))
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
