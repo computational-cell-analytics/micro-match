@@ -1,0 +1,35 @@
+model_name : "mean-teacher-microsam2-er-vs4"
+
+unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2"
+
+init_decoder: True
+
+sup_warm_up_iterations: 1000
+ndim: 3
+
+out_channels: 1
+patch_shape: [14, 256, 256]
+batch_size: 4
+n_iterations: 10000
+n_samples_train_sup: 500
+n_samples_val_sup: 50
+n_samples_train_unsup: 6000
+n_samples_val_unsup: 600
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step: 5000
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_iterations: 0
+
+class_id: 51 #er
+min_fraction: 0.2
+p_rej: 0.9
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
