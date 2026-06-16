@@ -20,8 +20,10 @@ def train_supervised_unetr(args):
 
     if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
         raw_transform = normalize
+        init_decoder = True
     else:
         raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
+        init_decoder = False
 
     # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
@@ -71,6 +73,7 @@ def train_supervised_unetr(args):
         backbone=args.backbone,
         model_type=args.model_type,
         out_channels=args.out_channels,
+        init_decoder = init_decoder
     )
 
     if args.checkpoint is not None:

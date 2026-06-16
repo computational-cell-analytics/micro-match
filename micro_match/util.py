@@ -12,6 +12,7 @@ from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
 
+
 def _get_dinov2_checkpoint(model_type: str):
     """Downloads the model checkpoints and returns filepath to it.
     """
@@ -72,7 +73,7 @@ def _get_dinov3_checkpoint(model_type: str):
     return checkpoint_path
 
 def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
-    """Download the UniSAM2 model weights and return the local path.
+    """Download MicroSAM2 weights and split into encoder/decoder checkpoints.
 
     Args:
         cache_dir: Directory to cache the weights. Defaults to the micro_sam
@@ -87,14 +88,41 @@ def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
     urls = {"hvit_t_em_organelles": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
     hashes = {"hvit_t_em_organelles": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
 
-    pooch.retrieve(
+    full_checkpoint = pooch.retrieve(
         url=urls[model_type],
         known_hash=hashes[model_type],
         fname=model_type,
         path=cache_dir,
         progressbar=True,
     )
-    return os.path.join(cache_dir, model_type)
+
+    encoder_path = os.path.join(cache_dir, f"{model_type}_encoder.pt")
+    decoder_path = os.path.join(cache_dir, f"{model_type}_decoder.pt")
+
+    if not (os.path.exists(encoder_path) and os.path.exists(decoder_path)):
+        state = torch.load(
+            full_checkpoint,
+            map_location="cpu",
+            weights_only=True,
+        )
+        encoder_state = {
+            k.removeprefix("encoder."): v
+            for k, v in state.items()
+            if k.startswith("encoder.")
+        }
+        decoder_state = {
+            k: v
+            for k, v in state.items()
+            if (
+                not k.startswith("encoder.")
+                and not k.startswith("out_conv")
+            )
+        }
+
+        torch.save(encoder_state, encoder_path)
+        torch.save(decoder_state, decoder_path)
+
+    return encoder_path, decoder_path
 
 
 def _get_checkpoint(backbone, model_type, return_decoder_path=False):
@@ -107,9 +135,9 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     elif backbone == "sam2":
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
-            checkpoint_path = _get_microsam2_checkpoint(model_type)
+            checkpoint_path, _ = _get_microsam2_checkpoint(model_type)
         else:
-            # print(micro_sam.__file__)
+            print(micro_sam.__file__)
             checkpoint_path = _get_sam2_checkpoint(model_type)
 
     elif backbone == "dinov2":
@@ -269,7 +297,6 @@ def get_unetr_model(
     else:
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
-    # Load the model
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
@@ -289,8 +316,9 @@ def get_unetr_model(
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
     # Init decoder for microSAM2 model
     if init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
+        _, decoder_checkpoint = _get_microsam2_checkpoint(model_type)
         model = _init_sam2_decoder(model,
-                                   _get_checkpoint(backbone=backbone, model_type=model_type),
+                                   decoder_checkpoint,
                                    out_channels)
 
     return model
