@@ -109,7 +109,7 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
             checkpoint_path = _get_microsam2_checkpoint(model_type)
         else:
-            print(micro_sam.__file__)
+            # print(micro_sam.__file__)
             checkpoint_path = _get_sam2_checkpoint(model_type)
 
     elif backbone == "dinov2":
@@ -270,6 +270,7 @@ def get_unetr_model(
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
     # Load the model
+    print(model_type, backbone)
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
