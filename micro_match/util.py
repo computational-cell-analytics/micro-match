@@ -271,6 +271,7 @@ def get_unetr_model(
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
     # Load the model
+    print(backbone, model_type, _get_vit_type(model_type))
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
