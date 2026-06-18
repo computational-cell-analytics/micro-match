@@ -17,7 +17,6 @@ from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model
 from elf.evaluation import matching, mean_segmentation_accuracy
 from utils import GroupLabels, prepare_data_paths
-from SAM2_Experiments.scripts.load_micro_sam2 import download_micro_sam2_model, get_micro_sam2_modular_model
 
 def load_model(args):
     """
@@ -25,23 +24,25 @@ def load_model(args):
     """
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    if (args.backbone is not None) & (args.model_type != "hvit_t_em_organelles"):
+    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
+        init_decoder = True
+    else:
+        init_decoder = False
+
+    if args.backbone is not None:
         model = get_unetr_model(
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
+            init_decoder=init_decoder
         )
-    elif args.model_type == "hvit_t_em_organelles":
-        model = get_micro_sam2_modular_model(checkpoint_path=args.checkpoint,
-                                             out_channels=args.out_channels,
-                                             final_activation="Sigmoid",
-                                             device=device)
+
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
     checkpoint_path = f"{args.checkpoint_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device=device, )
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device=device)
     return model
 
 
