@@ -1,5 +1,4 @@
 import json
-from locale import normalize
 from typing import Any, Dict
 import torch
 import h5py
@@ -7,15 +6,10 @@ import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 from skimage.morphology import remove_small_objects
 import torch_em
-from torch_em.transform.raw import normalize
-from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model
-from elf.evaluation import matching, mean_segmentation_accuracy
+from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
 from utils import GroupLabels, prepare_data_paths
 
 def load_model(args):
@@ -53,13 +47,7 @@ def predict(data, model, args):
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
 
-    if args.backbone is not None:
-        if args.model_type == "hvit_t_em_organelles":
-            preprocess_3d = normalize # micro sam 2 require input [0,1]
-        else:
-            preprocess_3d = identity
-    else:
-        preprocess_3d = None
+    preprocess_3d = get_raw_transform(args.backbone)
 
     z, y, x = args.patch_shape
     factor = dict(zip(["z", "y", "x"], args.halo_shape))

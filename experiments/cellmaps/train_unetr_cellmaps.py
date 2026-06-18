@@ -8,7 +8,7 @@ import torch_em
 from micro_sam.training.util import identity
 from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader
-from micro_match.util import get_unetr_model
+from micro_match.util import get_unetr_model, get_raw_transform
 
 from utils import GroupLabels, prepare_data_paths
 
@@ -16,10 +16,7 @@ def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
-        raw_transform = normalize
-    else:
-        raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
+    raw_transform, _ = get_raw_transform(args.backbone)
 
     with open(args.groupings_json) as f:
         grouping_dict = json.load(f)

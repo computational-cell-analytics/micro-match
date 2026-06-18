@@ -4,13 +4,14 @@ import os
 import torch
 import torch_em
 from get_loaders_cellmap import get_supervised_loader
-from micro_match.util import get_unet_model
+from micro_match.util import get_unet_model, get_raw_transform
 
 from utils import GroupLabels, prepare_data_paths
 
 def train_supervised_unet(args):
 
-    raw_transform = None # Get defult standartize
+    raw_transform, _ = get_raw_transform(args.backbone)
+
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
 
     with open(args.groupings_json) as f:

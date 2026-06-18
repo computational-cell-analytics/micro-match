@@ -12,7 +12,7 @@ from utils import GroupLabels, prepare_data_paths
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
-from micro_match.util import get_unet_model, get_unetr_model
+from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 from micro_match.augmentation import MeanTeacherAugmenters
 from supervised_warmup import train_supervised
 
@@ -21,16 +21,7 @@ def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None: # Train Unetr models
-        if args.model_type == "hvit_t_em_organelles":
-            print("use normalization [0,1] raw transform")
-            raw_transform = normalize
-        else:
-            print("use identity raw transform")
-            raw_transform = identity
-    else: # Train unet
-        print("use standartize raw transform")
-        raw_transform = None
+    raw_transform, clip_max = get_raw_transform(args.backbone)
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
@@ -165,7 +156,7 @@ def train_mean_teacher(args):
     loss = self_training.loss.SelfTrainingLossWithInvertibleAugmentations()
     # Self training Loss
 
-    augmenters = MeanTeacherAugmenters(ndim=args.ndim)
+    augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
