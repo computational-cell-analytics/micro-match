@@ -1,26 +1,31 @@
 import os
 from glob import glob
+from pathlib import Path
 import numpy as np
 import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model, get_unetr_model
+from micro_match.util import get_unet_model, get_unetr_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from supervised_warmup import train_supervised, train_da_supervised
+from micro_match.intensity_augmenters import get_mean_teacher_intensity_augmenters
 
 
 def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        print("use identity transform")
-        raw_transform = identity
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
+    elif args.backbone is not None:
+        raw_transform = normalize_percentile_to_0_255
+        clip_max = 255
     else:
-        raw_transform = None
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
 
     transforms = [
         args.boundary_transform,
@@ -134,7 +139,7 @@ def train_mean_teacher(args):
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
             reinit_teacher = False
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
@@ -173,7 +178,11 @@ def train_mean_teacher(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim)
+    if args.affinity_transform:
+        print("Use only intensity augmentations")
+        augmenters = get_mean_teacher_intensity_augmenters(ndim=args.ndim, clip_max=clip_max)
+    else:
+        augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
@@ -270,16 +279,23 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.domain_adaptation:
+    warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    if args.checkpoint is None and (args.domain_adaptation or args.sup_warm_up_iterations > 0):
+        args.checkpoint = warmup_ckpt
+
+    if args.checkpoint is not None and Path(args.checkpoint).exists():
+        print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
+
+    elif args.domain_adaptation:
         assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
         print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
         train_da_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
-    args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
     train_mean_teacher(args)

@@ -1,9 +1,9 @@
 model_name : "fixmatch-5"
-unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/unsupervised/"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/cremi/ct_scheduling"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/cremi/ct_scheduling"
 
 sup_warm_up_iterations: 1000
 ndim: 3

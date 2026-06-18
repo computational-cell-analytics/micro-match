@@ -1,21 +1,29 @@
 import os
 import configargparse
 from glob import glob
+from pathlib import Path
 import numpy as np
 
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from micro_sam.training.util import identity
 
-from micro_match.util import get_unetr_model
+from micro_match.util import get_unetr_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from supervised_warmup import train_supervised, train_da_supervised
+from micro_match.intensity_augmenters import get_unimatchv2_intensity_augmenters
 
 
 def train_uni_matchv2(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
+    else:
+        raw_transform = normalize_percentile_to_0_255
+        clip_max = 255
 
     transforms = [
         args.boundary_transform,
@@ -56,7 +64,7 @@ def train_uni_matchv2(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        raw_transform=identity,
+        raw_transform=raw_transform,
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
@@ -69,7 +77,7 @@ def train_uni_matchv2(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=identity,
+        raw_transform=raw_transform,
     )
 
     if args.sup_input_dir is not None:
@@ -84,7 +92,7 @@ def train_uni_matchv2(args):
             patch_shape=args.patch_shape,
             batch_size=args.batch_size,
             n_samples=args.n_samples_train,
-            raw_transform=identity,
+            raw_transform=raw_transform,
             add_boundary_transform=args.boundary_transform,
             add_distance_transform=args.distance_transform,
             add_affinity_transform=args.affinity_transform,
@@ -101,7 +109,7 @@ def train_uni_matchv2(args):
             patch_shape=args.patch_shape,
             batch_size=args.batch_size,
             n_samples=args.n_samples_val,
-            raw_transform=identity,
+            raw_transform=raw_transform,
             add_boundary_transform=args.boundary_transform,
             add_distance_transform=args.distance_transform,
             add_affinity_transform=args.affinity_transform,
@@ -121,7 +129,7 @@ def train_uni_matchv2(args):
         print("Load pretrained UNETR model from:", args.checkpoint)
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
 
     if args.ct_scheduler:
@@ -161,7 +169,11 @@ def train_uni_matchv2(args):
     loss = self_training.UniMatchv2Loss()
     loss_and_metric = self_training.UniMatchv2LossAndMetric()
 
-    augmenters = torch_em.transform.UniMatchv2Augmenters(args.ndim)
+    if args.affinity_transform:
+        print("Use only intensity augmentations")
+        augmenters = get_unimatchv2_intensity_augmenters(ndim=args.ndim, clip_max=clip_max)
+    else:
+        augmenters = torch_em.transform.UniMatchv2Augmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     trainer = self_training.UniMatchv2Trainer(
@@ -263,15 +275,23 @@ if __name__ == "__main__":
 
     print("Start training with the following arguments:\n", args)
 
-    if args.domain_adaptation:
+    warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    if args.checkpoint is None and (args.domain_adaptation or args.sup_warm_up_iterations > 0):
+        args.checkpoint = warmup_ckpt
+
+    if args.checkpoint is not None and Path(args.checkpoint).exists():
+        print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
+
+    elif args.domain_adaptation:
         assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
         print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
         train_da_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     train_uni_matchv2(args)

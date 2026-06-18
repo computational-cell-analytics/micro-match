@@ -1,9 +1,9 @@
 model_name : "unimatch-em-semisupervised"
-unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/igor/unsupervised/"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/igor/supervised/"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/igor/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/igor/supervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/seymour/domain_adaptation/igor"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/domain_adaptation/igor"
 
 sup_warm_up_iterations: 1000
 ndim: 3

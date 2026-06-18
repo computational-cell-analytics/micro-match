@@ -1,9 +1,9 @@
 model_name : "unimatch-em-semisupervised-2"
-unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/unsupervised/"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy/supervised/"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/platy/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/platy/supervised/"
 raw_key: volumes/raw
 label_key: volumes/labels/nucleus_instance_labels
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/experiments/seymour/domain_adaptation/platy"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/domain_adaptation/platy"
 
 sup_warm_up_iterations: 1000
 ndim: 3
