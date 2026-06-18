@@ -1,6 +1,52 @@
+from typing import Callable, Dict, Optional
 import torch
 import torch_em
+import kornia.augmentation as K
+from torch_em.transform.augmentation import KorniaAugmentationPipeline
+from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, AdditiveGaussianNoise
 from torch_em.transform.label import PerObjectDistanceTransform
+from micro_sam.training.util import identity
+from torchvision import transforms
+from micro_match.util import normalize_percentile_to_0_1, normalize_percentile_to_0_255, normalize_to_0_255
+
+def identity_transform(raw, labels):
+    return raw, labels
+
+
+def get_intensity_augmentations(
+    p: float = 0.75,
+    norm: Optional[Callable] = None,
+    blur_kwargs: Optional[Dict] = None,
+    noise_kwargs: Optional[Dict] = None,
+) -> Callable:
+    """Get the default augmentations for training with affinities.
+
+    The default values for the augmentations are designed for an image with pixel values in range [0, 1].
+    By default, a normalization transformation is applied for this reason.
+
+    Args:
+        p: The probability for applying the individual intensity transformations.
+        norm: The normalization function.
+        blur_kwargs: The keyword arguments for `GaussianBlur`.
+        noise_kwargs: The keyword arguments for `GaussianNoise`.
+
+    Returns:
+        The raw transformation with augmentations.
+    """
+    if norm == normalize_percentile_to_0_255:
+        normalizer = normalize_to_0_255
+    else:
+        normalizer = normalize
+
+    aug1 = transforms.Compose([
+        normalize_percentile_to_0_1,
+        transforms.RandomApply([GaussianBlur(**({} if blur_kwargs is None else blur_kwargs))], p=p),
+        transforms.RandomApply([AdditiveGaussianNoise(**({} if noise_kwargs is None else noise_kwargs))], p=p)
+    ])
+
+    aug2 = None
+    return get_raw_transform(normalizer=normalizer, augmentation1=aug1, augmentation2=aug2)
+
 
 def get_supervised_loader(
     data_paths,
@@ -17,7 +63,7 @@ def get_supervised_loader(
     add_affinity_transform=False,
     label_dtype=torch.float32,
 ):
-    # add affinities
+
     if add_boundary_transform:
         label_transform = torch_em.transform.BoundaryTransform(add_binary_target=True)
     elif add_distance_transform:
@@ -35,6 +81,12 @@ def get_supervised_loader(
     else:
         label_transform = torch_em.transform.label.connected_components
 
+    if add_affinity_transform:
+        transform = identity_transform  # No geometrical augmentations for affinity transform, since it can mess with directions
+        raw_transform = get_intensity_augmentations(p=0.75, norm=raw_transform, blur_kwargs={"sigma": (0.1, 1.0)}, noise_kwargs={})
+    else:
+        transform = None  # torch_em default
+
     num_workers = 4 * batch_size
 
     sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
@@ -51,7 +103,7 @@ def get_supervised_loader(
         is_seg_dataset=True,
         raw_transform=raw_transform,
         label_transform=label_transform,
-        transform=None,  # default transforms
+        transform=transform,
         num_workers=num_workers,
         shuffle=True,
         n_samples=n_samples,
@@ -66,13 +118,14 @@ def get_unsupervised_loader(
     if raw_transform is None:
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
 
+    n_samples_per_ds = None if n_samples is None else n_samples // len(data_paths)
     datasets = [
         torch_em.data.RawDataset(
             path,
             raw_key,
             patch_shape,
             raw_transform,
-            n_samples=n_samples,
+            n_samples=n_samples_per_ds,
             ndim=ndim,
         )
         for path in data_paths

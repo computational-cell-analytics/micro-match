@@ -27,7 +27,10 @@ def train_val_split(input_dir, samples):
             labels_val_filtered = filter_labels(labels_val)
 
             print("save validation data")
-            with z5py.File(f"{input_dir}/train_data/domain_adaptation/supervised/val/{sample}_val.n5", "w") as f_out:
+            with z5py.File(
+                f"{input_dir}/train_data/domain_adaptation/supervised/val/{sample}_val.n5",
+                "w",
+            ) as f_out:
                 f_out.create_dataset("raw", data=raw_val, compression="gzip")
                 f_out.create_dataset("labels", data=labels_val_filtered, compression="gzip")
 
@@ -40,7 +43,10 @@ def train_val_split(input_dir, samples):
             labels_train_filtered = filter_labels(labels_train)
 
             print("save training data")
-            with z5py.File(f"{input_dir}/train_data/domain_adaptation/supervised/train/{sample}_train.n5", "w") as f_out:
+            with z5py.File(
+                f"{input_dir}/train_data/domain_adaptation/supervised/train/{sample}_train.n5",
+                "w",
+            ) as f_out:
                 f_out.create_dataset("raw", data=raw_train, compression="gzip")
                 f_out.create_dataset("labels", data=labels_train_filtered, compression="gzip")
 

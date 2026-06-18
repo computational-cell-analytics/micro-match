@@ -1,28 +1,25 @@
 import z5py
+import h5py
 import napari
-from glob import glob
-import os
 
 
 def main():
-    input_dir = "/Users/marei/git-repositories/micro-match/experiments/mito_em/supervised"
+    input_path = "/Users/marei/git-repositories/micro-match/experiments"
 
-    splits = ["train", "val", "test"]
+    with z5py.File(f"{input_path}/mito_em/mossy/train_data/supervised/train/me2-mossy_train02_sup.n5", "r") as f:
+        raw = f["raw"][:]
+        labels = f["labels"][:]
+        # seg = f["seg"][:]
 
-    for split in splits:
+    with h5py.File("/Users/marei/me2-macro_test01_empanada.h5", "r") as f_out:
+        print(list(f_out.keys()))
+        seg = f_out["seg"][:]
 
-        data_paths = glob(f"{input_dir}/{split}/*.n5")
-
-        for path in data_paths:
-            print(f"Loading data from: {path}")
-            f = z5py.File(path, 'r')
-            raw = f['raw'][:]
-            labels = f['labels'][:]
-
-            v = napari.Viewer()
-            v.add_image(raw, name='raw')
-            v.add_image(labels, name='labels')
-            napari.run()
+    v = napari.Viewer()
+    v.add_image(raw, name='raw')
+    v.add_labels(labels, name='labels')
+    v.add_labels(seg, name='segmentation')
+    napari.run()
 
 
 if __name__ == "__main__":

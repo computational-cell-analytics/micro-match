@@ -11,7 +11,7 @@ from micro_sam.training.util import identity
 from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model
+from micro_match.util import get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from elf.evaluation import matching, symmetric_best_dice_score
 
 
@@ -36,8 +36,13 @@ def preprocess_unet_2d(inp):
     return inp
 
 
-def preprocess_unetr_2d(inp):
-    inp = identity(inp)
+def preprocess_unetr_2d_0_1(inp):
+    inp = normalize_percentile_to_0_1(inp)
+    inp = np.squeeze(inp, axis=0)
+    return inp
+
+def preprocess_unetr_2d_0_255(inp):
+    inp = normalize_percentile_to_0_255(inp)
     inp = np.squeeze(inp, axis=0)
     return inp
 
@@ -58,8 +63,10 @@ def predict(data, model, args):
     block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
     print(block_shape)
 
-    if args.backbone is not None:
-        preprocess_2d = preprocess_unetr_2d
+    if args.backbone in ("sam2", "dinov2", "dinov3"):
+        preprocess_2d = preprocess_unetr_2d_0_1
+    elif args.backbone is not None:
+        preprocess_2d = preprocess_unetr_2d_0_255
     else:
         preprocess_2d = preprocess_unet_2d
 

@@ -3,15 +3,6 @@ import glob
 import pandas as pd
 import numpy as np
 
-# SUPERVISED = {
-#     "unet-from-scratch": "UNet",
-#     "unetr-sam": "UNETR (SAM)",
-#     "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-#     "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-#     "unetr-sam2": "UNETR (SAM2)",
-#     "unetr-dinov2": "UNETR (DINOv2)",
-#     "unetr-dinov3": "UNETR (DINOv3)",
-# }
 
 SUPERVISED = {
     "unet-from-scratch": "UNet",
@@ -24,43 +15,43 @@ SUPERVISED = {
 }
 
 SEMISUPERVISED = {
-    "fix-match": "FixMatch",
-    "mean-teacher": "MeanTeacher",
-    "fix-match-unetr-sam": "FixMatch (SAM)",
-    "fix-match-unetr-lm": r"FixMatch ($\mu$SAM-lm)",
-    "fix-match-unetr-em": r"FixMatch ($\mu$SAM-em)",
-    "mean-teacher-unetr-sam": "MeanTeacher (SAM)",
-    "mean-teacher-unetr-lm": r"MeanTeacher ($\mu$SAM-lm)",
-    "mean-teacher-unetr-em": r"MeanTeacher ($\mu$SAM-em)",
-    "micromatch-sam": r"$\mu$Match (SAM)",
-    "micromatch-lm": r"$\mu$Match ($\mu$SAM-lm)",
-    "micromatch-em": r"$\mu$Match ($\mu$SAM-em)",
+    "mean-teacher": "MT (UNet)",
+    "fix-match": "FM (UNet)",
+    "mean-teacher-unetr-sam": "MT (SAM)",
+    "mean-teacher-unetr-lm": r"MT ($\mu$SAM-lm)",
+    "mean-teacher-unetr-em": r"MT ($\mu$SAM-em)",
+    "fix-match-unetr-sam": "FM (SAM)",
+    "fix-match-unetr-lm": r"FM ($\mu$SAM-lm)",
+    "fix-match-unetr-em": r"FM ($\mu$SAM-em)",
+    "micromatch-sam": r"UM (SAM)",
+    "micromatch-lm": r"UM ($\mu$SAM-lm)",
+    "micromatch-em": r"UM ($\mu$SAM-em)",
 }
 
-BACKBONES = {
-    "unet-from-scratch": "UNet",
-    "unet-from-scratch": "UNet",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-    "unetr-sam": "UNETR (SAM)",
-    "unetr-microsam-lm": r"UNETR ($\mu$SAM-lm)",
-    "unetr-microsam-em": r"UNETR ($\mu$SAM-em)",
-}
+BACKBONES = [
+    "unet-from-scratch",
+    "unet-from-scratch",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+    "unetr-sam",
+    "unetr-microsam-lm",
+    "unetr-microsam-em",
+]
 
 NAME_MAP = {**SUPERVISED, **SEMISUPERVISED}
 
 FONT_SIZES = {
-    "title"      : 16,   # plot title
+    "title"      : 14,   # plot title
     "xlabel"     : 12,   # x‑axis label
     "ylabel"     : 12,   # y‑axis label
-    "ticks"      : 11,   # x‑ and y‑tick labels
-    "value"      : 10,   # numbers printed on top of the bars
-    "legend"     : 11,   # legend text
-    "suptitle"   : 18,   # figure‑wide title (if you use plt.suptitle)
+    "ticks"      : 12,   # x‑ and y‑tick labels
+    "value"      : 8,   # numbers printed on top of the bars
+    "legend"     : 12,   # legend text
+    "suptitle"   : 16,   # figure‑wide title (if you use plt.suptitle)
 }
 
 def load_metric_from_folder(

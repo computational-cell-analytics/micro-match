@@ -5,7 +5,7 @@ from glob import glob
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unet_model
+from micro_match.util import get_unet_model, normalize_percentile_to_0_1
 
 
 def train_model(args):
@@ -39,6 +39,8 @@ def train_model(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
+    raw_transform = normalize_percentile_to_0_1
+
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
     print(train_paths)
@@ -51,6 +53,7 @@ def train_model(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
@@ -64,6 +67,7 @@ def train_model(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,

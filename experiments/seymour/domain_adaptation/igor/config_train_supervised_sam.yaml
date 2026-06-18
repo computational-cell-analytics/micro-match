@@ -1,0 +1,14 @@
+model_name : "sam-supervised"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/igor/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/domain_adaptation/igor"
+
+ndim: 3
+backbone: "sam"
+model_type: "vit_b"
+out_channels: 2
+boundary_transform: True
+patch_shape: [4, 512, 512]
+batch_size: 1
+n_iterations: 10000
