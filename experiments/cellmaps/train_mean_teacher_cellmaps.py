@@ -22,11 +22,14 @@ def train_mean_teacher(args):
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
     if args.backbone is not None: # Train Unetr models
-        print("use identity transform")
-        raw_transform = identity
-    elif args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles": # Train microsam2
-        raw_transform = normalize
+        if args.model_type == "hvit_t_em_organelles":
+            print("use normalization [0,1] raw transform")
+            raw_transform = normalize
+        else:
+            print("use identity raw transform")
+            raw_transform = identity
     else: # Train unet
+        print("use standartize raw transform")
         raw_transform = None
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
