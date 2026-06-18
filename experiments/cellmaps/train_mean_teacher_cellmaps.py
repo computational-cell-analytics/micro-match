@@ -160,14 +160,16 @@ def train_mean_teacher(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    # Mean teacher using only torch em
+    loss_and_metric = self_training.loss.SelfTrainingLossAndMetricWithInvertibleAugmentations()
+    loss = self_training.loss.SelfTrainingLossWithInvertibleAugmentations()
+    # Self training Loss
 
     augmenters = MeanTeacherAugmenters(ndim=args.ndim)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    trainer = self_training.MeanTeacherTrainer(
+    trainer = self_training.mean_teacher.MeanTeacherTrainerWithInvertibleAugmentations(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
