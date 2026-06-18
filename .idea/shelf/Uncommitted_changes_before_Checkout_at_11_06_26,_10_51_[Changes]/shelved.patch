@@ -1,0 +1,17 @@
+Index: experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4_smaller.yaml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>model_name : \"unetr-microsam2-er-vs4-smaller\"\nsup_input_dir: \"/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4\"\nraw_key: raw\nlabel_key: label_crop/all\noutput_dir: \"/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2\"\n\nndim: 3\n\nmodel_type: \"microSAM2\"\nout_channels: 1\npatch_shape: [4, 256, 256]\nbatch_size: 1\nn_iterations: 50000\nn_samples_train: 1000\nn_samples_val: 250\n\nclass_id: 51 #er\nmin_fraction: 0.2\np_rej: 0.9\ngroupings_json: \"/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json\"\ndata_csv: \"/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv\"
+===================================================================
+diff --git a/experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4_smaller.yaml b/experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4_smaller.yaml
+--- a/experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4_smaller.yaml	(revision 7b20ef86af0d35ecfc20c7b6ebcc9b69981e3d50)
++++ b/experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4_smaller.yaml	(date 1781099127751)
+@@ -2,7 +2,7 @@
+ sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+ raw_key: raw
+ label_key: label_crop/all
+-output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2"
++output_dir: "cc"
+ 
+ ndim: 3
+ 
