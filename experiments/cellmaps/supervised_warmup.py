@@ -77,10 +77,15 @@ def train_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        print("use identity transform")
-        raw_transform = identity
-    else:
+    if args.backbone is not None: # Train Unetr models
+        if args.model_type == "hvit_t_em_organelles":
+            print("use normalization [0,1] raw transform")
+            raw_transform = normalize
+        else:
+            print("use identity raw transform")
+            raw_transform = identity
+    else: # Train unet
+        print("use standartize raw transform")
         raw_transform = None
 
     transforms = [
