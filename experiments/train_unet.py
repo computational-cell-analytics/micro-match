@@ -5,12 +5,14 @@ from glob import glob
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unet_model, normalize_percentile_to_0_1
+from micro_match.util import get_unet_model, get_raw_transform
 
 
 def train_model(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    raw_transform, _ = get_raw_transform(args.backbone)
 
     transforms = [
         args.boundary_transform,
@@ -38,8 +40,6 @@ def train_model(args):
             args.out_channels == 3
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
-
-    raw_transform = normalize_percentile_to_0_1
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
