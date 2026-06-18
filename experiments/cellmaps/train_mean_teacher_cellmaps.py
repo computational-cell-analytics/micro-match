@@ -215,15 +215,7 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
-    parser.add_argument(
-        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
-    )
-    parser.add_argument(
-        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
-    )
+
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")

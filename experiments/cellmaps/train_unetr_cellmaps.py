@@ -1,11 +1,9 @@
 import json
 
 import configargparse
-from glob import glob
 import os
 import torch
 import torch_em
-from kornia.color import raw_to_rgb
 
 from micro_sam.training.util import identity
 from torch_em.transform.raw import normalize
@@ -20,13 +18,8 @@ def train_supervised_unetr(args):
 
     if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
         raw_transform = normalize
-        init_decoder = True
     else:
         raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
-        init_decoder = False
-
-    # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
-    sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
 
     with open(args.groupings_json) as f:
         grouping_dict = json.load(f)
@@ -35,6 +28,7 @@ def train_supervised_unetr(args):
     sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_rej)
     pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
 
+    sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -48,7 +42,6 @@ def train_supervised_unetr(args):
         pre_label_transform=pre_label_transform
     )
 
-    # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -73,7 +66,7 @@ def train_supervised_unetr(args):
         backbone=args.backbone,
         model_type=args.model_type,
         out_channels=args.out_channels,
-        init_decoder = init_decoder
+        init_decoder = args.init_decoder
     )
 
     if args.checkpoint is not None:
@@ -121,15 +114,11 @@ if __name__ == "__main__":
     parser.add_argument("--backbone", type=str, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
+
     parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
+        "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
-    parser.add_argument(
-        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
-    )
-    parser.add_argument(
-        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
-    )
+
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
