@@ -80,7 +80,7 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_sup,
         stratify=dataset_list_train,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -98,7 +98,7 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_sup,
         stratify=dataset_list_val,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -167,6 +167,7 @@ def train_mean_teacher(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
+    # Mean teacher using only torch em
     loss_and_metric = self_training.loss.SelfTrainingLossAndMetricWithInvertibleAugmentations()
     loss = self_training.loss.SelfTrainingLossWithInvertibleAugmentations()
     # Self training Loss

@@ -5,6 +5,7 @@ from utils import GroupLabels, prepare_data_paths
 import torch_em
 import torch
 from micro_sam.training.util import identity
+from torch_em.transform.raw import normalize
 from micro_match.util import get_unet_model, get_unetr_model
 from get_loaders_cellmap import get_supervised_loader
 
@@ -12,10 +13,15 @@ def train_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        print("use identity transform")
-        raw_transform = identity
-    else:
+    if args.backbone is not None: # Train Unetr models
+        if args.model_type == "hvit_t_em_organelles":
+            print("use normalization [0,1] raw transform")
+            raw_transform = normalize
+        else:
+            print("use identity raw transform")
+            raw_transform = identity
+    else: # Train unet
+        print("use standartize raw transform")
         raw_transform = None
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
@@ -36,7 +42,7 @@ def train_supervised(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_sup,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -52,7 +58,7 @@ def train_supervised(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_sup,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
