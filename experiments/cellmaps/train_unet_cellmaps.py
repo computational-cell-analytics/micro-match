@@ -10,6 +10,7 @@ from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
 def train_supervised_unet(args):
 
+    raw_transform = None # Get defult standartize
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
 
@@ -28,8 +29,9 @@ def train_supervised_unet(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        raw_transform=raw_transform,
         stratify=dataset_list_train,
-        raw_transform=None,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -50,6 +52,7 @@ def train_supervised_unet(args):
         n_samples=args.n_samples_val,
         stratify=dataset_list_val,
         raw_transform=None, # Use standartize default for unet models
+        raw_transform=raw_transform, # Use standartize default for unet models
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )

@@ -1,11 +1,13 @@
 import json
 
 import configargparse
+from glob import glob
 import os
 import torch
 import torch_em
 
 from micro_sam.training.util import identity
+from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model
 
@@ -14,6 +16,13 @@ from utils import GroupLabels, prepare_data_paths, get_stratification_col
 def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
+        raw_transform = normalize
+        init_decoder = True
+    else:
+        raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
+        init_decoder = False
 
     # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
@@ -34,8 +43,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        stratify=dataset_list_train,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -55,8 +63,8 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        raw_transform=raw_transform,
         stratify=dataset_list_val,
-        raw_transform=identity,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -71,7 +79,9 @@ def train_supervised_unetr(args):
         backbone=args.backbone,
         model_type=args.model_type,
         out_channels=args.out_channels,
+        init_decoder = init_decoder
     )
+
     if args.checkpoint is not None:
         print("Load pretrained UNETR model from:", args.checkpoint)
         model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)

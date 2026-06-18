@@ -72,6 +72,58 @@ def _get_dinov3_checkpoint(model_type: str):
 
     return checkpoint_path
 
+def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
+    """Download MicroSAM2 weights and split into encoder/decoder checkpoints.
+
+    Args:
+        cache_dir: Directory to cache the weights. Defaults to the micro_sam
+            pooch cache (``~/.cache/micro_sam/v2/models`` or OS equivalent).
+
+    Returns:
+        Absolute path to the cached model file.
+    """
+    if cache_dir is None:
+        cache_dir = os.path.expanduser(pooch.os_cache("micro_match/microsam2_models"))
+
+    urls = {"hvit_t_em_organelles": "https://owncloud.gwdg.de/index.php/s/kMxqsRL1FG9pslC/download"}
+    hashes = {"hvit_t_em_organelles": "a34b4a4e9360d48eafe7995438610bf656325acae71cd1f3f512e236511b212e"}
+
+    full_checkpoint = pooch.retrieve(
+        url=urls[model_type],
+        known_hash=hashes[model_type],
+        fname=model_type,
+        path=cache_dir,
+        progressbar=True,
+    )
+
+    encoder_path = os.path.join(cache_dir, f"{model_type}_encoder.pt")
+    decoder_path = os.path.join(cache_dir, f"{model_type}_decoder.pt")
+
+    if not (os.path.exists(encoder_path) and os.path.exists(decoder_path)):
+        state = torch.load(
+            full_checkpoint,
+            map_location="cpu",
+            weights_only=True,
+        )
+        encoder_state = {
+            k.removeprefix("encoder."): v
+            for k, v in state.items()
+            if k.startswith("encoder.")
+        }
+        decoder_state = {
+            k: v
+            for k, v in state.items()
+            if (
+                not k.startswith("encoder.")
+                and not k.startswith("out_conv")
+            )
+        }
+
+        torch.save(encoder_state, encoder_path)
+        torch.save(decoder_state, decoder_path)
+
+    return encoder_path, decoder_path
+
 
 def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
@@ -80,11 +132,17 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
+
     elif backbone == "sam2":
-        print(micro_sam.__file__)
-        checkpoint_path = _get_sam2_checkpoint(model_type)
+        if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
+            checkpoint_path, _ = _get_microsam2_checkpoint(model_type)
+        else:
+            print(micro_sam.__file__)
+            checkpoint_path = _get_sam2_checkpoint(model_type)
+
     elif backbone == "dinov2":
         checkpoint_path = _get_dinov2_checkpoint(model_type)
+
     elif backbone == "dinov3":
         checkpoint_path = _get_dinov3_checkpoint(model_type)
     # elif backbone == "sam3":
@@ -165,6 +223,65 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
     return model
 
+def _init_sam2_decoder(model, checkpoint_path, out_channels):
+    """
+    Initialize decoder weights from a pretrained SAM2/UNETR checkpoint.
+
+    Encoder weights are ignored.
+    Final output layer (`out_conv`) is always kept randomly initialized
+    to support arbitrary `out_channels`.
+    """
+
+    decoder_state = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=True,
+    )
+
+    model_state = model.state_dict()
+    load_state = {}
+
+    for k, v in model_state.items():
+
+        if k.startswith("encoder"):
+            continue
+
+        # segmentation head random
+        if k.startswith("out_conv"):
+            warnings.warn(
+                f"Keeping '{k}' randomly initialized "
+                f"(out_channels={out_channels})."
+            )
+            continue
+
+        # Missing in checkpoint
+        if k not in decoder_state:
+            warnings.warn(
+                f"'{k}' not found in checkpoint → keeping random init."
+            )
+            continue
+
+        # Shape mismatch
+        if decoder_state[k].shape != v.shape:
+            warnings.warn(
+                f"Shape mismatch for '{k}' "
+                f"{decoder_state[k].shape} != {v.shape} "
+                f"→ keeping random init."
+            )
+            continue
+
+        load_state[k] = decoder_state[k]
+
+    missing, unexpected = model.load_state_dict(load_state, strict=False)
+
+    loaded = sum(p.numel() for k, p in load_state.items())
+    print(f"Loaded {loaded:,} decoder parameters from checkpoint.")
+
+    if unexpected:
+        warnings.warn(f"Unexpected checkpoint keys: {unexpected}")
+
+    return model
+
 
 def get_unetr_model(
     ndim: int = 2,
@@ -180,7 +297,6 @@ def get_unetr_model(
     else:
         model_class = partial(UNETR3D, use_strip_pooling=False)
 
-    # Load the model
     model = model_class(
         img_size=518 if backbone == "dinov2" else 1024,
         backbone=backbone,
@@ -198,6 +314,12 @@ def get_unetr_model(
 
     if init_decoder and ndim == 2:
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
+    # Init decoder for microSAM2 model
+    if init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
+        _, decoder_checkpoint = _get_microsam2_checkpoint(model_type)
+        model = _init_sam2_decoder(model,
+                                   decoder_checkpoint,
+                                   out_channels)
 
     return model
 

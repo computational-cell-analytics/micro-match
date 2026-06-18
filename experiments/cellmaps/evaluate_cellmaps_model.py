@@ -1,4 +1,5 @@
 import json
+from locale import normalize
 from typing import Any, Dict
 import torch
 import h5py
@@ -9,6 +10,7 @@ import os
 from glob import glob
 from skimage.morphology import remove_small_objects
 import torch_em
+from torch_em.transform.raw import normalize
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
@@ -20,18 +22,27 @@ def load_model(args):
     """
     Load a pre-trained model from a checkpoint file.
     """
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+
+    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
+        init_decoder = True
+    else:
+        init_decoder = False
+
     if args.backbone is not None:
         model = get_unetr_model(
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
+            init_decoder=init_decoder
         )
+
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
     checkpoint_path = f"{args.checkpoint_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu', )
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device=device)
     return model
 
 
@@ -41,16 +52,12 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    # if "seymour" in args.output_dir:
-    #     halo = [1, 0, 0]
-    # else:
-    #     halo = [1, 64, 64]
-    #
-    # block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
-    # print(f"halo: {halo}, block shape: {block_shape}")
 
     if args.backbone is not None:
-        preprocess_3d = identity
+        if args.model_type == "hvit_t_em_organelles":
+            preprocess_3d = normalize # micro sam 2 require input [0,1]
+        else:
+            preprocess_3d = identity
     else:
         preprocess_3d = None
 
@@ -219,6 +226,7 @@ def export_average_results(all_scores, args):
 
 
 def evaluate_model(args):
+
     model = load_model(args)
     # Load test paths
     with open(args.groupings_json) as f:
