@@ -8,7 +8,7 @@ import torch_em
 import torch_em.self_training as self_training
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model, get_unetr_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
+from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 from supervised_warmup import train_supervised
 from micro_match.intensity_augmenters import get_fixmatch_intensity_augmenters
 
@@ -17,15 +17,7 @@ def train_fix_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone in ("sam2", "dinov2", "dinov3"):
-        raw_transform = normalize_percentile_to_0_1
-        clip_max = 1
-    elif args.backbone is not None:
-        raw_transform = normalize_percentile_to_0_255
-        clip_max = 255
-    else:
-        raw_transform = normalize_percentile_to_0_1
-        clip_max = 1
+    raw_transform, clip_max = get_raw_transform(args.backbone)
 
     transforms = [
         args.boundary_transform,

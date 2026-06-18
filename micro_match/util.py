@@ -13,7 +13,6 @@ from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
 from torch_em.transform.raw import normalize_percentile, normalize
 
-
 def normalize_percentile_to_0_1(raw):
     raw = normalize_percentile(raw)
     if torch.is_tensor(raw):
@@ -34,6 +33,17 @@ def normalize_to_0_255(raw):
     raw = raw * 255.0
     return raw
 
+def get_raw_transform(backbone):
+    if backbone in ("sam2", "dinov2", "dinov3"):
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
+    elif backbone is not None:
+        raw_transform = normalize_percentile_to_0_255
+        clip_max = 255
+    else:
+        raw_transform = normalize_percentile_to_0_1
+        clip_max = 1
+    return (raw_transform, clip_max)
 
 def _get_dinov2_checkpoint(model_type: str):
     """Downloads the model checkpoints and returns filepath to it.
