@@ -13,8 +13,8 @@ sup_warm_up_iterations: 1000
 ndim: 3
 
 out_channels: 1
-patch_shape: [6, 256, 256]
-batch_size: 4
+patch_shape: [14, 256, 256]
+batch_size: 1
 n_iterations: 10000
 n_samples_train_sup: 500
 n_samples_val_sup: 50
