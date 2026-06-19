@@ -14,7 +14,7 @@ sup_warm_up_iterations: 0 # Already trained warmup model
 ndim: 3
 
 out_channels: 1
-patch_shape: [14, 256, 256]
+patch_shape: [8, 256, 256]
 batch_size: 1
 n_iterations: 10000
 n_samples_train_sup: 500
