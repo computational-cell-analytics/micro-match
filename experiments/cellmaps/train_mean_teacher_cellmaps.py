@@ -13,7 +13,7 @@ from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
 from micro_match.util import get_unet_model, get_unetr_model
-from micro_match.augmentation import MeanTeacherAugmenters
+from micro_match.intensity_augmenters import  get_mean_teacher_intensity_augmenters
 from supervised_warmup import train_supervised
 
 
@@ -25,12 +25,15 @@ def train_mean_teacher(args):
         if args.model_type == "hvit_t_em_organelles":
             print("use normalization [0,1] raw transform")
             raw_transform = normalize
+            clip_max = 1
         else:
             print("use identity raw transform")
             raw_transform = identity
+            clip_max = 255
     else: # Train unet
         print("use standartize raw transform")
         raw_transform = None
+        clip_max = 255
 
     unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
@@ -171,7 +174,7 @@ def train_mean_teacher(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
+    augmenters = get_mean_teacher_intensity_augmenters(ndim= args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
