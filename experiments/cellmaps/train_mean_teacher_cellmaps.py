@@ -13,8 +13,8 @@ from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
 from micro_match.util import get_unet_model, get_unetr_model
-from micro_match.intensity_augmenters import  get_mean_teacher_intensity_augmenters
 from supervised_warmup import train_supervised
+from torch_em.transform.invertible_augmentations import get_intensity_augmentations, MeanTeacherAugmenters
 
 
 def train_mean_teacher(args):
@@ -174,7 +174,7 @@ def train_mean_teacher(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = get_mean_teacher_intensity_augmenters(ndim= args.ndim, clip_max=clip_max)
+    augmenters = MeanTeacherAugmenters(ndim=args.ndim) # includes intensity + geometrical
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
