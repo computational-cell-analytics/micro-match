@@ -14,7 +14,7 @@ from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
 from micro_match.util import get_unet_model, get_unetr_model
 from supervised_warmup import train_supervised
-from torch_em.transform.invertible_augmentations import get_intensity_augmentations, MeanTeacherAugmenters
+from torch_em.transform import MeanTeacherAugmenters
 
 
 def train_mean_teacher(args):
