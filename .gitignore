@@ -22,7 +22,6 @@ experiments/logs
 
 mossy/
 evaluation/*.csv
-cellmaps/
 
 CLAUDE.md
 .claude/
