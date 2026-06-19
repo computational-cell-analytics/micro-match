@@ -1,8 +1,8 @@
 model_name : "unetr-microsam-em"
-sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/seymour/3d_experiments"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/model_benchmarking"
 
 ndim: 3
 backbone: "sam"

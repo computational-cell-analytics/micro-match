@@ -40,6 +40,10 @@ def main(input_dir, samples):
 
         counter = 1
 
+        z_sum = 0
+        y_sum = 0
+        x_sum = 0
+
         for iz, iy, ix in product(range(3), range(3), range(3)):
             zs, ze = z_splits[iz]
             ys, ye = y_splits[iy]
@@ -47,6 +51,10 @@ def main(input_dir, samples):
 
             print(f"Block {iz}{iy}{ix} shape:", (int(ze - zs), int(ye - ys), int(xe - xs)))
             print(f"Coordinates: {zs} {ys} {xs} - {ze} {ye} {xe}")
+
+            z_sum += (ze - zs)
+            y_sum += (ye - ys)
+            x_sum += (xe - xs)
 
             if (iz == iy == ix == 1):
                 print(f"Block {iz}{iy}{ix} with labels!")
@@ -101,6 +109,14 @@ def main(input_dir, samples):
                     f_out.create_dataset("raw", data=raw[zs:ze, ys:ye, xs:xe], compression="gzip")
 
             counter += 1
+
+        print("Total z:", z_sum)
+        print("Total y:", y_sum)
+        print("Total x:", x_sum)
+
+        print("Average z:", z_sum / 27)
+        print("Average y:", y_sum / 27)
+        print("Average x:", x_sum / 27)
 
 
 if __name__ == "__main__":

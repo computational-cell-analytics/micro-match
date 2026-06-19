@@ -4,14 +4,15 @@ import os
 import torch
 import torch_em
 
-from micro_sam.training.util import identity
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unetr_model
+from micro_match.util import get_unetr_model, get_raw_transform
 
 
 def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
+
+    raw_transform, _ = get_raw_transform(args.backbone)
 
     transforms = [
         args.boundary_transform,
@@ -40,7 +41,8 @@ def train_supervised_unetr(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -50,13 +52,14 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -66,7 +69,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=identity,
+        raw_transform=raw_transform,
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,

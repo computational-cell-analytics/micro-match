@@ -26,43 +26,54 @@ def _barplot_one_panel(
     labels = [NAME_MAP.get(k, k) for k in ordered_keys]
 
     if dataset_name == "mito_em":
-        for k in ordered_keys:
-            if "-em" in k.lower():
-                labels[ordered_keys.index(k)] = ""
+        ranking_values = np.array(values, copy=True)
+        ranking_values[["-em" in key.lower() for key in ordered_keys]] = -np.inf
+    else:
+        ranking_values = values
 
     if metric.lower() == "cremi_score":
-        colors = colormap_top3(values, descending=False)
+        colors = colormap_top3(ranking_values, descending=False)
     else:
-        colors = colormap_top3(values)
+        colors = colormap_top3(ranking_values)
 
-    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    if dataset_name == "mito_em":
+        alpha = [0.8 if "-em" not in key.lower() else 0.3 for key in ordered_keys]
+    else:
+        alpha = [0.8] * len(ordered_keys)
+
+    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, edgecolor='black', linewidth=0.5)
+
+    for bar, a in zip(bars, alpha):
+        bar.set_alpha(a)
 
     # Add value labels on top of each bar
-    for i, bar in enumerate(bars):
+    for i, (bar, key) in enumerate(zip(bars, ordered_keys)):
         height = bar.get_height()
-        if height > 0:  # only label bars with positive height
-            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+        is_greyed = dataset_name == "mito_em" and "-em" in key.lower()
+        text_color = "grey" if is_greyed else "black"
+        if height > 0:
+            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}',
+                    ha='center', va='bottom', fontsize=FONT_SIZES["value"],
+                    fontweight='bold', color=text_color)
 
     if dataset_name == "seymour":
-        title = "Fruit Fly Larva Brain (Nucleus Segmentation)"
+        title = "Seymour:\nNucleus Segmentation"
     elif dataset_name == "mito_em":
-        title = "MitoEM (Mitochondria Segmentation)"
+        title = "MitoEM:\nMitochondrion Segmentation"
     elif dataset_name == "cremi":
-        title = "CREMI (Neuron Segmentation)"
+        title = "CREMI\nNeurite Segmentation"
     else:
         title = dataset_name
 
     # Customize the chart
-    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
-    ax.set_xlabel('Models', fontsize=FONT_SIZES["xlabel"])
+    ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.4)
+        ax.set_ylim(0, 1.6)
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.0)
+        ax.set_ylim(0, 0.8)
     else:
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
@@ -70,7 +81,13 @@ def _barplot_one_panel(
     
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(np.arange(len(labels)))
+    tick_colors = [
+        "grey" if (dataset_name == "mito_em" and "-em" in key.lower()) else "black"
+        for key in ordered_keys
+    ]
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    for ticklabel, color in zip(ax.get_xticklabels(), tick_colors):
+        ticklabel.set_color(color)
 
 
 def plot_testset_averages(
@@ -81,8 +98,8 @@ def plot_testset_averages(
 ):
 
     fig, axes = plt.subplots(
-        nrows=3, ncols=1,
-        figsize=(8, 12),
+        nrows=1, ncols=3,
+        figsize=(12, 4),
     )
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metrics_dicts, datasets, metrics)):
@@ -121,5 +138,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages_supervised.png",
+        save_path="test_averages_supervised.pdf",
     )

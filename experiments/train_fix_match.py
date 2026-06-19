@@ -1,27 +1,23 @@
 import os
 from glob import glob
+from pathlib import Path
 import numpy as np
 import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
 
-from micro_sam.training.util import identity
-
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model, get_unetr_model
-from micro_match.augmentation import FixMatchAugmenters
+from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 from supervised_warmup import train_supervised
+from micro_match.intensity_augmenters import get_fixmatch_intensity_augmenters
 
 
 def train_fix_match(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None:
-        raw_transform = identity
-    else:
-        raw_transform = None
+    raw_transform, clip_max = get_raw_transform(args.backbone)
 
     transforms = [
         args.boundary_transform,
@@ -134,7 +130,10 @@ def train_fix_match(args):
         if args.ct_increase:
             print("Increase confidence threshold instead of reducing")
         # calculate epochs from iterations
-        iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        if sup_train_loader is not None:
+            iterations_per_epoch = min(len(sup_train_loader), len(unsup_train_loader))
+        else:
+            iterations_per_epoch = len(unsup_train_loader)
         if args.ct_warm_up_iterations is not None:
             warm_up_epochs = int(np.ceil(float(args.ct_warm_up_iterations)
                                          / iterations_per_epoch))
@@ -160,14 +159,18 @@ def train_fix_match(args):
     else:
         pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
 
-    loss = self_training.DefaultSelfTrainingLoss()
-    loss_and_metric = self_training.DefaultSelfTrainingLossAndMetric()
+    loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
+    loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    augmenters = FixMatchAugmenters(args.ndim)
+    if args.affinity_transform:
+        print("Use only intensity augmentations")
+        augmenters = get_fixmatch_intensity_augmenters(args.ndim, clip_max=clip_max)
+    else:
+        augmenters = torch_em.transform.invertible_augmentations.FixMatchAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    trainer = self_training.FixMatchTrainer(
+    trainer = self_training.FixMatchTrainerWithInvertibleAugmentations(
         name=args.model_name,
         model=model,
         optimizer=optimizer,
@@ -250,9 +253,17 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_iterations > 0:
+    warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+
+    if args.checkpoint is None and args.sup_warm_up_iterations > 0:
+        args.checkpoint = warmup_ckpt
+
+    if args.checkpoint is not None and Path(args.checkpoint).exists():
+        print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
+
+    elif args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
-        args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
+        args.checkpoint = warmup_ckpt
 
     train_fix_match(args)

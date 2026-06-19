@@ -1,7 +1,6 @@
 import z5py
 from glob import glob
 import numpy as np
-import napari
 
 
 def filter_ground_truth(input_dir, min_size=3000):
@@ -9,7 +8,7 @@ def filter_ground_truth(input_dir, min_size=3000):
 
     for path in data_paths:
         print(path)
-        
+
         with z5py.File(path, "r") as f:
             labels = f["labels"][:]
 
@@ -17,11 +16,11 @@ def filter_ground_truth(input_dir, min_size=3000):
 
         # Count voxels per label
         counts = np.bincount(labels.ravel())
-        
+
         # Find labels smaller than min_size (ignore background 0)
         small_labels = np.where(counts < min_size)[0]
         small_labels = small_labels[small_labels != 0]
-        
+
         # Remove small objects
         labels_filtered[np.isin(labels, small_labels)] = 0
         print(f"Unique labels before filtering: {len(np.unique(labels))}")
@@ -67,4 +66,3 @@ if __name__ == "__main__":
     for scaling in data_scaling:
         for split in splits:
             replace_labels(output_dir=f"{output_dir}/{scaling}", split=split)
-    
