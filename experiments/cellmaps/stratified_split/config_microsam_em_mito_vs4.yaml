@@ -1,4 +1,4 @@
-model_name : "strat-unetr-microsam-em-mito-vs4"
+model_name : "unetr-microsam-em-mito-vs4"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
