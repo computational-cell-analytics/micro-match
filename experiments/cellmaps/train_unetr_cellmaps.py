@@ -44,6 +44,7 @@ def train_supervised_unetr(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
+        stratify=dataset_list_train,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
