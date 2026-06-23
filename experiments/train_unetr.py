@@ -5,17 +5,14 @@ import torch
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unetr_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
+from micro_match.util import get_unetr_model, get_raw_transform
 
 
 def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone in ("sam2", "dinov2", "dinov3"):
-        raw_transform = normalize_percentile_to_0_1
-    else:
-        raw_transform = normalize_percentile_to_0_255
+    raw_transform, _ = get_raw_transform(args.backbone)
 
     transforms = [
         args.boundary_transform,
