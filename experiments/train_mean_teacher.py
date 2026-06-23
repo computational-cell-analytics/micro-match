@@ -11,6 +11,7 @@ from micro_match.dataloaders import get_supervised_loader, get_unsupervised_load
 from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 from supervised_warmup import train_supervised, train_da_supervised
 from micro_match.intensity_augmenters import get_mean_teacher_intensity_augmenters
+from torch_em.transform import MeanTeacherAugmenters
 
 
 def train_mean_teacher(args):
@@ -174,7 +175,7 @@ def train_mean_teacher(args):
         print("Use only intensity augmentations")
         augmenters = get_mean_teacher_intensity_augmenters(ndim=args.ndim, clip_max=clip_max)
     else:
-        augmenters = self_training.invertible_augmentations.MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
+        augmenters = MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
