@@ -31,7 +31,6 @@ def train_supervised_unet(args):
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
         stratify=dataset_list_train,
-        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -51,7 +50,6 @@ def train_supervised_unet(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         stratify=dataset_list_val,
-        raw_transform=None, # Use standartize default for unet models
         raw_transform=raw_transform, # Use standartize default for unet models
         sampler=sampler,
         pre_label_transform=pre_label_transform
