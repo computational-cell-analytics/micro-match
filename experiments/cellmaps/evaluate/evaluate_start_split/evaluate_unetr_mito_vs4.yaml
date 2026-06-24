@@ -1,4 +1,4 @@
-model_name : "strat-unetr-microsam-mito-vs4"
+model_name : "unetr-microsam-mito-vs4"
 checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/stratified_split_try"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
