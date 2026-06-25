@@ -28,3 +28,8 @@ CLAUDE.md
 .idea/workspace.xml
 .idea/shelf/
 .idea/tasks.xml
+
+experiments/cremi
+experiments/mito_em
+experiments/plotting
+experiments/seymour
