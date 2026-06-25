@@ -25,4 +25,6 @@ evaluation/*.csv
 
 CLAUDE.md
 .claude/
-.idea
+.idea/workspace.xml
+.idea/shelf/
+.idea/tasks.xml
