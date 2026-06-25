@@ -127,12 +127,18 @@ class GroupLabels():
 def extract_paths(df, key):
     return df['file_paths'][df['split'] == key].to_list()
 
-def prepare_data_paths(data_dir, data_csv, class_id, key):
+def prepare_data_paths(data_dir,
+                       data_csv,
+                       class_id,
+                       key):
     avalible_crops_set = set(
         [join(data_dir, f) for f in listdir(data_dir) if isfile(join(data_dir, f))])
     data_allocation_df = pd.read_csv(data_csv, index_col=None)
 
-    if class_id in data_allocation_df.columns:
+    if class_id is None:
+        print('Whole dataset is returned.')
+        data_allocation_df = data_allocation_df.loc[:, ["split", "file_name"]]
+    elif class_id in data_allocation_df.columns:
         data_allocation_df = data_allocation_df[data_allocation_df[class_id]].loc[:, ["split", "file_name"]]
     elif str(class_id) in data_allocation_df.columns:
         data_allocation_df = data_allocation_df[data_allocation_df[str(class_id)]].loc[:, ["split", "file_name"]]

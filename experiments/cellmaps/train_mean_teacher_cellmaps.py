@@ -12,30 +12,20 @@ from torch_em.transform.raw import normalize
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 
-from micro_match.util import get_unet_model, get_unetr_model
-from supervised_warmup import train_supervised
+from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 from torch_em.transform import MeanTeacherAugmenters
+from supervised_warmup import train_supervised
 
 
 def train_mean_teacher(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None: # Train Unetr models
-        if args.model_type == "hvit_t_em_organelles":
-            print("use normalization [0,1] raw transform")
-            raw_transform = normalize
-            clip_max = 1
-        else:
-            print("use identity raw transform")
-            raw_transform = identity
-            clip_max = 255
-    else: # Train unet
-        print("use standartize raw transform")
-        raw_transform = None
-        clip_max = 255
+    raw_transform, clip_max = get_raw_transform(args.backbone)
 
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*"))
+    unsup_train_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
+                                           class_id = None, key = "train")
+
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
 
     unsup_train_loader = get_unsupervised_loader(
@@ -48,7 +38,9 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*"))
+    unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
+                                           class_id=None, key="val")
+
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -259,6 +251,7 @@ if __name__ == "__main__":
     parser.add_argument("--p_rej", type=float, default=0.9,  help="p reject for MinForeground sampler")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
+    parser.add_argument("--unsup_data_csv", type=str, default='', help="Csv file with division for all unsupervised crops")
 
 
     args = parser.parse_args()

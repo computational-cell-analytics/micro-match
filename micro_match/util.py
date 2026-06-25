@@ -3,7 +3,6 @@ import pooch
 import warnings
 from typing import Literal
 from functools import partial
-import numpy as np
 
 import torch
 
@@ -170,7 +169,6 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
             checkpoint_path, _ = _get_microsam2_checkpoint(model_type)
         else:
-            print(micro_sam.__file__)
             checkpoint_path = _get_sam2_checkpoint(model_type)
 
     elif backbone == "dinov2":
