@@ -25,6 +25,10 @@ def train_mean_teacher(args):
 
     unsup_train_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id = None, key = "train")
+    unsup_dataset_list_train = get_stratification_col(args.stratify_col,
+                                                args.unsup_data_csv,
+                                                unsup_train_paths)
+
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
 
@@ -35,11 +39,15 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_unsup,
+        stratify=unsup_dataset_list_train,
         raw_transform=raw_transform,
     )
 
     unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id=None, key="val")
+    unsup_dataset_list_val = get_stratification_col(args.stratify_col,
+                                                      args.unsup_data_csv,
+                                                      unsup_val_paths)
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
@@ -49,6 +57,7 @@ def train_mean_teacher(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_unsup,
+        stratify=unsup_dataset_list_val,
         raw_transform=raw_transform,
     )
 

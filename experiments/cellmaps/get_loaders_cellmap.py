@@ -51,15 +51,24 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
     return loader
 
 def get_unsupervised_loader(
-    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, stratify=None,
+        raw_transform=None
 ):
 
     if raw_transform is None:
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
     # n_samples across all unsupervised data
-    samples_per_ds = (
-        [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
-    )
+
+    if stratify_col is None:
+        samples_per_ds = (
+            [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
+        )
+    elif n_samples != None:
+        print('Stratified data split')
+        samples_per_ds = samples_to_datasets(n_samples, data_paths, raw_key,
+                                            split="stratified",
+                                            stratification_list = stratify,
+                                            patch_shape= patch_shape)
 
     datasets = [
         torch_em.data.RawDataset(
