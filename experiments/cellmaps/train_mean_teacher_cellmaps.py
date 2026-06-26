@@ -32,7 +32,7 @@ def train_mean_teacher(args):
     orig_spacing_list_train = get_stratification_col('Resolution',
                                                       args.unsup_data_csv,
                                                       unsup_train_paths)
-    orig_spacing_list_train = [tuple(space, space, space)
+    orig_spacing_list_train = [(space, space, space)
                                for space in orig_spacing_list_train]
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
@@ -60,7 +60,7 @@ def train_mean_teacher(args):
     orig_spacing_list_val = get_stratification_col('Resolution',
                                                      args.unsup_data_csv,
                                                      unsup_train_paths)
-    orig_spacing_list_val = [tuple(space, space, space)
+    orig_spacing_list_val = [(space, space, space)
                                for space in orig_spacing_list_val]
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
