@@ -6,22 +6,23 @@ raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data"
 
-init_decoder: True
-
+#init_decoder: True
+ndim: 3
+out_channels: 1
+batch_size: 4
+patch_shape: [64, 256, 256]
 #backbone: "sam"
 #model_type: "vit_b_em_organelles"
 stratify_col: "dataset_name"
-sup_warm_up_iterations: 0
-ndim: 3
 
-out_channels: 1
-patch_shape: [8, 256, 256]
-batch_size: 1
-n_iterations: 50000
 n_samples_train_sup: 500
 n_samples_val_sup: 50
+sup_warm_up_iterations: 10000
+
 n_samples_train_unsup: 10000
 n_samples_val_unsup: 1000
+n_iterations: 50000
+
 confidence_threshold: 0.5
 ct_scheduler: True
 ct_increase: True
