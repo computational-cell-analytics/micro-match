@@ -1,9 +1,10 @@
 import os
+
+import numpy as np
 import pooch
 import warnings
 from typing import Literal
 from functools import partial
-
 import torch
 
 import micro_sam
