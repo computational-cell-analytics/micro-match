@@ -32,7 +32,6 @@ def train_mean_teacher(args):
                                                       unsup_train_paths)
     orig_spacing_list_train = [(space, space, space)
                                for space in orig_spacing_list_train]
-    print(orig_spacing_list_train, unsup_train_paths)
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
 
@@ -51,9 +50,6 @@ def train_mean_teacher(args):
         target_spacing=(4,4,4)
     )
 
-    for batch in unsup_train_loader:
-        print(batch.shape)
-
     unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id=None, key="val")
     unsup_dataset_list_val = get_stratification_col(args.stratify_col,
@@ -66,7 +62,6 @@ def train_mean_teacher(args):
                                for space in orig_spacing_list_val]
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
-    print(orig_spacing_list_val, unsup_val_paths)
 
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
