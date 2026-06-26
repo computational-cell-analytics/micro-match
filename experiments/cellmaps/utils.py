@@ -175,14 +175,14 @@ def resize_crop(raw_block, input_scale, target_scale):
     target_scale = np.array(target_scale)
 
     if np.allclose(input_scale, target_scale):
-        return raw_block, input_scale
+        return raw_block
 
     scale_factors = input_scale / target_scale
     in_shape = np.array(raw_block.shape)
     out_shape = np.round(in_shape * scale_factors).astype(int)
 
     if np.all(in_shape == out_shape):
-        return raw_block, input_scale
+        return raw_block
 
     raw_block = raw_block.astype(np.float32)
 

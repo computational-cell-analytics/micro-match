@@ -275,6 +275,7 @@ class RawDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, index):
         raw = self._get_sample(index)
+
         if self.rescale_transform is not None:
             raw = self.rescale_transform(raw, self.orig_spacing, self.target_spacing)
 
