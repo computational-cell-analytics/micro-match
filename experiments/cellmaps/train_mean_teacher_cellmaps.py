@@ -57,7 +57,7 @@ def train_mean_teacher(args):
                                                       unsup_val_paths)
     orig_spacing_list_val = get_stratification_col('Resolution',
                                                      args.unsup_data_csv,
-                                                     unsup_train_paths)
+                                                     unsup_val_paths)
     orig_spacing_list_val = [(space, space, space)
                                for space in orig_spacing_list_val]
 
