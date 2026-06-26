@@ -7,7 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 from micro_sam.training.util import identity
-from utils import GroupLabels, prepare_data_paths, get_stratification_col, identity
+from utils import GroupLabels, prepare_data_paths, get_stratification_col, resize_crop
 from torch_em.transform.raw import normalize
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
@@ -29,6 +29,11 @@ def train_mean_teacher(args):
                                                 args.unsup_data_csv,
                                                 unsup_train_paths)
 
+    orig_spacing_list_train = get_stratification_col('Resolution',
+                                                      args.unsup_data_csv,
+                                                      unsup_train_paths)
+    orig_spacing_list_train = [tuple(space, space, space)
+                               for space in orig_spacing_list_train]
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
 
@@ -41,6 +46,10 @@ def train_mean_teacher(args):
         n_samples=args.n_samples_train_unsup,
         stratify=unsup_dataset_list_train,
         raw_transform=raw_transform,
+
+        orig_spacing_list=orig_spacing_list_train,
+        rescale_transform=resize_crop,
+        target_spacing=(4,4,4)
     )
 
     unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
@@ -48,6 +57,11 @@ def train_mean_teacher(args):
     unsup_dataset_list_val = get_stratification_col(args.stratify_col,
                                                       args.unsup_data_csv,
                                                       unsup_val_paths)
+    orig_spacing_list_val = get_stratification_col('Resolution',
+                                                     args.unsup_data_csv,
+                                                     unsup_train_paths)
+    orig_spacing_list_val = [tuple(space, space, space)
+                               for space in orig_spacing_list_val]
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
@@ -59,6 +73,11 @@ def train_mean_teacher(args):
         n_samples=args.n_samples_val_unsup,
         stratify=unsup_dataset_list_val,
         raw_transform=raw_transform,
+
+        orig_spacing_list=orig_spacing_list_val,
+        rescale_transform=resize_crop,
+        target_spacing=(4,4,4)
+
     )
 
     # --- supervised paths ---

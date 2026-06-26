@@ -1,7 +1,7 @@
 import numpy as np
 from os import listdir
 from os.path import isfile, join
-
+from skimage.transform import resize
 import pandas as pd
 
 def identity(x):
@@ -166,3 +166,37 @@ def get_stratification_col(stratify_col, data_csv_path, paths):
     else:
         dataset_list = None
     return dataset_list
+
+def resize_crop(raw_block, target_scale, input_scale, dtype):
+    if target_scale is None:
+        return raw_block, input_scale
+
+    input_scale = np.array(input_scale)
+    target_scale = np.array(target_scale)
+
+    if np.allclose(input_scale, target_scale):
+        return raw_block, input_scale
+
+    scale_factors = input_scale / target_scale
+    in_shape = np.array(raw_block.shape)
+    out_shape = np.round(in_shape * scale_factors).astype(int)
+
+    # Prevent extreme upscaling
+    if np.any(out_shape / in_shape >= 4):
+        print("Skipping block due to extreme resize ratio")
+        return None
+
+    if np.all(in_shape == out_shape):
+        return raw_block, input_scale
+
+    raw_block = raw_block.astype(np.float32)
+
+    resized = resize(
+        raw_block,
+        tuple(out_shape),
+        order=1,
+        preserve_range=True,
+        anti_aliasing=False,
+    ).astype(dtype)
+
+    return resized
