@@ -1,6 +1,6 @@
 model_name : "strat-mean-teacher-unet-er-vs4"
 
-unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/datasets/roi/"
+unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/orgMiM_unsup_dataset/"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
