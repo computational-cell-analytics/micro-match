@@ -37,7 +37,7 @@ def train_mean_teacher(args):
 
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
-        raw_key=args.raw_key,
+        raw_key=None,
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
@@ -64,7 +64,7 @@ def train_mean_teacher(args):
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
-        raw_key=args.raw_key,
+        raw_key=None,
         ndim=args.ndim,
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
