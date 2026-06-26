@@ -167,7 +167,7 @@ def get_stratification_col(stratify_col, data_csv_path, paths):
         dataset_list = None
     return dataset_list
 
-def resize_crop(raw_block, target_scale, input_scale):
+def resize_crop(raw_block, input_scale, target_scale):
     if target_scale is None:
         return raw_block, input_scale
 
@@ -180,11 +180,6 @@ def resize_crop(raw_block, target_scale, input_scale):
     scale_factors = input_scale / target_scale
     in_shape = np.array(raw_block.shape)
     out_shape = np.round(in_shape * scale_factors).astype(int)
-
-    # Prevent extreme upscaling
-    if np.any(out_shape / in_shape >= 4):
-        print("Skipping block due to extreme resize ratio")
-        return None
 
     if np.all(in_shape == out_shape):
         return raw_block, input_scale
