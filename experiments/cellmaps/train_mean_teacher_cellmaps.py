@@ -6,9 +6,7 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from micro_sam.training.util import identity
 from utils import GroupLabels, prepare_data_paths, get_stratification_col, resize_crop
-from torch_em.transform.raw import normalize
 
 from get_loaders_cellmap import get_supervised_loader, get_unsupervised_loader
 

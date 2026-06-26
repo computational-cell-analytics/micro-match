@@ -35,5 +35,5 @@ class_id: 51 #er
 min_fraction: 0.2
 p_rej: 0.9
 groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
-data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/merged_data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
 unsup_data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/janelia_datasets.csv"

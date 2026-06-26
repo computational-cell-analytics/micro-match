@@ -1,30 +1,18 @@
 import json
-import os
-from glob import glob
-from utils import GroupLabels, prepare_data_paths
 import torch_em
-import torch
-from micro_sam.training.util import identity
-from torch_em.transform.raw import normalize
-from micro_match.util import get_unet_model, get_unetr_model
+from utils import GroupLabels, prepare_data_paths, get_stratification_col
 from get_loaders_cellmap import get_supervised_loader
+from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
 
 def train_supervised(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone is not None: # Train Unetr models
-        if args.model_type == "hvit_t_em_organelles":
-            print("use normalization [0,1] raw transform")
-            raw_transform = normalize
-        else:
-            print("use identity raw transform")
-            raw_transform = identity
-    else: # Train unet
-        print("use standartize raw transform")
-        raw_transform = None
+    raw_transform, clip_max = get_raw_transform(args.backbone)
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
+    dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
+
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
 
     with open(args.groupings_json) as f:
@@ -42,6 +30,7 @@ def train_supervised(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_sup,
+        stratify=dataset_list_train,
         raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
@@ -49,7 +38,9 @@ def train_supervised(args):
 
     # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
+    dataset_list_val = get_stratification_col(args.stratify_col, args.data_csv, sup_val_paths)
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
+
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
         raw_key=args.raw_key,
@@ -58,11 +49,11 @@ def train_supervised(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_sup,
+        stratify=dataset_list_val,
         raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
-
 
     if args.backbone is not None:
         model = get_unetr_model(
