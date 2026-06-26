@@ -167,7 +167,7 @@ def get_stratification_col(stratify_col, data_csv_path, paths):
         dataset_list = None
     return dataset_list
 
-def resize_crop(raw_block, target_scale, input_scale, dtype):
+def resize_crop(raw_block, target_scale, input_scale):
     if target_scale is None:
         return raw_block, input_scale
 
@@ -197,6 +197,6 @@ def resize_crop(raw_block, target_scale, input_scale, dtype):
         order=1,
         preserve_range=True,
         anti_aliasing=False,
-    ).astype(dtype)
+    )
 
     return resized
