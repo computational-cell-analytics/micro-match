@@ -163,7 +163,11 @@ class RawDataset(torch.utils.data.Dataset):
     ):
         self.raw_path = raw_path
         self.raw_key = raw_key
-        self.raw = load_data(raw_path, raw_key)
+
+        if raw_path.endswith('.tif'):
+            self.raw = load_data(raw_path)
+        else:
+            self.raw = load_data(raw_path, raw_key)
 
         self._with_channels = with_channels
 
@@ -315,7 +319,12 @@ class RawDataset(torch.utils.data.Dataset):
         raw_path, raw_key = state["raw_path"], state["raw_key"]
         roi = state["roi"]
         try:
-            raw = load_data(raw_path, raw_key)
+
+            if raw_path.endswith('.tif'):
+                raw = load_data(raw_path)
+            else:
+                raw = load_data(raw_path, raw_key)
+
             if roi is not None:
                 raw = RoiWrapper(raw, (slice(None),) + roi) if state["_with_channels"] else RoiWrapper(raw, roi)
             state["raw"] = raw
