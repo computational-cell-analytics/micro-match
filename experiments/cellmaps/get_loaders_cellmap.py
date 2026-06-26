@@ -282,12 +282,12 @@ class RawDataset(torch.utils.data.Dataset):
         if self.rescale_transform is not None:
             raw = self.rescale_transform(raw, self.orig_spacing, self.target_spacing)
 
-        if self.patch_shape is not None:
-            raw = ensure_patch_shape(
-                raw=raw, labels=None,
-                patch_shape=self.patch_shape,
-                have_raw_channels=self._with_channels
-            )
+        # if self.patch_shape is not None:
+        #     raw = ensure_patch_shape(
+        #         raw=raw, labels=None,
+        #         patch_shape=self.patch_shape,
+        #         have_raw_channels=self._with_channels
+        #     )
 
         if self.raw_transform is not None:
             raw = self.raw_transform(raw)
