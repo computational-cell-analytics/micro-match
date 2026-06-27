@@ -1,5 +1,5 @@
 model_name : "strat-mean-teacher-unet-er-vs4"
-checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/stratified_split_try"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
 raw_key: raw
 label_key: label_crop/all
