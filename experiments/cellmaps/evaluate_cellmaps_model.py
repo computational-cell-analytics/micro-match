@@ -1,5 +1,7 @@
 import json
 from typing import Any, Dict
+from warnings import WarningMessage
+
 import torch
 import h5py
 import numpy as np
@@ -8,9 +10,85 @@ import configargparse
 import os
 from skimage.morphology import remove_small_objects
 import torch_em
+from torch_em.loss.dice import dice_score
+import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
 from utils import GroupLabels, prepare_data_paths
+
+def plot_model_channel_predictions(
+        image, # better if normalized
+        gt,
+        model_probs,
+        dice_val,
+        output_dir=None,
+        model_name = 'model name',
+        volume_name="volume",
+        lbl = 0,
+):
+    """
+    image: (Z,Y,X) or (1,Z,Y,X)
+    gt: (C,Z,Y,X)
+    model_probs: list of predictions per model [(C,Z,Y,X), ...]
+    model_df: dataframe with columns 'lbl' and 'model_path'
+    """
+
+    def pick_valid_z_slice(image, labels):
+        """
+        Pick z slice containing foreground in labels.
+        image: (C,Z,H,W) or (Z,H,W)
+        labels: (Z,H,W) binary
+        """
+        if image.ndim == 4:
+            image = image[0]
+
+        if labels.ndim == 3:
+            fg = labels.sum(axis=(1, 2))  # -> (Z,)
+        else:
+            raise ValueError(f"Unexpected label shape {labels.shape}")
+
+        valid = np.where(fg > 0)[0]
+
+        if len(valid):
+            z = np.random.choice(valid)
+        else:
+            z = np.argmax(fg)
+
+        return image[z], z
+
+    probs = torch.from_numpy(model_probs)  # shape (1, Z, Y, X)
+
+    img_slice, z = pick_valid_z_slice(image, gt[0])
+    gt_slice = gt[0, z]
+    pred_slice = probs[0, z]
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    axes[0].imshow(img_slice, cmap="gray")
+    axes[0].set_title(f"Image (z={z})", fontsize=14)
+    axes[0].axis("off")
+
+    axes[1].imshow(gt_slice, cmap="gray", vmin=0, vmax=1)
+    axes[1].set_title(f"GT: {lbl}", fontsize=14)
+    axes[1].axis("off")
+
+    axes[2].imshow(pred_slice, cmap="gray", vmin=0, vmax=1)
+    axes[2].set_title(f"Pred: {lbl}\nDice={dice_val:.3f} (slice)", fontsize=14)
+    axes[2].axis("off")
+
+    # plt.suptitle(f"Model: {model_name.split('-')[1]}", fontsize=20)
+    plt.suptitle(f"Model: {model_name}", fontsize=20)
+    plt.tight_layout()
+
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+        plt.savefig(
+            os.path.join(output_dir, f"{volume_name}_model {model_name}.png"),
+            dpi=150,
+            bbox_inches="tight",
+        )
+    plt.close(fig)
+
+    return z
 
 def load_model(args):
     """
@@ -127,18 +205,8 @@ def evaluate_block(
     if seg.shape != labels.shape:
         raise ValueError("segmentation and labels must have the same shape")
 
-    # msa, accuracies = mean_segmentation_accuracy(
-    #     segmentation=seg,
-    #     groundtruth=labels,
-    #     thresholds=thresholds,
-    #     return_accuracies=True,
-    # )
-
     stats = matching_pixelwise(segmentation=seg, groundtruth=labels)
     stats = {k: float(v) for k, v in stats.items()}
-
-    # pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
-    # actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
 
     out = {}
 
@@ -148,14 +216,7 @@ def evaluate_block(
     out["precision_fg"] = stats["precision_fg"]
     out["recall_fg"] = stats["recall_fg"]
 
-    # for i, thr in enumerate(thresholds):
-    #     out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
-    # out["msa"] = msa
-    # out["#pred"] = pred_count
-    # out["#actual"] = actual_count
-
     return out
-
 
 def export_results(
     scores_dict,
@@ -223,6 +284,7 @@ def evaluate_model(args):
 
     transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
 
+
     test_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "test")
     print(f"Found {len(test_paths)} supervised test blocks.")
     all_scores = []
@@ -258,12 +320,30 @@ def evaluate_model(args):
                 print('Continue')
                 continue
 
-        binary_true_label = transform(labels) # GT one-hot
-        binary_true_label = np.expand_dims(binary_true_label, axis=0) # Fix this for new models
+        binary_true_label = transform(labels)  # GT one-hot
+        binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Fix this for new models
         print(seg.shape, binary_true_label.shape)
         metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
+
+        dice_fg = metrics_dict['dice_fg']
+
+        if args.store_img and not args.no_export:
+            print(f"Saved snapshot for {ds_name}")
+            preprocess_3d, _ = get_raw_transform(args.backbone)
+            image = preprocess_3d(raw)
+            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+            plot_model_channel_predictions(
+                image=image,  # better if normalized
+                gt=binary_true_label, #(1,h,w,l)
+                model_probs=seg,
+                dice_val = dice_fg,
+                output_dir=export_path,
+                model_name=args.model_name,
+                volume_name=ds_name,
+                lbl = args.class_id,
+            )
 
         export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
@@ -293,6 +373,9 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"
+    )
+    parser.add_argument(
+        "--store_img", action="store_true", default=False, help="Store prediction and segmentation results"
     )
 
     parser.add_argument(

@@ -11,6 +11,7 @@ out_channels: 1
 patch_shape: [64, 256, 256]
 halo_shape: [0.25, 0.25, 0.25]
 no_export: False
+store_img: True
 
 thr: 0.9
 class_id: 51 #er
