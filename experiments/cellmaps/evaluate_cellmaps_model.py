@@ -47,7 +47,7 @@ def predict(data, model, args):
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
 
-    preprocess_3d = get_raw_transform(args.backbone)
+    preprocess_3d , _ = get_raw_transform(args.backbone)
 
     z, y, x = args.patch_shape
     factor = dict(zip(["z", "y", "x"], args.halo_shape))
@@ -240,9 +240,8 @@ def evaluate_model(args):
             f = h5py.File(path, 'r')
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
-            print(raw.shape, labels.shape)
-            pred = predict(raw, model, args)
 
+            pred = predict(raw, model, args)
             seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
             # store prediction/segmentation for later
