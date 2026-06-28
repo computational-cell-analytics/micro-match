@@ -240,7 +240,7 @@ def evaluate_model(args):
             f = h5py.File(path, 'r')
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
-
+            print(raw.shape, labels.shape)
             pred = predict(raw, model, args)
 
             seg = segment_from_prob(pred, min_size=10, thr = args.thr)
