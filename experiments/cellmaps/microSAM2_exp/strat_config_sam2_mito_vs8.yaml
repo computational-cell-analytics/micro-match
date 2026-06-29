@@ -5,7 +5,7 @@ label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2"
 
 ndim: 3
-backbone: "sam2.1"
+backbone: "sam2"
 model_type: "hvit_t"
 stratify_col: "dataset_name"
 scheduler_factor: 0.9
