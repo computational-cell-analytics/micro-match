@@ -6,10 +6,8 @@ import os
 import torch
 import torch_em
 
-from micro_sam.training.util import identity
-from torch_em.transform.raw import normalize
 from get_loaders_cellmap import get_supervised_loader
-from micro_match.util import get_unetr_model
+from micro_match.util import get_unetr_model, get_raw_transform
 
 from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
@@ -17,14 +15,8 @@ def train_supervised_unetr(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
-        raw_transform = normalize
-        init_decoder = True
-    else:
-        raw_transform = identity  # Dont apply transfom if finetune  expected_range = (0.0, 255.0)
-        init_decoder = False
+    raw_transform, _ = get_raw_transform(args.backbone)
 
-    # sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*"))
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
 
@@ -80,7 +72,7 @@ def train_supervised_unetr(args):
         backbone=args.backbone,
         model_type=args.model_type,
         out_channels=args.out_channels,
-        init_decoder = init_decoder
+        init_decoder = args.init_decoder
     )
 
     if args.checkpoint is not None:
@@ -102,7 +94,7 @@ def train_supervised_unetr(args):
         train_loader=train_loader,
         val_loader=val_loader,
         learning_rate=args.learning_rate,
-        scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
+        scheduler_kwargs={"mode": "min", "factor": args.scheduler_factor, "patience": 10},
         mixed_precision=mixed_precision,
         log_image_interval=50,
         compile_model=False,
@@ -128,10 +120,15 @@ if __name__ == "__main__":
     parser.add_argument("--backbone", type=str, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-
+    parser.add_argument(
+        "--init_decoder", action="store_true", default=False, help="Init model decoder. Cam be initilazed in SAM2 microSAM2 models"
+    )
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+
+    parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
+
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--stratify_col", type=str, default=None, help="Column in csv file, containing values for stratified split.")
