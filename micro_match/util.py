@@ -166,7 +166,7 @@ def _get_checkpoint(backbone, model_type, return_decoder_path=False):
     if backbone == "sam":
         checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
 
-    elif backbone.startswith("sam2"): # includes sam2.0, sam2.1, sam2
+    elif backbone == "sam2": # includes sam2.0, sam2.1, sam2
         if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
             checkpoint_path, _ = _get_microsam2_checkpoint(model_type)
         else:
