@@ -51,7 +51,7 @@ def train_supervised_unet(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         stratify=dataset_list_val,
-        raw_transform=raw_transform, # Use standartize default for unet models
+        raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform
     )
@@ -85,7 +85,7 @@ def train_supervised_unet(args):
         train_loader=train_loader,
         val_loader=val_loader,
         learning_rate=args.learning_rate,
-        scheduler_kwargs={"mode": "min", "factor": 0.5, "patience": 10},
+        scheduler_kwargs={"mode": "min", "factor": args.scheduler_factor, "patience": 10},
         mixed_precision=mixed_precision,
         log_image_interval=50,
         compile_model=False,
@@ -113,6 +113,9 @@ if __name__ == "__main__":
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+
+    parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
+
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--stratify_col", type=str, default=None, help="Column in csv file, containing values for stratified split.")
