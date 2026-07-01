@@ -225,7 +225,11 @@ def train_mean_teacher(args):
         save_root=args.output_dir,
         augmenter=augmenters,
     )
-    trainer.fit(args.n_iterations)
+
+    if args.n_iterations:
+        trainer.fit(args.n_iterations)
+    elif args.n_epochs:
+        trainer.fit(args.n_epochs)
 
 
 if __name__ == "__main__":
@@ -251,7 +255,8 @@ if __name__ == "__main__":
 
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
-    parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--n_iterations", type=int, default=None, help="Number of iterations")
+    parser.add_argument("--n_epochs", type=int, default=None, help="Number of iterations")
     parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
 
 

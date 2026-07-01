@@ -22,7 +22,7 @@ checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data/check
 
 n_samples_train_unsup: 10000
 n_samples_val_unsup: 1000
-n_iterations: 500000 # 50 epochs
+n_epochs: 50 # 50 epochs
 
 confidence_threshold: 0.5
 ct_scheduler: True
