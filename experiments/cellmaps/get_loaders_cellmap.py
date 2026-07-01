@@ -79,7 +79,7 @@ def get_unsupervised_loader(
                                             split="stratified",
                                             stratification_list = stratify,
                                             patch_shape= patch_shape)
-
+    print('samples_per_ds', samples_per_ds)
     datasets = [
         # torch_em.data.RawDataset(
         RawDataset(
@@ -96,6 +96,8 @@ def get_unsupervised_loader(
         for i, path in enumerate(data_paths)
     ]
     ds = torch.utils.data.ConcatDataset(datasets)
+
+    print('Dataset length:', len(ds))
 
     num_workers = 4 * batch_size
 
