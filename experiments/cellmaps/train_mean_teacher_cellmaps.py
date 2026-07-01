@@ -227,9 +227,9 @@ def train_mean_teacher(args):
     )
 
     if args.n_iterations:
-        trainer.fit(args.n_iterations)
+        trainer.fit(iterations = args.n_iterations)
     elif args.n_epochs:
-        trainer.fit(args.n_epochs)
+        trainer.fit(epochs = args.n_epochs)
 
 
 if __name__ == "__main__":
