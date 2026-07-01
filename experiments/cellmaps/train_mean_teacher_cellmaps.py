@@ -49,6 +49,7 @@ def train_mean_teacher(args):
         rescale_transform=resize_crop,
         target_spacing=(4,4,4)
     )
+    print('len train loader:', len(unsup_train_loader))
 
     unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id=None, key="val")
@@ -78,6 +79,7 @@ def train_mean_teacher(args):
         target_spacing=(4,4,4)
 
     )
+    print('len val loader:', len(unsup_val_loader))
 
     # --- supervised paths ---
 
@@ -155,7 +157,10 @@ def train_mean_teacher(args):
             reinit_teacher = False
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer,
+                                                           mode="min",
+                                                           factor=args.scheduler_factor,
+                                                           patience=5)
 
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
@@ -247,6 +252,8 @@ if __name__ == "__main__":
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
+    parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
+
 
     parser.add_argument("--n_samples_train_unsup", type=int, default=None, help="Number of training samples from unsupervised data")
     parser.add_argument("--n_samples_val_unsup", type=int, default=None, help="Number of validation samples from unsupervised data")
