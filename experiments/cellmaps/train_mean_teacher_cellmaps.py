@@ -231,6 +231,7 @@ def train_mean_teacher(args):
         reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
         augmenter=augmenters,
+        early_stopping = args.early_stopping
     )
 
     if args.n_iterations:
@@ -262,6 +263,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
+    parser.add_argument("--early_stopping", type=int, default=None, help="Number of epochs to wait in early_stopping")
     parser.add_argument("--n_iterations", type=int, default=None, help="Number of iterations")
     parser.add_argument("--n_epochs", type=int, default=None, help="Number of iterations")
     parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
