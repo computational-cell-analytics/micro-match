@@ -74,8 +74,7 @@ def get_unsupervised_loader(
             [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
         )
     elif n_samples != None:
-        scalar = orig_spacing_list / target_spacing
-        patch_shape = [ tuple(patch_shape / s) for s in scalar]
+        patch_shape = [ tuple(patch_shape / (s / target_spacing)) for s in orig_spacing_list]
 
         print('Stratified data split')
         samples_per_ds = samples_to_datasets(n_samples, data_paths, raw_key,
