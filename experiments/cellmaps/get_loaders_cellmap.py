@@ -82,7 +82,7 @@ def get_unsupervised_loader(
         ]
 
         print('Stratified data split')
-        print(patch_shapes, )
+        print(patch_shapes)
         samples_per_ds = samples_to_datasets(n_samples, data_paths, raw_key,
                                             split="stratified",
                                             stratification_list = stratify,
