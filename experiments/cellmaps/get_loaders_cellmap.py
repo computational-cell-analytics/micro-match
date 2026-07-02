@@ -74,20 +74,20 @@ def get_unsupervised_loader(
             [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
         )
     elif n_samples != None:
+
         patch_shapes = [
-            tuple(int(ps / (sp / ts))
-                for ps, sp, ts in zip(patch_shape, spacing, target_spacing)
+            tuple(int(ps / (sp / target_spacing))
+                for ps, sp  in zip(patch_shape, spacing)
             )
             for spacing in orig_spacing_list
         ]
 
         print('Stratified data split')
-        print(patch_shapes)
         samples_per_ds = samples_to_datasets(n_samples, data_paths, raw_key,
                                             split="stratified",
                                             stratification_list = stratify,
                                             patch_shape= patch_shapes)
-    print('samples_per_ds', samples_per_ds)
+
     datasets = [
         # torch_em.data.RawDataset(
         RawDataset(
