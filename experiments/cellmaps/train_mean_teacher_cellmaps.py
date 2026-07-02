@@ -35,12 +35,19 @@ def train_mean_teacher(args):
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
 
+    multiplicator = round(args.n_samples_train_unsup / args.n_samples_train_sup)
+
+    if args.backbone == None: # If unet we can fit larger batches
+       batch_size = multiplicator
+    else:
+       batch_size = args.batch_size
+
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=None,
         ndim=args.ndim,
         patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
+        batch_size=batch_size,
         n_samples=args.n_samples_train_unsup,
         stratify=unsup_dataset_list_train,
         raw_transform=raw_transform,
@@ -69,7 +76,7 @@ def train_mean_teacher(args):
         raw_key=None,
         ndim=args.ndim,
         patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
+        batch_size=batch_size,
         n_samples=args.n_samples_val_unsup,
         stratify=unsup_dataset_list_val,
         raw_transform=raw_transform,

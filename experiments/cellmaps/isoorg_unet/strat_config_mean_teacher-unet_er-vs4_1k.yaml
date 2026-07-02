@@ -9,13 +9,13 @@ output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/IsoOrg"
 #init_decoder: True
 ndim: 3
 out_channels: 1
-batch_size: 2
+batch_size: 1
 patch_shape: [64, 256, 256]
 
 stratify_col: "dataset_name"
 
-n_samples_train_sup: 500
-n_samples_val_sup: 50
+n_samples_train_sup: 250
+n_samples_val_sup: 25
 sup_warm_up_iterations: 0
 checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data/checkpoints/strat-mean-teacher-unet-er-vs4-warmup/best.pt"
 
