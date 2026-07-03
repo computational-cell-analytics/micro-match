@@ -127,31 +127,32 @@ class GroupLabels():
 def extract_paths(df, key):
     return df['file_paths'][df['split'] == key].to_list()
 
-def prepare_data_paths(data_dir,
-                       data_csv,
-                       class_id,
-                       key):
-    avalible_crops_set = set(
-        [join(data_dir, f) for f in listdir(data_dir) if isfile(join(data_dir, f))])
-    data_allocation_df = pd.read_csv(data_csv, index_col=None)
+def prepare_data_paths(data_dir, data_csv, class_id, key):
+    available_crops_set = {
+        join(data_dir, f)
+        for f in listdir(data_dir)
+        if isfile(join(data_dir, f))
+    }
 
-    if class_id is None:
-        print('Whole dataset is returned.')
-        data_allocation_df = data_allocation_df.loc[:, ["split", "file_name"]]
-    elif class_id in data_allocation_df.columns:
-        data_allocation_df = data_allocation_df[data_allocation_df[class_id]].loc[:, ["split", "file_name"]]
-    elif str(class_id) in data_allocation_df.columns:
-        data_allocation_df = data_allocation_df[data_allocation_df[str(class_id)]].loc[:, ["split", "file_name"]]
+    df = pd.read_csv(data_csv, index_col=None)
+
+    if class_id in df.columns:
+        df = df[df[class_id]][["split", "file_name"]]
+    elif str(class_id) in df.columns:
+        df = df[df[str(class_id)]][["split", "file_name"]]
     else:
-        data_allocation_df = None
-        print('Missing column with target label (bool column for each crop if crop contain that label)')
+        print("Missing column with target label")
+        return []
 
-    data_allocation_df["file_paths"] = data_allocation_df["file_name"].apply(
-        lambda filename: join(data_dir, filename)
-    )
+    # build full paths in ORIGINAL CSV order
+    df["file_path"] = df["file_name"].apply(lambda f: join(data_dir, f))
 
-    crops_set = extract_paths(data_allocation_df, key)
-    crops = list(set(crops_set) & avalible_crops_set)
+    # extract in order, no set usage
+    crops = [
+        path
+        for path in df["file_path"].tolist()
+        if path in available_crops_set
+    ]
 
     return crops
 
