@@ -4,6 +4,7 @@ from torch_em.segmentation import samples_to_datasets
 import os
 import warnings
 import numpy as np
+from math import ceil
 from typing import List, Union, Tuple, Optional, Any, Callable
 from elf.wrapper import RoiWrapper
 from torch_em.util import ensure_tensor_with_channels, ensure_patch_shape, load_data, validate_roi
@@ -69,25 +70,30 @@ def get_unsupervised_loader(
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
     # n_samples across all unsupervised data
 
-    if stratify is None:
-        samples_per_ds = (
-            [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key)
-        )
-    elif n_samples != None:
-
+    if (orig_spacing_list is not None) and (target_spacing is not None):  # If we have different resolution data
         patch_shapes = [
             tuple(int(ps / (sp / ts))
-                for ps, sp, ts in zip(patch_shape, spacing, target_spacing)
-            )
+                  for ps, sp, ts in zip(patch_shape, spacing, target_spacing)
+                  )
             for spacing in orig_spacing_list
         ]
+    else:
+        patch_shapes = patch_shape  # Stick to even resolution pipline
+        orig_spacing_list = [None] * len(data_paths)
 
+    if stratify is None:
+        # Default balanced
+        samples_per_ds = (
+            [None] * len(data_paths) if n_samples is None else samples_to_datasets(n_samples, data_paths, raw_key,
+                                                                                   patch_shape= patch_shapes)
+        )
+    else:
         print('Stratified data split')
-
         samples_per_ds = samples_to_datasets(n_samples, data_paths, raw_key,
                                             split="stratified",
                                             stratification_list = stratify,
                                             patch_shape= patch_shapes)
+
     datasets = [
         # torch_em.data.RawDataset(
         RawDataset(
@@ -126,7 +132,7 @@ class RawDataset(torch.utils.data.Dataset):
     Args:
         raw_path: The file path to the raw image data. May also be a list of file paths.
         raw_key: The key to the internal dataset containing the raw data.
-        patch_shape: The patch shape for a training sample.
+        patch_shape: The patch shape for a training sample tuple.
         raw_transform: Transformation applied to the raw data of a sample.
         transform: Transformation to the raw data. This can be used to implement data augmentations.
         roi: Region of interest in the raw data.
@@ -139,6 +145,12 @@ class RawDataset(torch.utils.data.Dataset):
         with_channels: Whether the raw data has channels.
         augmentations: Augmentations for contrastive learning. If given, these need to be two different callables.
             They will be applied to the sampled raw data to return two independent views of the raw data.
+
+        Next parameters deals with different resolution data. Different patch shape is being sampled to ensure
+        same size field of view for the model. Specify what rescale transformation to use.
+        orig_spacing: Original resolution of the data given as a tuple of (z,x,y) or (x,y)
+        rescale_transform: Any transformation function with parameters: raw_data, orig_spacing, target_spacing
+        target_spacing: Target resolution of the data given as a tuple of (z,x,y) or (x,y)
     """
     max_sampling_attempts = 500
     """The maximal number of sampling attempts, for loading a sample via `__getitem__`.
@@ -146,9 +158,17 @@ class RawDataset(torch.utils.data.Dataset):
     """
 
     @staticmethod
-    def compute_len(shape, patch_shape):
-        n_samples = int(np.prod([float(sh / csh) for sh, csh in zip(shape, patch_shape)]))
-        return n_samples
+    def compute_len(shape, patch_shape,
+            original_spacing=None,
+            target_spacing=None,
+    ):
+        if original_spacing is not None and target_spacing is not None:
+            # Recalculate patch shape
+            patch_shape = tuple(ps * (ts / sp)
+                                for ps, sp, ts in zip(patch_shape, original_spacing, target_spacing)
+            )
+
+        return ceil(np.prod([sh / ps for sh, ps in zip(shape, patch_shape) ]))
 
     def __init__(
         self,
@@ -199,9 +219,6 @@ class RawDataset(torch.utils.data.Dataset):
             assert len(augmentations) == 2
         self.augmentations = augmentations
 
-        self._len = self.compute_len(self.shape, self.patch_shape) if n_samples is None else n_samples
-
-        self.sample_shape = patch_shape
         self.trafo_halo = None
         # TODO add support for trafo halo: asking for a bigger bounding box before applying the trafo,
         # which is then cut. See code below; but this ne needs to be properly tested
@@ -217,6 +234,14 @@ class RawDataset(torch.utils.data.Dataset):
         self.orig_spacing = orig_spacing
         self.rescale_transform = rescale_transform
         self.target_spacing = target_spacing
+
+        # TODO compute len with correct patch shapes when n_samples is none
+        self._len = self.compute_len(self.shape, self.patch_shape, self.orig_spacing, self.target_spacing) \
+            if n_samples is None else n_samples
+
+        # spacing for this sample. If target_spacing or orig_spacing is None, returns patch_shape
+        self.sample_shape = self.compute_pre_crop_shape(self.patch_shape, self.target_spacing,
+                                                   self.orig_spacing)
 
     def __len__(self):
         return self._len
@@ -238,19 +263,13 @@ class RawDataset(torch.utils.data.Dataset):
         if self.raw is None:
             raise RuntimeError("RawDataset has not been properly deserialized.")
 
-        # spacing for this sample
-        if self.target_spacing is not None and self.orig_spacing is not None:
-            sample_shape = self._compute_pre_crop_shape(self.orig_spacing)
-        else:
-            sample_shape = self.patch_shape
-
-        bb = self._sample_bounding_box(sample_shape)
+        bb = self._sample_bounding_box(self.sample_shape)
         raw = self.raw[(slice(None),) + bb] if self._with_channels else self.raw[bb]
 
         if self.sampler is not None:
             sample_id = 0
             while not self.sampler(raw):
-                bb = self._sample_bounding_box(sample_shape)
+                bb = self._sample_bounding_box(self.sample_shape)
                 raw = self.raw[(slice(None),) + bb] if self._with_channels else self.raw[bb]
                 sample_id += 1
                 if sample_id > self.max_sampling_attempts:
@@ -259,7 +278,7 @@ class RawDataset(torch.utils.data.Dataset):
         if self.patch_shape is not None:
             raw = ensure_patch_shape(
                 raw=raw, labels=None,
-                patch_shape=sample_shape,
+                patch_shape=self.sample_shape,
                 have_raw_channels=self._with_channels
             )
 
@@ -275,11 +294,19 @@ class RawDataset(torch.utils.data.Dataset):
             bb = (tensor.ndim - len(bb)) * (slice(None),) + bb
         return tensor[bb]
 
-    def _compute_pre_crop_shape(self, spacing):
-        return tuple(
-            int(round(self.patch_shape[i] * (self.target_spacing[i] / spacing[i])))
-            for i in range(self._ndim)
-        )
+    def compute_pre_crop_shape(self, patch_shape,
+                               target_spacing=None,
+                               orig_spacing=None):
+        '''
+        spacing: tuple (z, x, y)
+        '''
+        if target_spacing is None or orig_spacing is None:
+            return patch_shape
+        else:
+            return tuple(
+                int(round(ps * (ts / os)))
+                for ps, ts, os in zip(patch_shape, target_spacing, orig_spacing)
+            )
 
     def __getitem__(self, index):
         raw = self._get_sample(index)
