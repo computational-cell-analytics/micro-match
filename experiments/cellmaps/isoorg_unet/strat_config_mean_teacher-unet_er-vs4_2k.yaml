@@ -1,4 +1,4 @@
-model_name : "strat-mean-teacher-unet-er-vs4-5k"
+model_name : "strat-mean-teacher-unet-er-vs4-2k"
 
 unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/orgMiM_unsup_dataset/"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
@@ -15,14 +15,14 @@ early_stopping: 3
 
 stratify_col: "dataset_name"
 
-n_samples_train_sup: 1250
-n_samples_val_sup: 125
+n_samples_train_sup: 2000
+n_samples_val_sup: 200
 sup_warm_up_iterations: 0
 checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data/checkpoints/strat-mean-teacher-unet-er-vs4-warmup/best.pt"
 
 
-n_samples_train_unsup: 5000
-n_samples_val_unsup: 500
+n_samples_train_unsup: 2000
+n_samples_val_unsup: 200
 n_epochs: 50 # 50 epochs
 
 confidence_threshold: 0.5
