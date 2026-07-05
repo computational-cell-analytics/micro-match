@@ -11,7 +11,8 @@ model_type: "hvit_t"
 out_channels: 1
 patch_shape: [14, 256, 256]
 halo_shape: [0.25, 0.25, 0.25]
-no_export: False
+
+store_img: True
 
 class_id: 50 #mito
 groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
