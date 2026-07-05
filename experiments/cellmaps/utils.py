@@ -140,6 +140,9 @@ def prepare_data_paths(data_dir, data_csv, class_id, key):
         df = df[df[class_id]][["split", "file_name"]]
     elif str(class_id) in df.columns:
         df = df[df[str(class_id)]][["split", "file_name"]]
+    elif class_id is None:
+        print("Return Full DataFrame")
+        df = df[["split", "file_name"]]
     else:
         print("Missing column with target label")
         return []
