@@ -15,8 +15,8 @@ early_stopping: 3
 
 stratify_col: "dataset_name"
 
-n_samples_train_sup: 2000
-n_samples_val_sup: 200
+n_samples_train_sup: 500
+n_samples_val_sup: 25
 sup_warm_up_iterations: 0
 checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/orgmim_data/checkpoints/strat-mean-teacher-unet-er-vs4-warmup/best.pt"
 
