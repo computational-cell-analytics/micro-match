@@ -127,7 +127,7 @@ class GroupLabels():
 def extract_paths(df, key):
     return df['file_paths'][df['split'] == key].to_list()
 
-def prepare_data_paths(data_dir, data_csv, class_id, key):
+def prepare_data_paths(data_dir, data_csv, class_id, key = 'train'):
     available_crops_set = {
         join(data_dir, f)
         for f in listdir(data_dir)
@@ -146,6 +146,9 @@ def prepare_data_paths(data_dir, data_csv, class_id, key):
     else:
         print("Missing column with target label")
         return []
+
+    # Extract val or train paths
+    df = df[ df['split'] == key ]
 
     # build full paths in ORIGINAL CSV order
     df["file_path"] = df["file_name"].apply(lambda f: join(data_dir, f))
