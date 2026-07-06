@@ -1,0 +1,19 @@
+model_name : "strat-mean-teacher-unet-er-vs4-2k"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/IsoOrg"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops_vs4"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/IsoOrg"
+
+ndim: 3
+
+out_channels: 1
+patch_shape: [64, 256, 256]
+halo_shape: [0.25, 0.25, 0.25]
+no_export: False
+store_img: True
+
+thr: 0.9
+class_id: 51 #er
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/merged_data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
