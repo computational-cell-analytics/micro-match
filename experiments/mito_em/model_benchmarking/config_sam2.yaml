@@ -1,8 +1,8 @@
 model_name : "unetr-sam2"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/supervised/"
 raw_key: raw
 label_key: labels
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/mito_em/3d_experiments"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/mito_em/model_benchmarking"
 
 ndim: 3
 backbone: "sam2"

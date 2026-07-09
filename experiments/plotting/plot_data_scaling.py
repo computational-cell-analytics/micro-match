@@ -57,7 +57,7 @@ def _barplot_one_panel(
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 1.3)
+        ax.set_ylim(0, 1.0)
         
     elif metric.lower() == "msa":
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
@@ -111,8 +111,8 @@ def plot_data_scaling(
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
-        root, _ = os.path.splitext(save_path)
-        fig.savefig(root + ".svg", bbox_inches="tight")
+        # root, _ = os.path.splitext(save_path)
+        # fig.savefig(root + ".svg", bbox_inches="tight")
 
     return fig, axes
 

@@ -1,8 +1,8 @@
 model_name : "unetr-dinov3"
-sup_input_dir: "/mnt/lustre-grete/usr/u19382/micro_match/seymour_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/lustre-grete/usr/u19382/micro_match/trainings/2d_experiments"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/2d_experiments"
 
 ndim: 2
 backbone: "dinov3"

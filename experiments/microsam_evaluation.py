@@ -12,8 +12,6 @@ from elf.evaluation import matching, mean_segmentation_accuracy
 from elf.parallel import size_filter
 
 
-
-
 def evaluate_block(
     seg: np.ndarray,
     labels: np.ndarray,
@@ -133,7 +131,6 @@ def evaluate_model(args):
         # filter segmenation with object min size
         seg_filtered = np.zeros_like(seg)
         size_filter(seg, seg_filtered, min_size=10000, block_shape=(64, 512, 512), n_threads=8)
-
 
         metrics_dict = evaluate_block(seg_filtered, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
