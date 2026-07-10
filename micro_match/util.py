@@ -1,12 +1,11 @@
 import os
-
-import numpy as np
 import pooch
 import warnings
 from typing import Literal
 from functools import partial
-import torch
+import numpy as np
 
+import torch
 import micro_sam
 from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
@@ -105,6 +104,7 @@ def _get_dinov3_checkpoint(model_type: str):
 
     return checkpoint_path
 
+
 def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
     """Download MicroSAM2 weights and split into encoder/decoder checkpoints.
 
@@ -160,15 +160,12 @@ def _get_microsam2_checkpoint(model_type: str, cache_dir=None):
 
 def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
-    if return_decoder_path:  # Get the decoder weights from micro-sam.
-        _, _, decoder_path = micro_sam.util._download_sam_model(model_type)
-
     if backbone == "sam":
-        checkpoint_path, _, _ = micro_sam.util._download_sam_model(model_type)
+        checkpoint_path, _, decoder_path = micro_sam.util._download_sam_model(model_type)
 
-    elif backbone == "sam2": # includes sam2.0, sam2.1, sam2
-        if model_type == 'hvit_t_em_organelles': # Not yet in the zoo
-            checkpoint_path, _ = _get_microsam2_checkpoint(model_type)
+    elif backbone == "sam2":
+        if model_type == 'hvit_t_em_organelles':  # Not yet in the zoo
+            checkpoint_path, decoder_path = _get_microsam2_checkpoint(model_type)
         else:
             checkpoint_path = _get_sam2_checkpoint(model_type)
 
@@ -217,7 +214,7 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
     _, decoder_path = _get_checkpoint(backbone=backbone, model_type=model_type, return_decoder_path=True)
 
     if decoder_path is None:
-        warnings.warn("Oopsie daisy. You choose a `micro-sam` model without pretrained decoder weights.")
+        warnings.warn("Oopsie daisy. You choose a `micro-sam` or model without pretrained decoder weights.")
         return model
 
     # Load the pretrained decoder weights.
@@ -255,65 +252,6 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
     return model
 
-def _init_sam2_decoder(model, checkpoint_path, out_channels):
-    """
-    Initialize decoder weights from a pretrained SAM2/UNETR checkpoint.
-
-    Encoder weights are ignored.
-    Final output layer (`out_conv`) is always kept randomly initialized
-    to support arbitrary `out_channels`.
-    """
-
-    decoder_state = torch.load(
-        checkpoint_path,
-        map_location="cpu",
-        weights_only=True,
-    )
-
-    model_state = model.state_dict()
-    load_state = {}
-
-    for k, v in model_state.items():
-
-        if k.startswith("encoder"):
-            continue
-
-        # segmentation head random
-        if k.startswith("out_conv"):
-            warnings.warn(
-                f"Keeping '{k}' randomly initialized "
-                f"(out_channels={out_channels})."
-            )
-            continue
-
-        # Missing in checkpoint
-        if k not in decoder_state:
-            warnings.warn(
-                f"'{k}' not found in checkpoint → keeping random init."
-            )
-            continue
-
-        # Shape mismatch
-        if decoder_state[k].shape != v.shape:
-            warnings.warn(
-                f"Shape mismatch for '{k}' "
-                f"{decoder_state[k].shape} != {v.shape} "
-                f"→ keeping random init."
-            )
-            continue
-
-        load_state[k] = decoder_state[k]
-
-    missing, unexpected = model.load_state_dict(load_state, strict=False)
-
-    loaded = sum(p.numel() for k, p in load_state.items())
-    print(f"Loaded {loaded:,} decoder parameters from checkpoint.")
-
-    if unexpected:
-        warnings.warn(f"Unexpected checkpoint keys: {unexpected}")
-
-    return model
-
 
 def get_unetr_model(
     ndim: int = 2,
@@ -344,15 +282,13 @@ def get_unetr_model(
         use_dino_stats="dino" in backbone,
         embed_dim=_get_embed_dim(backbone=backbone),
     )
+    _get_checkpoint(backbone, model_type, return_decoder_path=False)
 
     if init_decoder and ndim == 2:
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
     # Init decoder for microSAM2 model
-    if init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
-        _, decoder_checkpoint = _get_microsam2_checkpoint(model_type)
-        model = _init_sam2_decoder(model,
-                                   decoder_checkpoint,
-                                   out_channels)
+    elif init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
+        model = _init_microsam_decoder(model, backbone, model_type, out_channels)
 
     return model
 
