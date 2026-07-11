@@ -37,7 +37,7 @@ def plot_model_channel_predictions(
     """
 
     if boundary_channel:
-        model_probs, boundary_probs = model_probs[0], model_probs[1]
+        model_probs, boundary_probs = np.expand_dims(model_probs[0], axis=0), np.expand_dims(model_probs[1], axis=0)
 
 
     def pick_valid_z_slice(image, labels):
