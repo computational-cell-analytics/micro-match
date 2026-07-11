@@ -30,7 +30,6 @@ def train_supervised_unet(args):
         pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
         label_transform = None
 
-    print(pre_label_transform, label_transform)
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -46,8 +45,6 @@ def train_supervised_unet(args):
         label_transform=label_transform
     )
 
-    im, lbl = next(iter(train_loader))
-    print('trein',im.shape, lbl.shape)
 
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
     dataset_list_val = get_stratification_col(stratify_col = args.stratify_col,
@@ -69,8 +66,7 @@ def train_supervised_unet(args):
         pre_label_transform=pre_label_transform,
         label_transform=label_transform
     )
-    im, lbl = next(iter(train_loader))
-    print('val',im.shape, lbl.shape)
+
 
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     print(f"Found {len(val_loader)} supervised validation batches.")

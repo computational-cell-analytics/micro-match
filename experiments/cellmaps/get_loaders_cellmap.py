@@ -29,7 +29,6 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
 ):
 
     num_workers = 4 * batch_size
-    label_transform = None
 
     if not sampler:
         sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
