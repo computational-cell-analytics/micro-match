@@ -333,9 +333,11 @@ def evaluate_model(args):
             print('Prediction shape:', pred.shape)
 
             if args.add_boundary_transform:
-                foreground, boundary = pred[:, 0], pred[:, 1]
+                foreground, boundary = pred[0], pred[1]
                 seg_foreground = segment_from_prob(foreground, min_size=10, thr = args.thr)
                 seg_boundary = (boundary > args.thr).astype(np.uint8)
+                seg_foreground = np.expand_dims(seg_foreground, axis=0)
+                seg_boundary = np.expand_dims(seg_boundary, axis=0)
             else:
                 seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
@@ -365,7 +367,7 @@ def evaluate_model(args):
             print("seg_foreground:", seg_foreground.shape)
             print("true_foreground:", true_foreground.shape)
             print("seg_boundary:", seg_boundary.shape)
-            print("true_boundary:", true_boundary.shape)
+            print("true_boundary:", true_foreground.shape)
 
 
             metrics_dict_fg = evaluate_block(seg_foreground, true_foreground)
