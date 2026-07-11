@@ -11,7 +11,8 @@ from utils import GroupLabels, prepare_data_paths, get_stratification_col
 
 def train_supervised_unet(args):
 
-    raw_transform, _ = get_raw_transform(args.backbone)
+    backbone = None # UNET training
+    raw_transform, _ = get_raw_transform(backbone)
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
