@@ -30,6 +30,7 @@ def train_supervised_unet(args):
         pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
         label_transform = None
 
+    print(pre_label_transform, label_transform)
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
