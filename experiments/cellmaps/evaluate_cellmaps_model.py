@@ -376,6 +376,7 @@ def evaluate_model(args):
             print(f"Foreground Evaluation scores for {ds_name}:", metrics_dict_fg)
 
             seg = clean_semantic_segment(foreground, boundary, fg_thresh=args.thr, bound_thresh=args.thr)
+            seg = np.expand_dims(seg, axis=0)
 
 
         binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Add batch dimension [B, C, X, Y, Z]
