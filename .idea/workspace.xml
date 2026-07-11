@@ -5,7 +5,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="5e885586-e11d-4c40-9800-7e49479aa53a" name="Changes" comment="United all raw transforms in one function in util.py file. Now can be easilly called with get_raw_transform(args.backbone)">
-      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/train_unetr_cellmaps.py" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/train_unetr_cellmaps.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM_exp/strat_config_microsam_mito_vs8.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/config_mean_teacher-microsam2_er-vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/config_mean_teacher-microsam2_er-vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/config_microsam2_endo_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/config_microsam2_endo_vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/config_microsam2_er_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/config_microsam2_er_vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/config_microsam2_mito_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/config_microsam2_mito_vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/strat_config_microsam2_endo_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/strat_config_microsam2_endo_vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/strat_config_microsam2_er_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/strat_config_microsam2_er_vs4.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/strat_config_microsam2_mito_vs4.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp/strat_config_microsam2_mito_vs4.yaml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -40,24 +47,24 @@
     "Python.try.executor": "Run",
     "Python.util.executor": "Run",
     "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "Merging balanced__samples__runs",
-    "last_opened_file_path": "/Users/o.korchevaia/Desktop/GitHub_projects/micro-match/experiments/cellmaps/evaluate/evaluate_microsam2"
+    "git-widget-placeholder": "balanced__samples__runs",
+    "last_opened_file_path": "/Users/o.korchevaia/Desktop/GitHub_projects/micro-match/experiments/cellmaps/microSAM_exp"
   }
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/experiments/cellmaps/microSAM_exp" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/evaluate/evaluate_microsam2" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/stratified_split" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/evaluate/evaluate_start_split" />
-      <recent name="$PROJECT_DIR$/experiments/cellmaps/unet_em/stratified_split" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/experiments/cellmaps/microSAM2_exp/vs4_exp" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/unet_em/er" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/unet_lm_em_vs4_vs8" />
       <recent name="$PROJECT_DIR$/experiments/cellmaps/AdamW_vs_FlashAdamW" />
-      <recent name="$PROJECT_DIR$/experiments/cellmaps/bash_scripts" />
     </key>
   </component>
   <component name="SharedIndexes">
@@ -495,7 +502,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="Added script for microsam2 evaluation" />
     <MESSAGE value="Added script for microsam2 training" />
     <MESSAGE value="Added script for balanced training for endosomes" />
     <MESSAGE value="Added script for evaluation training of the endo models" />
@@ -520,7 +526,8 @@
     <MESSAGE value="Added microsam2 available for training: backbone sam2, model_type hvit_t_em_organelles" />
     <MESSAGE value="Added init_decoder param into the unetr script" />
     <MESSAGE value="United all raw transforms in one function in util.py file. Now can be easilly called with get_raw_transform(args.backbone)" />
-    <option name="LAST_COMMIT_MESSAGE" value="United all raw transforms in one function in util.py file. Now can be easilly called with get_raw_transform(args.backbone)" />
+    <MESSAGE value="Integrated microSAM2 model. It can be retrieved by calling get_unetr_model function with backbone=&quot;sam2&quot; and model_type=&quot;hvit_t_em_organelles&quot;. Can be initialized with or without pretrained decoder." />
+    <option name="LAST_COMMIT_MESSAGE" value="Integrated microSAM2 model. It can be retrieved by calling get_unetr_model function with backbone=&quot;sam2&quot; and model_type=&quot;hvit_t_em_organelles&quot;. Can be initialized with or without pretrained decoder." />
     <option name="GROUP_MULTIFILE_MERGE_BY_DIRECTORY" value="true" />
   </component>
 </project>
