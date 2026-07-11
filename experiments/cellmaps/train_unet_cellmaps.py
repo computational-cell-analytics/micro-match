@@ -45,6 +45,9 @@ def train_supervised_unet(args):
         label_transform=label_transform
     )
 
+    batch = next(iter(train_loader))
+    print(batch.shape)
+
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
     dataset_list_val = get_stratification_col(stratify_col = args.stratify_col,
                                               data_csv_path = args.data_csv,
