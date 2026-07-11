@@ -1,0 +1,19 @@
+model_name : "unet-mito-vs8"
+checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/w_boundary"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/w_boundary"
+
+ndim: 3
+
+out_channels: 1
+patch_shape: [32, 128, 128]
+halo_shape: [0.25, 0.25, 0.25]
+
+store_img: True
+add_boundary_transform: True
+
+class_id: 50
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/merged_data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
