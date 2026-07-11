@@ -6,7 +6,7 @@ output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam"
 
 ndim: 3
 backbone: "sam"
-model_type: "vit_t"
+model_type: "vit_b"
 stratify_col: "dataset_name"
 scheduler_factor: 0.9
 learning_rate: 0.00001
