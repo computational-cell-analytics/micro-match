@@ -359,6 +359,15 @@ def evaluate_model(args):
             true_foreground, true_boundary = label_transform(binary_true_label) # [C, X, Y, Z]
             true_foreground, true_boundary = np.expand_dims(true_foreground, axis=0), np.expand_dims(true_boundary, axis=0)
 
+            print("pred:", pred.shape)
+            print("foreground:", foreground.shape)
+            print("boundary:", boundary.shape)
+            print("seg_foreground:", seg_foreground.shape)
+            print("true_foreground:", true_foreground.shape)
+            print("seg_boundary:", seg_boundary.shape)
+            print("true_boundary:", true_boundary.shape)
+
+
             metrics_dict_fg = evaluate_block(seg_foreground, true_foreground)
             metrics_dict_bd = evaluate_block(seg_boundary, true_boundary)
             print(f"Boundary Evaluation scores for {ds_name}:", metrics_dict_bd)
