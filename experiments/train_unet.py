@@ -12,7 +12,8 @@ def train_model(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    raw_transform, _ = get_raw_transform(args.backbone)
+    backbone = None
+    raw_transform, _ = get_raw_transform(backbone)
 
     transforms = [
         args.boundary_transform,
