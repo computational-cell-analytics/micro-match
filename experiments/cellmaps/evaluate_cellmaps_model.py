@@ -11,6 +11,8 @@ import os
 from skimage.morphology import remove_small_objects
 import torch_em
 from torch_em.loss.dice import dice_score
+from scipy import ndimage as ndi
+from torch_em.transform import BoundaryTransform
 import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
@@ -25,13 +27,17 @@ def plot_model_channel_predictions(
         model_name = 'model name',
         volume_name="volume",
         lbl = 0,
+        boundary_channel = False
 ):
     """
     image: (Z,Y,X) or (1,Z,Y,X)
     gt: (C,Z,Y,X)
-    model_probs: list of predictions per model [(C,Z,Y,X), ...]
+    model_probs: predictions  (C,Z,Y,X)
     model_df: dataframe with columns 'lbl' and 'model_path'
     """
+
+    if model_probs.ndim == 5 and boundary_channel:
+        model_probs, boundary_probs = model_probs[:, 0], model_probs[:, 1]
 
     def pick_valid_z_slice(image, labels):
         """
@@ -62,7 +68,13 @@ def plot_model_channel_predictions(
     gt_slice = gt[0, z]
     pred_slice = probs[0, z]
 
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+    if model_probs.ndim == 5 and boundary_channel:
+        boundary_slice = boundary_probs[0, z]
+        n_cols = 4
+    else:
+        n_cols = 3
+
+    fig, axes = plt.subplots(1, n_cols, figsize=(12, 4))
     axes[0].imshow(img_slice, cmap="gray")
     axes[0].set_title(f"Image (z={z})", fontsize=14)
     axes[0].axis("off")
@@ -75,7 +87,11 @@ def plot_model_channel_predictions(
     axes[2].set_title(f"Pred: {lbl}\nDice={dice_val:.3f} (slice)", fontsize=14)
     axes[2].axis("off")
 
-    # plt.suptitle(f"Model: {model_name.split('-')[1]}", fontsize=20)
+    if model_probs.ndim == 5 and boundary_channel:
+        axes[3].imshow(boundary_slice, cmap="gray", vmin=0, vmax=1)
+        axes[3].set_title(f"Boundary Pred", fontsize=14)
+        axes[3].axis("off")
+
     plt.suptitle(f"Model: {model_name}", fontsize=20)
     plt.tight_layout()
 
@@ -188,11 +204,20 @@ def matching_pixelwise(
 
 def segment_from_prob(pred, min_size=10, thr = 0.5):
     """
-    Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
+    Segment from foreground and boundary predictions.
     """
     seg = (pred > thr)
     seg = remove_small_objects(seg, min_size=min_size, connectivity=3) # Deside if filter small objects or not
     return seg.astype(np.uint8)
+
+def clean_semantic_segment(fg_prob, bound_prob, fg_thresh=0.5, bound_thresh=0.4):
+    sure_fg = fg_prob > fg_thresh
+    not_edge = bound_prob < bound_thresh
+    sharp_mask = np.logical_and(sure_fg, not_edge)
+
+    final_binary_mask = ndi.binary_fill_holes(sharp_mask).astype(np.float32)
+
+    return final_binary_mask
 
 def evaluate_block(
     seg: np.ndarray,
@@ -283,7 +308,8 @@ def evaluate_model(args):
         grouping_dict = {int(key): value for key, value in grouping_dict.items()}
 
     transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
-
+    if args.add_boundary_transform:
+        label_transform = BoundaryTransform(add_binary_target=True, ndim=args.ndim)
 
     test_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "test")
     print(f"Found {len(test_paths)} supervised test blocks.")
@@ -303,8 +329,15 @@ def evaluate_model(args):
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 
-            pred = predict(raw, model, args)
-            seg = segment_from_prob(pred, min_size=10, thr = args.thr)
+            pred = predict(raw, model, args) # [B, X, Y, Z] or [B, C, X, Y, Z] if boundary channel
+            print('Prediction shape:', pred.shape)
+
+            if args.add_boundary_transform:
+                foreground, boundary = pred[:, 0], pred[:, 1]
+                seg_foreground = segment_from_prob(foreground, min_size=10, thr = args.thr)
+                seg_boundary = (boundary > args.thr).astype(np.uint8)
+            else:
+                seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
             # store prediction/segmentation for later
             if args.store_pred:
@@ -320,8 +353,21 @@ def evaluate_model(args):
                 print('Continue')
                 continue
 
-        binary_true_label = transform(labels)  # GT one-hot
-        binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Fix this for new models
+        binary_true_label = transform(labels)  # GT one-hot for one class [X, Y, Z]
+
+        if args.add_boundary_transform:
+            true_foreground, true_boundary = label_transform(binary_true_label) # [C, X, Y, Z]
+            true_foreground, true_boundary = np.expand_dims(true_foreground, axis=0), np.expand_dims(true_boundary, axis=0)
+
+            metrics_dict_fg = evaluate_block(seg_foreground, true_foreground)
+            metrics_dict_bd = evaluate_block(seg_boundary, true_boundary)
+            print(f"Boundary Evaluation scores for {ds_name}:", metrics_dict_bd)
+            print(f"Foreground Evaluation scores for {ds_name}:", metrics_dict_fg)
+
+            seg = clean_semantic_segment(foreground, boundary, fg_thresh=args.thr, bound_thresh=args.thr)
+
+
+        binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Add batch dimension [B, C, X, Y, Z]
         print(seg.shape, binary_true_label.shape)
         metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
@@ -337,12 +383,13 @@ def evaluate_model(args):
             plot_model_channel_predictions(
                 image=image,  # better if normalized
                 gt=binary_true_label, #(1,h,w,l)
-                model_probs=seg,
+                model_probs=pred,
                 dice_val = dice_fg,
                 output_dir=export_path,
                 model_name=args.model_name,
                 volume_name=ds_name,
                 lbl = args.class_id,
+                boundary_channel = args.add_boundary_transform
             )
 
         export_results(metrics_dict, ds_name, args)
@@ -384,6 +431,10 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--only_export", action="store_true", default=False, help="Only export results to .csv"
+    )
+
+    parser.add_argument(
+        "--add_boundary_transform", action="store_true", default=False, help="Predictions of the model includes boundary chnnel"
     )
 
     parser.add_argument("--class_id",  type=int,  help="Target class id")
