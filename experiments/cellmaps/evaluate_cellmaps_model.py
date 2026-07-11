@@ -36,8 +36,9 @@ def plot_model_channel_predictions(
     model_df: dataframe with columns 'lbl' and 'model_path'
     """
 
-    if model_probs.ndim == 5 and boundary_channel:
-        model_probs, boundary_probs = model_probs[:, 0], model_probs[:, 1]
+    if boundary_channel:
+        model_probs, boundary_probs = model_probs[0], model_probs[1]
+
 
     def pick_valid_z_slice(image, labels):
         """
@@ -68,9 +69,10 @@ def plot_model_channel_predictions(
     gt_slice = gt[0, z]
     pred_slice = probs[0, z]
 
-    if model_probs.ndim == 5 and boundary_channel:
+    if boundary_channel:
         boundary_slice = boundary_probs[0, z]
         n_cols = 4
+        print(f'boundary_slice: {boundary_slice}')
     else:
         n_cols = 3
 
@@ -87,7 +89,7 @@ def plot_model_channel_predictions(
     axes[2].set_title(f"Pred: {lbl}\nDice={dice_val:.3f} (slice)", fontsize=14)
     axes[2].axis("off")
 
-    if model_probs.ndim == 5 and boundary_channel:
+    if boundary_channel:
         axes[3].imshow(boundary_slice, cmap="gray", vmin=0, vmax=1)
         axes[3].set_title(f"Boundary Pred", fontsize=14)
         axes[3].axis("off")
