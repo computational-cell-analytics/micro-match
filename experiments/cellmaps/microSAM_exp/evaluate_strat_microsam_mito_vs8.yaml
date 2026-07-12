@@ -3,7 +3,7 @@ checkpoint_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
-output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam2"
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/microsam"
 
 ndim: 3
 backbone: "sam"
