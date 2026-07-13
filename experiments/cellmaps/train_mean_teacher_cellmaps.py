@@ -315,7 +315,7 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     print("Start training with the following arguments:\n", args)
 
-    if args.sup_warm_up_iterations > 0 or args.sup_warm_up_epochs:
+    if args.sup_warm_up_iterations > 0 or args.sup_warm_up_epochs > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
         args.checkpoint = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
