@@ -20,8 +20,8 @@ patch_shape: [64, 256, 256]
 sup_warm_up_iterations: 0
 checkpoint: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/IsoOrg/checkpoints/strat-mean-teacher-unet-er-vs4-warmup/best.pt"
 
-#n_samples_train_unsup: 500
-#n_samples_val_unsup: 50
+n_samples_train_unsup: 6000
+n_samples_val_unsup: 600
 n_epochs: 50 # 50 epochs
 unsup_data_fraction: 1
 
