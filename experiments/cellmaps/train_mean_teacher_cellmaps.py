@@ -23,6 +23,15 @@ def train_mean_teacher(args):
 
     unsup_train_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id = None, key = "train")
+
+    print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
+    N = int(len(unsup_train_paths) * args.unsup_data_fraction)
+
+    if N != len(unsup_train_paths):
+        unsup_train_paths = np.random.choice(unsup_train_paths, size=N, replace=False)
+        crop_ids = [path.split('/')[-1] for path in unsup_train_paths]
+        print(f'Using {N} unsupervised training data.', crop_ids, sep='\n')
+
     unsup_dataset_list_train = get_stratification_col(args.stratify_col,
                                                 args.unsup_data_csv,
                                                 unsup_train_paths)
@@ -33,13 +42,6 @@ def train_mean_teacher(args):
     orig_spacing_list_train = [(space, space, space)
                                for space in orig_spacing_list_train]
 
-    print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
-    N = int(len(unsup_train_paths)*args.unsup_data_fraction)
-
-    if N != len(unsup_train_paths):
-        unsup_train_paths = np.random.choice(unsup_train_paths, size=N, replace = False)
-        crop_ids =[path.split('/')[-1] for path in unsup_train_paths]
-        print(f'Using {N} unsupervised training data.', crop_ids, sep='\n')
 
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -59,14 +61,6 @@ def train_mean_teacher(args):
 
     unsup_val_paths = prepare_data_paths(args.unsup_input_dir, args.unsup_data_csv,
                                            class_id=None, key="val")
-    unsup_dataset_list_val = get_stratification_col(args.stratify_col,
-                                                      args.unsup_data_csv,
-                                                      unsup_val_paths)
-    orig_spacing_list_val = get_stratification_col('Resolution',
-                                                     args.unsup_data_csv,
-                                                     unsup_val_paths)
-    orig_spacing_list_val = [(space, space, space)
-                               for space in orig_spacing_list_val]
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     N = int(len(unsup_val_paths) * args.unsup_data_fraction)
@@ -75,6 +69,15 @@ def train_mean_teacher(args):
         unsup_val_paths = np.random.choice(unsup_val_paths, size=N, replace=False)
         crop_ids = [path.split('/')[-1] for path in unsup_val_paths]
         print(f'Using {N} unsupervised training data.', crop_ids, sep='\n')
+
+    unsup_dataset_list_val = get_stratification_col(args.stratify_col,
+                                                      args.unsup_data_csv,
+                                                      unsup_val_paths)
+    orig_spacing_list_val = get_stratification_col('Resolution',
+                                                     args.unsup_data_csv,
+                                                     unsup_val_paths)
+    orig_spacing_list_val = [(space, space, space)
+                               for space in orig_spacing_list_val]
 
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
