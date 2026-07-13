@@ -17,7 +17,8 @@ early_stopping: 10
 
 #n_samples_train_sup: 500
 #n_samples_val_sup: 50
-sup_warm_up_iterations: 10000
+#sup_warm_up_iterations: 10000
+sup_warm_up_epochs: 20
 
 #n_samples_train_unsup: 500
 #n_samples_val_unsup: 50

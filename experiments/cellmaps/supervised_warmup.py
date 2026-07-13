@@ -77,4 +77,8 @@ def train_supervised(args):
         compile_model=False,
         save_root=args.output_dir,
     )
-    trainer.fit(args.sup_warm_up_iterations)
+
+    if args.sup_warm_up_iterations:
+        trainer.fit(iterations = args.sup_warm_up_iterations)
+    elif args.sup_warm_up_epochs:
+        trainer.fit(epochs = args.sup_warm_up_epochs)
