@@ -34,20 +34,19 @@ def train_mean_teacher(args):
                                for space in orig_spacing_list_train]
 
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
+    N = int(len(unsup_train_paths)*args.unsup_data_fraction)
 
-    multiplicator = round(args.n_samples_train_unsup / args.n_samples_train_sup)
-
-    if args.backbone == None: # If unet we can fit larger batches
-       batch_size = multiplicator
-    else:
-       batch_size = args.batch_size
+    if N != len(unsup_train_paths):
+        unsup_train_paths = np.random.choice(unsup_train_paths, size=N, replace = False)
+        crop_ids =[path.split('/')[-1] for path in unsup_train_paths]
+        print(f'Using {N} unsupervised training data.', crop_ids, sep='\n')
 
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
         raw_key=None,
         ndim=args.ndim,
         patch_shape=tuple(args.patch_shape),
-        batch_size=batch_size,
+        batch_size=args.batch_size,
         n_samples=args.n_samples_train_unsup,
         stratify=unsup_dataset_list_train,
         raw_transform=raw_transform,
@@ -70,13 +69,19 @@ def train_mean_teacher(args):
                                for space in orig_spacing_list_val]
 
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
+    N = int(len(unsup_val_paths) * args.unsup_data_fraction)
+
+    if N != len(unsup_val_paths):
+        unsup_val_paths = np.random.choice(unsup_val_paths, size=N, replace=False)
+        crop_ids = [path.split('/')[-1] for path in unsup_val_paths]
+        print(f'Using {N} unsupervised training data.', crop_ids, sep='\n')
 
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
         raw_key=None,
         ndim=args.ndim,
         patch_shape=tuple(args.patch_shape),
-        batch_size=batch_size,
+        batch_size=args.batch_size,
         n_samples=args.n_samples_val_unsup,
         stratify=unsup_dataset_list_val,
         raw_transform=raw_transform,
@@ -265,7 +270,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--early_stopping", type=int, default=None, help="Number of epochs to wait in early_stopping")
     parser.add_argument("--n_iterations", type=int, default=None, help="Number of iterations")
-    parser.add_argument("--n_epochs", type=int, default=None, help="Number of iterations")
+    parser.add_argument("--n_epochs", type=int, default=None, help="Number of epochs")
     parser.add_argument("--scheduler_factor", type=float, default=0.5, help="Factor value for scheduler")
 
 
@@ -300,6 +305,7 @@ if __name__ == "__main__":
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--unsup_data_csv", type=str, default='', help="Csv file with division for all unsupervised crops")
+    parser.add_argument("--unsup_data_fraction", type=float, default=1, help="Fraction of unsupervised blocks to be used")
 
 
     args = parser.parse_args()
