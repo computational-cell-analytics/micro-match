@@ -13,6 +13,7 @@ from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
 from torch_em.transform.raw import normalize_percentile, normalize
 
+
 def normalize_percentile_to_0_1(raw):
     raw = normalize_percentile(raw)
     if torch.is_tensor(raw):
@@ -20,18 +21,22 @@ def normalize_percentile_to_0_1(raw):
     raw = np.clip(raw, 0, 1)
     return raw
 
+
 def normalize_to_0_1(raw):
     return normalize_percentile_to_0_1(raw)
+
 
 def normalize_percentile_to_0_255(raw):
     raw = normalize_percentile_to_0_1(raw)
     raw = raw * 255.0
     return raw
 
+
 def normalize_to_0_255(raw):
     raw = normalize(raw)
     raw = raw * 255.0
     return raw
+
 
 def get_raw_transform(backbone):
     if backbone in ("sam2", "dinov2", "dinov3"):
@@ -44,6 +49,7 @@ def get_raw_transform(backbone):
         raw_transform = normalize_percentile_to_0_1
         clip_max = 1
     return (raw_transform, clip_max)
+
 
 def _get_dinov2_checkpoint(model_type: str):
     """Downloads the model checkpoints and returns filepath to it.
@@ -287,7 +293,7 @@ def get_unetr_model(
     if init_decoder and ndim == 2:
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
     # Init decoder for microSAM2 model
-    elif init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles": # Init decoder for
+    elif init_decoder and backbone == "sam2" and model_type == "hvit_t_em_organelles":
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
 
     return model
