@@ -12,7 +12,8 @@ def train_model(args):
 
     assert args.ndim == 2 or args.ndim == 3, f"Number of dimensions must be 2 or 3, got ndim={args.ndim}"
 
-    raw_transform, _ = get_raw_transform(args.backbone)
+    backbone = None
+    raw_transform, _ = get_raw_transform(backbone)
 
     transforms = [
         args.boundary_transform,
@@ -25,7 +26,7 @@ def train_model(args):
             "You must enable exactly one of the transforms:\n"
             "  * --boundary_transform      (requires out_channels == 2)\n"
             "  * --distance_transform      (requires out_channels == 3)\n"
-            "  * --affinity_transform      (requires out_channels == X)\n"
+            "  * --affinity_transform      (requires out_channels == 3)\n"
             f"Current values:\n"
             f"  boundary_transform={args.boundary_transform}\n"
             f"  distance_transform={args.distance_transform}\n"
