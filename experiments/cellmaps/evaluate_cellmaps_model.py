@@ -466,10 +466,6 @@ if __name__ == "__main__":
     parser.add_argument("--data_csv", type=str, default='', help="Csv file with division for all target labels")
     parser.add_argument("--thr", type=float, help="Threshold for predictions", default=0.5)
 
-    args = parser.parse_args()
-
-    print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
-
     parser.add_argument(
         "--reshape", action="store_true", default=False,
         help="If reshape needed"
@@ -477,5 +473,9 @@ if __name__ == "__main__":
 
     parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
     parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
+
+    args = parser.parse_args()
+
+    print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 
     evaluate_model(args)
