@@ -340,7 +340,10 @@ def evaluate_model(args):
                             input_scale=tuple(args.orig_spacing),
                             target_scale=tuple(args.target_spacing))
 
+
+            # get_raw_transform is also called here inside the function
             pred = predict(raw, model, args) # [B, X, Y, Z] or [B, C, X, Y, Z] if boundary channel
+
             print('Prediction shape:', pred.shape)
 
             if args.add_boundary_transform:
