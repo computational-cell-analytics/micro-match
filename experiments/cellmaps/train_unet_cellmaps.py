@@ -7,12 +7,14 @@ from torch_em.transform import BoundaryTransform
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unet_model, get_raw_transform
 
-from utils import GroupLabels, prepare_data_paths, get_stratification_col
+from utils import GroupLabels, prepare_data_paths, get_stratification_col, resize_crop
 
 def train_supervised_unet(args):
 
     backbone = None # UNET training
     raw_transform, _ = get_raw_transform(backbone)
+
+    rescale_transform = resize_crop if args.rescale_transform else None
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
@@ -30,6 +32,8 @@ def train_supervised_unet(args):
         pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
         label_transform = None
 
+    orig_spacing_list_train =  [tuple(args.orig_spacing)] * len(sup_train_paths)
+
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
         raw_key=args.raw_key,
@@ -42,7 +46,11 @@ def train_supervised_unet(args):
         stratify=dataset_list_train,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform
+        label_transform=label_transform,
+
+        orig_spacing_list=orig_spacing_list_train,
+        rescale_transform=rescale_transform,
+        target_spacing=tuple(args.target_spacing)
     )
 
 
@@ -51,6 +59,7 @@ def train_supervised_unet(args):
                                               data_csv_path = args.data_csv,
                                               paths = sup_val_paths
                                               )
+    orig_spacing_list_val = [tuple(args.orig_spacing)] * len(sup_val_paths)
 
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -64,7 +73,11 @@ def train_supervised_unet(args):
         raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform
+        label_transform=label_transform,
+
+        orig_spacing_list=orig_spacing_list_val,
+        rescale_transform=rescale_transform,
+        target_spacing=tuple(args.target_spacing)
     )
 
 
@@ -143,6 +156,12 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--add_boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
+    )
+
+    parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
+    parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
+    parser.add_argument(
+        "--rescale_transform", action="store_true", default=False, help="Use rescaling from original spacing to the target"
     )
 
     args = parser.parse_args()

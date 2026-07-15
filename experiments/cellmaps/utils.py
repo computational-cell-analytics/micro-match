@@ -176,7 +176,7 @@ def get_stratification_col(stratify_col, data_csv_path, paths):
 
 def resize_crop(raw_block, input_scale, target_scale):
     if target_scale is None:
-        return raw_block, input_scale
+        return raw_block
 
     input_scale = np.array(input_scale)
     target_scale = np.array(target_scale)

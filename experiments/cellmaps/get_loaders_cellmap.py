@@ -25,7 +25,10 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
     label_dtype=torch.float32,
     sampler=None,
     transform = None,
-    pre_label_transform=None
+    pre_label_transform=None,
+    orig_spacing_list=None,
+    rescale_transform=None,
+    target_spacing=None
 ):
 
     num_workers = 4 * batch_size
@@ -54,6 +57,10 @@ def get_supervised_loader( # from micro_sam.training.util need to add arg
         # In torch_em "balanced_sampler" branch
         stratify=stratify,
         label_dtype=label_dtype,
+
+        orig_spacing_list=orig_spacing_list,
+        rescale_transform=rescale_transform,
+        target_spacing=target_spacing
     )
     return loader
 
