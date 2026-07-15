@@ -16,7 +16,7 @@ from torch_em.transform import BoundaryTransform
 import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
-from utils import GroupLabels, prepare_data_paths
+from utils import GroupLabels, prepare_data_paths, resize_crop
 
 def plot_model_channel_predictions(
         image, # better if normalized
@@ -331,6 +331,15 @@ def evaluate_model(args):
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 
+            # Reshape if needed.
+            if args.reshape and args.orig_spacing and args.target_spacing:
+                raw = resize_crop(raw,
+                            input_scale = tuple(args.orig_spacing),
+                            target_scale = tuple(args.target_spacing))
+                labels = resize_crop(labels,
+                            input_scale=tuple(args.orig_spacing),
+                            target_scale=tuple(args.target_spacing))
+
             pred = predict(raw, model, args) # [B, X, Y, Z] or [B, C, X, Y, Z] if boundary channel
             print('Prediction shape:', pred.shape)
 
@@ -461,5 +470,12 @@ if __name__ == "__main__":
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 
+    parser.add_argument(
+        "--reshape", action="store_true", default=False,
+        help="If reshape needed"
+    )
+
+    parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
+    parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
 
     evaluate_model(args)
