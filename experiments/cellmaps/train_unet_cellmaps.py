@@ -15,6 +15,7 @@ def train_supervised_unet(args):
     raw_transform, _ = get_raw_transform(backbone)
 
     rescale_transform = resize_crop if args.rescale_transform else None
+    target_spacing = tuple(args.target_spacing) if args.target_spacing else None
 
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
@@ -32,7 +33,9 @@ def train_supervised_unet(args):
         pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
         label_transform = None
 
-    orig_spacing_list_train =  [tuple(args.orig_spacing)] * len(sup_train_paths)
+    orig_spacing_list_train =  [tuple(args.orig_spacing)
+                                if args.orig_spacing
+                                else None] * len(sup_train_paths)
 
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -50,7 +53,7 @@ def train_supervised_unet(args):
 
         orig_spacing_list=orig_spacing_list_train,
         rescale_transform=rescale_transform,
-        target_spacing=tuple(args.target_spacing)
+        target_spacing=target_spacing
     )
 
 
@@ -59,7 +62,9 @@ def train_supervised_unet(args):
                                               data_csv_path = args.data_csv,
                                               paths = sup_val_paths
                                               )
-    orig_spacing_list_val = [tuple(args.orig_spacing)] * len(sup_val_paths)
+    orig_spacing_list_val = [tuple(args.orig_spacing)
+                               if args.orig_spacing
+                               else None] * len(sup_val_paths)
 
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -77,7 +82,7 @@ def train_supervised_unet(args):
 
         orig_spacing_list=orig_spacing_list_val,
         rescale_transform=rescale_transform,
-        target_spacing=tuple(args.target_spacing)
+        target_spacing=target_spacing
     )
 
 
