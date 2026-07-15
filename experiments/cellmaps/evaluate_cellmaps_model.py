@@ -313,6 +313,8 @@ def evaluate_model(args):
     if args.add_boundary_transform:
         label_transform = BoundaryTransform(add_binary_target=True, ndim=args.ndim)
 
+    preprocess_3d, _ = get_raw_transform(args.backbone)
+
     test_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "test")
     print(f"Found {len(test_paths)} supervised test blocks.")
     all_scores = []
@@ -340,6 +342,7 @@ def evaluate_model(args):
                             input_scale=tuple(args.orig_spacing),
                             target_scale=tuple(args.target_spacing))
 
+            raw = preprocess_3d(raw) # preprocess input for the prediction
             pred = predict(raw, model, args) # [B, X, Y, Z] or [B, C, X, Y, Z] if boundary channel
             print('Prediction shape:', pred.shape)
 
@@ -400,11 +403,10 @@ def evaluate_model(args):
 
         if args.store_img and not args.no_export:
             print(f"Saved snapshot for {ds_name}")
-            preprocess_3d, _ = get_raw_transform(args.backbone)
-            image = preprocess_3d(raw)
+
             export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
             plot_model_channel_predictions(
-                image=image,  # better if normalized
+                image=raw,
                 gt=binary_true_label, #(1,h,w,l)
                 model_probs=pred,
                 dice_val = dice_fg,
