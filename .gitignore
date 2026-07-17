@@ -25,9 +25,7 @@ evaluation/*.csv
 
 CLAUDE.md
 .claude/
-.idea/workspace.xml
-.idea/shelf/
-.idea/tasks.xml
+.idea/
 
 experiments/cremi
 experiments/mito_em
