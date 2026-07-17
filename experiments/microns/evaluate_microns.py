@@ -1,7 +1,5 @@
-import json
 from glob import glob
 from typing import Any, Dict
-from warnings import WarningMessage
 
 import torch
 import h5py
@@ -13,13 +11,10 @@ import os
 import z5py
 from skimage.morphology import remove_small_objects
 import torch_em
-from torch_em.loss.dice import dice_score
 from scipy import ndimage as ndi
-from torch_em.transform import BoundaryTransform
 import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
-from utils import GroupLabels, prepare_data_paths, resize_crop
 from util import instance_to_foreground
 
 def plot_model_channel_predictions(
