@@ -44,7 +44,7 @@ def _barplot_one_panel(
         if ordered_keys[i] == "mean-teacher-unetr":
             bar.set_hatch('///')
 
-    if dataset_name == "er":
+    if dataset_name == "golgi":
         title = f"Endoplasmic Reticulum"
     elif dataset_name == "ves":
         title = f"Vesicles"
@@ -56,7 +56,7 @@ def _barplot_one_panel(
     # Customize the chart
     ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.9, pad=0, loc='left', x=0.05)
 
-    if dataset_name == "er":
+    if dataset_name == "golgi":
         ax.set_ylabel('Dice', fontsize=FONT_SIZES["ylabel"])
     # else:
     #     ax.set_ylabel('', fontsize=FONT_SIZES["ylabel"])
@@ -107,7 +107,7 @@ def plot_data_scaling(
 # ---------------- Example usage ----------------
 if __name__ == "__main__":
 
-    datasets = ["er", "endo", "ves"]
+    datasets = ["golgi", "endo", "ves"]
     metric = "dice_fg"
 
     metric_dicts = []
