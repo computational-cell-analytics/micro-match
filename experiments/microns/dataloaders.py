@@ -64,14 +64,14 @@ def get_supervised_loader(
 
     num_workers = 4 * batch_size
 
-    sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
+    # sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
     loader = torch_em.default_segmentation_loader(
         data_paths,
         raw_key,
         data_paths,
         label_key,
         rois=rois,
-        sampler=sampler,
+        # sampler=sampler,
         ndim=ndim,
         batch_size=batch_size,
         patch_shape=patch_shape,
