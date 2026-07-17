@@ -28,9 +28,6 @@ def train_model(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
     )
 
     val_loader = get_supervised_loader(
@@ -42,9 +39,6 @@ def train_model(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
     )
 
     model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)

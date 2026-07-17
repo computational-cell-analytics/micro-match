@@ -27,9 +27,6 @@ def train_supervised_unetr(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
     )
 
     sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
@@ -44,9 +41,6 @@ def train_supervised_unetr(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
     )
 
     model = get_unetr_model(
