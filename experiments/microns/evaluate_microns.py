@@ -402,6 +402,8 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
+    parser.add_argument("--scheduler_factor", type=float, default=0.9, help="LR scheduler factor")
+
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
     )
