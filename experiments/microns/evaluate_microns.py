@@ -412,14 +412,9 @@ if __name__ == "__main__":
 
     args, unknown = parser.parse_known_args()
 
-    print(args)
     print("Ignored:", unknown)
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
-
-    # if "mito_em" in args.sup_input_dir:
-    #     print("Min instance size: 10.000")
-    # elif "seymour" in args.sup_input_dir:
-    #     print("Min instance size: 10.000")
+    print("Start evaluation with the following arguments:\n", args)
 
     evaluate_model(args)

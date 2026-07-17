@@ -95,7 +95,6 @@ if __name__ == "__main__":
 
     args, unknown = parser.parse_known_args()
 
-    print(args)
     print("Ignored:", unknown)
 
     os.makedirs(args.output_dir, exist_ok=True)
