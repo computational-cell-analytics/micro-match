@@ -115,7 +115,10 @@ def load_model(args):
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
-    checkpoint_path = f"{args.checkpoint_dir}/checkpoints/{args.model_name}/best.pt"
+    if args.checkpoint:
+        model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model, device=device)
+    else:
+    checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt" # Take checkpoints from output directory
     model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device=device)
     return model
 
