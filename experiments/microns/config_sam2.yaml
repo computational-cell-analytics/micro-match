@@ -13,3 +13,5 @@ scheduler_factor: 0.9
 patch_shape: [7, 256, 256]
 batch_size: 2
 n_iterations: 10000
+
+store_pred: True

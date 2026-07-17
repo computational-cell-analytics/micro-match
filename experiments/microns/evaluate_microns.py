@@ -1,37 +1,127 @@
+import json
+from glob import glob
 from typing import Any, Dict
+from warnings import WarningMessage
+
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 
+import z5py
+from skimage.morphology import remove_small_objects
 import torch_em
-from micro_sam.training.util import identity
+from torch_em.loss.dice import dice_score
+from scipy import ndimage as ndi
+from torch_em.transform import BoundaryTransform
+import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
-from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
-from elf.evaluation import matching, mean_segmentation_accuracy
+from utils import GroupLabels, prepare_data_paths, resize_crop
+from util import instance_to_foreground
 
+def plot_model_channel_predictions(
+        image, # better if normalized
+        gt,
+        model_probs,
+        dice_val,
+        output_dir=None,
+        model_name = 'model name',
+        volume_name="volume",
+        lbl = 0
+):
+    """
+    image: (Z,Y,X) or (1,Z,Y,X)
+    gt: (C,Z,Y,X)
+    model_probs: predictions  (C,Z,Y,X)
+    model_df: dataframe with columns 'lbl' and 'model_path'
+    """
+
+    def pick_valid_z_slice(image, labels):
+        """
+        Pick z slice containing foreground in labels.
+        image: (C,Z,H,W) or (Z,H,W)
+        labels: (Z,H,W) binary
+        """
+        if image.ndim == 4:
+            image = image[0]
+
+        if labels.ndim == 3:
+            fg = labels.sum(axis=(1, 2))  # -> (Z,)
+        else:
+            raise ValueError(f"Unexpected label shape {labels.shape}")
+
+        valid = np.where(fg > 0)[0]
+
+        if len(valid):
+            z = np.random.choice(valid)
+        else:
+            z = np.argmax(fg)
+
+        return image[z], z
+
+    probs = torch.from_numpy(model_probs)  # shape (1, Z, Y, X)
+
+    img_slice, z = pick_valid_z_slice(image, gt[0])
+    gt_slice = gt[0, z]
+    pred_slice = probs[0, z]
+
+    n_cols = 3
+
+    fig, axes = plt.subplots(1, n_cols, figsize=(12, 4))
+    axes[0].imshow(img_slice, cmap="gray")
+    axes[0].set_title(f"Image (z={z})", fontsize=14)
+    axes[0].axis("off")
+
+    axes[1].imshow(gt_slice, cmap="gray", vmin=0, vmax=1)
+    axes[1].set_title(f"GT: {lbl}", fontsize=14)
+    axes[1].axis("off")
+
+    axes[2].imshow(pred_slice, cmap="gray", vmin=0, vmax=1)
+    axes[2].set_title(f"Pred: {lbl}\nDice={dice_val:.3f} (slice)", fontsize=14)
+    axes[2].axis("off")
+
+    plt.suptitle(f"Model: {model_name}", fontsize=20)
+    plt.tight_layout()
+
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+        plt.savefig(
+            os.path.join(output_dir, f"{volume_name}_model {model_name}.png"),
+            dpi=150,
+            bbox_inches="tight",
+        )
+    plt.close(fig)
+
+    return z
 
 def load_model(args):
     """
     Load a pre-trained model from a checkpoint file.
     """
+    device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+
+    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
+        init_decoder = True
+    else:
+        init_decoder = False
+
     if args.backbone is not None:
         model = get_unetr_model(
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
+            init_decoder=init_decoder
         )
+
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
 
-    checkpoint_path = f"{args.output_dir}/checkpoints/{args.model_name}/best.pt"
-    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device='cpu')
+    checkpoint_path = f"{args.checkpoint_dir}/checkpoints/{args.model_name}/best.pt"
+    model = torch_em.util.load_model(checkpoint=checkpoint_path, model=model, device=device)
     return model
 
 
@@ -41,15 +131,18 @@ def predict(data, model, args):
     """
 
     gpu_ids = ["cuda"] if torch.cuda.is_available() else ["cpu"]
-    if "seymour" in args.output_dir:
-        halo = [1, 0, 0]
-    else:
-        halo = [1, 64, 64]
 
-    block_shape = [p - 2*h for p, h in zip(args.patch_shape, halo)]
+    preprocess_3d , _ = get_raw_transform(args.backbone)
+
+    z, y, x = args.patch_shape
+    factor = dict(zip(["z", "y", "x"], args.halo_shape))
+    halo = {k: int(v * factor[k]) for k, v in {"z": z, "y": y, "x": x}.items()}
+    tile = {k: v - 2 * halo[k] for k, v in {"z": z, "y": y, "x": x}.items()}
+    tiling = {"tile": tile, "halo": halo}
+    block_shape = [tiling["tile"]["z"], tiling["tile"]["x"], tiling["tile"]["y"]]
+    halo = [tiling["halo"]["z"], tiling["halo"]["x"], tiling["halo"]["y"]]
+
     print(f"halo: {halo}, block shape: {block_shape}")
-
-    preprocess_3d, _ = get_raw_transform(args.backbone)
 
     pred = predict_with_halo(
         data,
@@ -61,59 +154,85 @@ def predict(data, model, args):
     )
     return pred
 
-
-def segment_from_boundaries(pred, min_size=10000):
+def matching_pixelwise(
+        segmentation: np.ndarray,
+        groundtruth: np.ndarray,
+) -> Dict[str, float]:
     """
-    Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
+    Compute pixel-wise semantic segmentation metrics.
+
+    Works for binary or multi-class segmentation.
     """
 
-    foreground, boundaries = pred
-    seg = watershed_from_components(
-        boundaries,
-        foreground,
-        min_size,
-        threshold1=0.5,
-        threshold2=0.5,
-    )
-    return seg
+    assert segmentation.shape == groundtruth.shape, \
+        "segmentation and groundtruth must have the same shape"
 
+    # Flatten
+    pred = segmentation.flatten()
+    gt = groundtruth.flatten()
+
+    # Foreground (class 1) confusion counts
+    tp = np.sum((pred == 1) & (gt == 1))
+    fp = np.sum((pred == 1) & (gt == 0))
+    fn = np.sum((pred == 0) & (gt == 1))
+    tn = np.sum((pred == 0) & (gt == 0))
+    print(f'tp: {tp}, fp: {fp}, fn: {fn}, tn: {tn}')
+
+    # Metrics
+    dice = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else 0.0
+    iou = tp / (tp + fp + fn) if (tp + fp + fn) > 0 else 0.0
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    pixel_accuracy = (tp + tn) / (tp + tn + fp + fn)
+
+    return {
+        "dice_fg": float(dice),
+        "iou_fg": float(iou),
+        "precision_fg": float(precision),
+        "recall_fg": float(recall),
+        "pixel_accuracy": float(pixel_accuracy),
+    }
+
+def segment_from_prob(pred, min_size=10, thr = 0.5):
+    """
+    Segment from foreground and boundary predictions.
+    """
+    seg = (pred > thr)
+    seg = remove_small_objects(seg, min_size=min_size, connectivity=3) # Deside if filter small objects or not
+    return seg.astype(np.uint8)
+
+def clean_semantic_segment(fg_prob, bound_prob, fg_thresh=0.5, bound_thresh=0.4):
+    sure_fg = fg_prob > fg_thresh
+    not_edge = bound_prob < bound_thresh
+    sharp_mask = np.logical_and(sure_fg, not_edge)
+
+    final_binary_mask = ndi.binary_fill_holes(sharp_mask).astype(np.float32)
+
+    return final_binary_mask
 
 def evaluate_block(
     seg: np.ndarray,
     labels: np.ndarray,
-    thresholds: np.ndarray = np.arange(0.5, 1.0, 0.05),
 ) -> Dict[str, Any]:
     """
     Compute all required statistics for a *single* segmentation block.
     """
+    print(seg.shape, labels.shape)
     if seg.shape != labels.shape:
         raise ValueError("segmentation and labels must have the same shape")
 
-    msa, accuracies = mean_segmentation_accuracy(
-        segmentation=seg,
-        groundtruth=labels,
-        thresholds=thresholds,
-        return_accuracies=True,
-    )
-
-    stats = matching(segmentation=seg, groundtruth=labels, threshold=0.5, criterion="iou", ignore_label=0)
+    stats = matching_pixelwise(segmentation=seg, groundtruth=labels)
     stats = {k: float(v) for k, v in stats.items()}
 
-    pred_count = len(set(seg.flatten())) - (1 if 0 in seg else 0)
-    actual_count = len(set(labels.flatten())) - (1 if 0 in labels else 0)
-
     out = {}
-    out["f1"] = stats["f1"]
-    out["precision"] = stats["precision"]
-    out["recall"] = stats["recall"]
-    for i, thr in enumerate(thresholds):
-        out[f"accuracy_{str(np.round(thr, 2))}"] = accuracies[i]
-    out["msa"] = msa
-    out["#pred"] = pred_count
-    out["#actual"] = actual_count
+
+    out["pixel_accuracy"] = stats["pixel_accuracy"]
+    out["dice_fg"] = stats["dice_fg"]
+    out["iou_fg"] = stats["iou_fg"]
+    out["precision_fg"] = stats["precision_fg"]
+    out["recall_fg"] = stats["recall_fg"]
 
     return out
-
 
 def export_results(
     scores_dict,
@@ -174,12 +293,10 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
     model = load_model(args)
 
-    if args.sup_input_dir is None:
-        test_paths = glob(os.path.join(args.eval_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.eval_input_dir, "test", "*.h5")))
-    else:
-        test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
+    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.h5"))
+
+    transform = instance_to_foreground
+
     all_scores = []
 
     for path in test_paths:
@@ -204,7 +321,7 @@ def evaluate_model(args):
             labels = f[args.label_key][:]
 
             pred = predict(raw, model, args)
-            seg = segment_from_boundaries(pred, min_size=10000)
+            seg = segment_from_prob(pred, min_size=10, thr = args.prob_threshold)
 
             # store prediction/segmentation for later
             if args.store_pred:
@@ -219,9 +336,32 @@ def evaluate_model(args):
             if args.no_export:
                 continue
 
-        metrics_dict = evaluate_block(seg, labels)
+        binary_true_label = transform(labels)
+
+        binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Add batch dimension [B, C, X, Y, Z]
+        print(seg.shape, binary_true_label.shape)
+        metrics_dict = evaluate_block(seg, binary_true_label)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
+
+        dice_fg = metrics_dict['dice_fg']
+
+        if args.store_img and not args.no_export:
+            print(f"Saved snapshot for {ds_name}")
+
+            preprocess_3d, _ = get_raw_transform(args.backbone)
+            image = preprocess_3d(raw)
+            export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+            plot_model_channel_predictions(
+                image=image,  # better if normalized
+                gt=binary_true_label,  # (1,h,w,l)
+                model_probs=pred,
+                dice_val=dice_fg,
+                output_dir=export_path,
+                model_name=args.model_name,
+                volume_name=ds_name,
+                lbl=args.class_id
+            )
 
         export_results(metrics_dict, ds_name, args)
     # Calculate and export average scores across all files
@@ -257,15 +397,7 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
-    parser.add_argument(
-        "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
-    )
-    parser.add_argument(
-        "--affinity_transform", action="store_true", default=False, help="Add affinity transform to labels"
-    )
+
     parser.add_argument("--patch_shape", type=int, nargs=3, help="Patch shape as three integers")
     parser.add_argument("--batch_size", type=int, help="Training batch size")
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
@@ -304,6 +436,14 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--only_export", action="store_true", default=False, help="Only export results to .csv"
+    )
+
+    parser.add_argument(
+        "--store_img", action="store_true", default=False, help="Store prediction snapshots"
+    )
+
+    parser.add_argument(
+        "--prob_threshold", type=float, default=0.9, help="Probability threshold for labeling"
     )
 
     args = parser.parse_args()
