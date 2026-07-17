@@ -15,8 +15,8 @@ def train_model(args):
     backbone = None
     raw_transform, _ = get_raw_transform(backbone)
 
-    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
+    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.h5"))
     print(train_paths)
 
     train_loader = get_supervised_loader(

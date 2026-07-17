@@ -14,8 +14,8 @@ def train_supervised_unetr(args):
 
     raw_transform, _ = get_raw_transform(args.backbone)
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
+    # sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
 
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
     train_loader = get_supervised_loader(
@@ -29,8 +29,8 @@ def train_supervised_unetr(args):
         raw_transform=raw_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.h5"))
+    # sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
