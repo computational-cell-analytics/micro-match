@@ -8,6 +8,6 @@ ndim: 3
 
 out_channels: 1
 
-patch_shape: [7, 256, 256] # max in z dim
+patch_shape: [8, 256, 256] # max in z dim
 batch_size: 1
 n_iterations: 10000
