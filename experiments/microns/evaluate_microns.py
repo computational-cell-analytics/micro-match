@@ -448,7 +448,10 @@ if __name__ == "__main__":
     parser.add_argument("--halo_shape", default = (0.25, 0.25, 0.25), type=float, nargs=3,
                         help="Halo shape as three integers")
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
+
+    print(args)
+    print("Ignored:", unknown)
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 

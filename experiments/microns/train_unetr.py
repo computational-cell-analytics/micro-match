@@ -93,7 +93,10 @@ if __name__ == "__main__":
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument("--scheduler_factor", type=float, default=0.9, help="LR scheduler factor")
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
+
+    print(args)
+    print("Ignored:", unknown)
 
     os.makedirs(args.output_dir, exist_ok=True)
 

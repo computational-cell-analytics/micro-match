@@ -84,8 +84,10 @@ if __name__ == "__main__":
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     # parser.add_argument("--scheduler_factor", type=float, default=0.9, help="LR scheduler factor")
 
+    args, unknown = parser.parse_known_args()
 
-    args = parser.parse_args()
+    print(args)
+    print("Ignored:", unknown)
 
     print("Start training with the following arguments:\n", args)
 
