@@ -443,6 +443,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--prob_threshold", type=float, default=0.9, help="Probability threshold for labeling"
     )
+    parser.add_argument("--halo_shape", default = (0.25, 0.25, 0.25), type=float, nargs=3,
+                        help="Halo shape as three integers")
 
     args = parser.parse_args()
 
