@@ -4,7 +4,7 @@ from glob import glob
 
 import torch_em
 
-from micro_match.dataloaders import get_supervised_loader
+from dataloaders import get_supervised_loader
 from micro_match.util import get_unet_model, get_raw_transform
 
 from util import instance_to_foreground
