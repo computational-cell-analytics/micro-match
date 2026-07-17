@@ -8,7 +8,8 @@ ndim: 3
 backbone: "sam"
 model_type: "vit_b_em_organelles"
 out_channels: 1
-
+learning_rate: 0.00001
+scheduler_factor: 0.9
 patch_shape: [7, 256, 256] # max in z dim
 batch_size: 1
 n_iterations: 10000

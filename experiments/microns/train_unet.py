@@ -7,6 +7,8 @@ import torch_em
 from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_unet_model, get_raw_transform
 
+from util import instance_to_foreground
+
 
 def train_model(args):
 
@@ -17,7 +19,8 @@ def train_model(args):
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.h5"))
-    print(train_paths)
+
+    pre_label_transform = instance_to_foreground
 
     train_loader = get_supervised_loader(
         data_paths=train_paths,
@@ -28,6 +31,7 @@ def train_model(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
+        pre_label_transform=pre_label_transform,
     )
 
     val_loader = get_supervised_loader(
@@ -39,6 +43,7 @@ def train_model(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         raw_transform=raw_transform,
+        pre_label_transform=pre_label_transform,
     )
 
     model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
@@ -49,6 +54,7 @@ def train_model(args):
         train_loader=train_loader,
         val_loader=val_loader,
         learning_rate=args.learning_rate,
+        # scheduler_kwargs={"mode": "min", "factor": args.scheduler_factor, "patience": 10},
         mixed_precision=True,
         log_image_interval=100,
         compile_model=False,
@@ -76,6 +82,8 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
+    # parser.add_argument("--scheduler_factor", type=float, default=0.9, help="LR scheduler factor")
+
 
     args = parser.parse_args()
 
