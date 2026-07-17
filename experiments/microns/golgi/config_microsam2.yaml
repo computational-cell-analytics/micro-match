@@ -10,7 +10,7 @@ model_type: "hvit_t_em_organelles"
 out_channels: 1
 learning_rate: 0.00001
 scheduler_factor: 0.9
-patch_shape: [8, 256, 256]
+patch_shape: [8, 512, 512]
 batch_size: 2
 n_iterations: 10000
 
