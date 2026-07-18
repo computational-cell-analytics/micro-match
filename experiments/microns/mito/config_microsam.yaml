@@ -6,7 +6,7 @@ output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/try"
 
 ndim: 3
 backbone: "sam"
-model_type: "vit_t_em_organelles"
+model_type: "vit_b_em_organelles"
 out_channels: 1
 learning_rate: 0.00001
 scheduler_factor: 0.9
