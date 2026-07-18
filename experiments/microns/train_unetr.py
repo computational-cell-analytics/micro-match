@@ -15,6 +15,7 @@ def train_supervised_unetr(args):
 
     raw_transform, _ = get_raw_transform(args.backbone)
     pre_label_transform = instance_to_foreground
+    sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction=args.min_fraction, p_reject=0.9)
 
     sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
 
@@ -27,6 +28,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        sampler=sampler,
         raw_transform=raw_transform,
         pre_label_transform=pre_label_transform,
     )
@@ -42,6 +44,7 @@ def train_supervised_unetr(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        sampler=sampler,
         raw_transform=raw_transform,
         pre_label_transform=pre_label_transform,
     )
@@ -92,6 +95,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument("--scheduler_factor", type=float, default=0.9, help="LR scheduler factor")
+    parser.add_argument("--min_fraction", type=float, default=0.01, help="Minimal fraction of fg labels on crop. p_reject = 0.9")
 
     args, unknown = parser.parse_known_args()
 

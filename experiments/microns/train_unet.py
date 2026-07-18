@@ -16,6 +16,7 @@ def train_model(args):
 
     backbone = None
     raw_transform, _ = get_raw_transform(backbone)
+    sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction=args.min_fraction, p_reject=0.9)
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.h5"))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.h5"))
@@ -30,6 +31,7 @@ def train_model(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
+        sampler=sampler,
         raw_transform=raw_transform,
         pre_label_transform=pre_label_transform,
     )
@@ -42,6 +44,7 @@ def train_model(args):
         patch_shape=args.patch_shape,
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
+        sampler=sampler,
         raw_transform=raw_transform,
         pre_label_transform=pre_label_transform,
     )
