@@ -225,8 +225,11 @@ def evaluate_model(args):
             pred = predict(raw, model, args)
 
             if args.affinity_transform:
+                print('Segment from affinities')
                 seg = segment_from_affinities(pred, min_size=10)
+                print(seg)
             else:
+                print('Segment from boundaries')
                 seg = segment_from_boundaries(pred, min_size=10)
 
             # store prediction/segmentation for later
