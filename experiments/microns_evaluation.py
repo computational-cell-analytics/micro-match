@@ -229,11 +229,11 @@ def evaluate_model(args):
 
             if args.affinity_transform:
                 print('Segment from affinities')
-                seg = segment_from_affinities(pred.squeeze(), min_size=10)
+                seg = segment_from_affinities(pred.squeeze(), min_size=100)
                 print(np.unique(seg))
             else:
                 print('Segment from boundaries')
-                seg = segment_from_boundaries(pred, min_size=10)
+                seg = segment_from_boundaries(pred, min_size=100)
 
             # store prediction/segmentation for later
             if args.store_pred:
