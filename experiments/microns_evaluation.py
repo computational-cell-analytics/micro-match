@@ -85,6 +85,7 @@ def segment_from_affinities(pred, threshold=0.5, min_size=100):
     """
     from elf.segmentation.mutex_watershed import mutex_watershed
 
+    pred = 1.0 - pred
     offsets = [
         [-1, 0, 0],
         [0, -1, 0],
