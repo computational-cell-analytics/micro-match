@@ -9,8 +9,9 @@ ndim: 3
 out_channels: 1
 
 patch_shape: [8, 128, 128] # max in z dim
-batch_size: 16
+batch_size: 1
 n_iterations: 10000
+n_samples_train: 300
 
 store_pred: True
-min_fraction: 0.02 # 2% should be foreground
+min_fraction: 0.2 # 20% should be foreground
