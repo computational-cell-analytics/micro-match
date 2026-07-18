@@ -90,10 +90,12 @@ def segment_from_affinities(pred, threshold=0.5, min_size=100):
         [0, -1, 0],
         [0, 0, -1],
     ]
+    strides = [1,1,1]
 
     seg = mutex_watershed(
         pred,
-        offsets
+        offsets,
+        strides
     )
 
     return seg.astype(np.uint32)
