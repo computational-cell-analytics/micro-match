@@ -180,6 +180,7 @@ def resize_crop(raw_block, input_scale, target_scale):
 
     input_scale = np.array(input_scale)
     target_scale = np.array(target_scale)
+    is_labels = np.all((raw_block == 0) | (raw_block == 1)) # If labels, or image
 
     if np.allclose(input_scale, target_scale):
         return raw_block
@@ -193,12 +194,15 @@ def resize_crop(raw_block, input_scale, target_scale):
 
     raw_block = raw_block.astype(np.float32)
 
+    order = 0 if is_labels else 1
+    anti_aliasing = False if is_labels else True
+
     resized = resize(
         raw_block,
         tuple(out_shape),
-        order=1,
+        order=order,
         preserve_range=True,
-        anti_aliasing=False,
+        anti_aliasing=anti_aliasing,
     )
 
     return resized
