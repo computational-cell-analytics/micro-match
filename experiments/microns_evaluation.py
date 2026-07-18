@@ -83,18 +83,18 @@ def segment_from_affinities(pred, threshold=0.5, min_size=100):
     """
     Simple instance segmentation from affinity predictions.
     """
+    from elf.segmentation.mutex_watershed import mutex_watershed
 
-    # pred shape: (3, Z, Y, X)
-    aff_z, aff_y, aff_x = pred
+    offsets = [
+        [-1, 0, 0],
+        [0, -1, 0],
+        [0, 0, -1],
+    ]
 
-    # Require all three affinities to agree
-    mask = (aff_z > threshold)
-    mask &= (aff_y > threshold)
-    mask &= (aff_x > threshold)
-
-    mask = remove_small_objects(mask, min_size=min_size)
-
-    seg, _ = ndi.label(mask)
+    seg = mutex_watershed(
+        pred,
+        offsets
+    )
 
     return seg.astype(np.uint32)
 
@@ -234,8 +234,8 @@ def evaluate_model(args):
 
             if args.affinity_transform:
                 print('Segment from affinities')
-                seg = segment_from_affinities(pred, min_size=10)
-                print(seg.unique())
+                seg = segment_from_affinities(pred.squeeze(), min_size=10)
+                print(np.unique(seg))
             else:
                 print('Segment from boundaries')
                 seg = segment_from_boundaries(pred, min_size=10)
