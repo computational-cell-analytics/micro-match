@@ -1,0 +1,16 @@
+model_name : "unet-mito"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_mitos/v2"
+raw_key: raw
+label_key: labels/mito
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/inctance_seg_mito"
+
+ndim: 3
+
+out_channels: 2
+
+patch_shape: [8, 256, 256] # max in z dim
+batch_size: 2
+n_iterations: 10000
+affinity_transform: True
+
+#store_pred: True
