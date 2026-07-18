@@ -224,10 +224,18 @@ def evaluate_model(args):
 
             pred = predict(raw, model, args)
 
+            for i, name in enumerate(["z", "y", "x"]):
+                print(
+                    name,
+                    pred[i].min(),
+                    pred[i].max(),
+                    pred[i].mean()
+                )
+
             if args.affinity_transform:
                 print('Segment from affinities')
                 seg = segment_from_affinities(pred, min_size=10)
-                print(seg)
+                print(seg.unique())
             else:
                 print('Segment from boundaries')
                 seg = segment_from_boundaries(pred, min_size=10)
