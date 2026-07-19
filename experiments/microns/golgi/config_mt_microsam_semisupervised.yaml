@@ -1,0 +1,29 @@
+model_name : "mt-unetr-microsam-golgi"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_golgi/labeled"
+unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_golgi/unlabeled"
+raw_key: raw
+label_key: labels/golgi
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/semisupervised"
+
+ndim: 3
+backbone: "sam"
+model_type: "vit_b_em_organelles"
+out_channels: 1
+learning_rate: 0.00001
+scheduler_factor: 0.9
+patch_shape: [8, 512, 512] # max in z dim
+batch_size: 1
+n_iterations: 10000
+
+store_pred: True
+
+sup_warm_up_iterations: 1000
+
+confidence_threshold: 0.5
+ct_scheduler: True
+ct_increase: True
+ct_last_step: 5000
+min_ct: 0.5
+max_ct: 0.9
+ct_step: 0.05
+ct_warm_up_iterations: 0
