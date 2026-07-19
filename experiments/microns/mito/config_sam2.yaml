@@ -2,7 +2,7 @@ model_name : "unetr-sam2-mito"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_mitos/v2"
 raw_key: raw
 label_key: labels/mito
-output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/mito_run3"
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/mito_run2"
 
 ndim: 3
 backbone: "sam2"
