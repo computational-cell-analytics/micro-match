@@ -10,7 +10,7 @@ out_channels: 1
 learning_rate: 0.0001
 #scheduler_factor: 0.9 # Use default one
 patch_shape: [8, 512, 512] # max in z dim
-batch_size: 14
+batch_size: 10
 n_iterations: 50000
 
 store_pred: True
