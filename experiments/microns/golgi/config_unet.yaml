@@ -9,7 +9,7 @@ ndim: 3
 out_channels: 1
 learning_rate: 0.0001
 #scheduler_factor: 0.9 # Use default one
-patch_shape: [4, 512, 512] # max in z dim
+patch_shape: [8, 512, 512] # min in z dim
 batch_size: 2
 n_iterations: 20000
 
