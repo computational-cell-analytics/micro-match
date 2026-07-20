@@ -2,7 +2,7 @@ model_name : "unetr-sam2-golgi"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_golgi/labeled"
 raw_key: raw
 label_key: labels/golgi
-output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns"
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/golgi_run2"
 
 ndim: 3
 backbone: "sam2"
