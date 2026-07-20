@@ -2,7 +2,7 @@ model_name : "unetr-sam2-golgi"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_golgi/labeled"
 raw_key: raw
 label_key: labels/golgi
-output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/golgi_small_patch"
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/golgi_logs_run2"
 
 ndim: 3
 backbone: "sam2"
@@ -10,12 +10,8 @@ model_type: "hvit_b"
 out_channels: 1
 learning_rate: 0.00001
 scheduler_factor: 0.9
-patch_shape: [8, 256, 256]
-batch_size: 1
-n_iterations: 10000
+patch_shape: [4, 512, 512]
+batch_size: 2
+n_iterations: 20000
 
 store_pred: True
-
-min_fraction: 0.2
-n_samples_train: 200
-n_samples_val: 20
