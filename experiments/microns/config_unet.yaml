@@ -14,4 +14,4 @@ batch_size: 2
 n_iterations: 10000
 boundary_transform: True
 
-#store_pred: True
+store_pred: True
