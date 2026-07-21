@@ -131,9 +131,9 @@ if __name__ == "__main__":
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
 
-    os.makedirs(args.output_dir, exist_ok=True)
+    print("Ignored:", unknown)
 
     print("Start training with the following arguments:\n", args)
 

@@ -306,7 +306,9 @@ if __name__ == "__main__":
         "--only_export", action="store_true", default=False, help="Only export results to .csv"
     )
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
+
+    print("Ignored:", unknown)
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 
