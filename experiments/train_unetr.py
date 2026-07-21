@@ -41,7 +41,7 @@ def train_supervised_unetr(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", args.file_end))
     sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
 
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
@@ -59,7 +59,7 @@ def train_supervised_unetr(args):
         add_affinity_transform=args.affinity_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", args.file_end))
     sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
@@ -104,6 +104,7 @@ if __name__ == "__main__":
     parser = configargparse.ArgumentParser()
     parser.add_argument("-c", "--config", is_config_file=True, help="config file path")
 
+    parser.add_argument("--file_end", type=str, default='n5', help="h5, n5, etc")
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
