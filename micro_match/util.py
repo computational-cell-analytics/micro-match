@@ -29,12 +29,14 @@ def normalize_to_0_1(raw):
 def normalize_percentile_to_0_255(raw):
     raw = normalize_percentile_to_0_1(raw)
     raw = raw * 255.0
+    raw = np.clip(raw, 0, 255)
     return raw
 
 
 def normalize_to_0_255(raw):
     raw = normalize(raw)
     raw = raw * 255.0
+    raw = np.clip(raw, 0, 255)
     return raw
 
 
