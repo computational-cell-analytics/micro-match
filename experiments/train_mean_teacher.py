@@ -48,7 +48,7 @@ def train_mean_teacher(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", f"*.{args.file_end}"))
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -60,7 +60,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", f"*.{args.file_end}"))
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -73,7 +73,7 @@ def train_mean_teacher(args):
     )
 
     if args.sup_input_dir is not None:
-        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", f"*.{args.file_end}"))
         print(f"Found {len(sup_train_paths)} supervised training blocks.")
         sup_train_loader = get_supervised_loader(
             data_paths=sup_train_paths,
@@ -89,7 +89,7 @@ def train_mean_teacher(args):
             add_affinity_transform=args.affinity_transform,
         )
 
-        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", f"*.{args.file_end}"))
         print(f"Found {len(sup_val_paths)} supervised validation blocks.")
         sup_val_loader = get_supervised_loader(
             data_paths=sup_val_paths,
@@ -216,6 +216,7 @@ if __name__ == "__main__":
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+    parser.add_argument("--file_end", type=str, default='n5', help="h5, n5, etc")
 
     parser.add_argument(
         "--domain_adaptation", action="store_true", default=False, help="Enable domain adaptation"

@@ -16,6 +16,7 @@ if __name__ == "__main__":
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
+    parser.add_argument("--file_end", type=str, default='n5', help="h5, n5, etc")
 
     parser.add_argument(
         "--domain_adaptation", action="store_true", default=False, help="Enable domain adaptation"
