@@ -1,4 +1,4 @@
-model_name : "sam-mito"
+model_name : "sam2-mito"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_mitos/v2"
 raw_key: raw
 label_key: labels/mito
