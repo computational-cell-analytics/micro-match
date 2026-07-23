@@ -5,6 +5,7 @@ import kornia.augmentation as K
 from torch_em.transform.augmentation import KorniaAugmentationPipeline
 from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, AdditiveGaussianNoise
 from torch_em.transform.label import PerObjectDistanceTransform
+from torch_em.data import MinIntensitySampler
 from micro_sam.training.util import identity
 from torchvision import transforms
 from micro_match.util import normalize_percentile_to_0_1, normalize_percentile_to_0_255, normalize_to_0_255
@@ -119,6 +120,7 @@ def get_unsupervised_loader(
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
 
     n_samples_per_ds = None if n_samples is None else n_samples // len(data_paths)
+    sampler = MinIntensitySampler(min_intensity=1e-5, function="max", p_reject=1)
     datasets = [
         torch_em.data.RawDataset(
             path,
@@ -127,6 +129,7 @@ def get_unsupervised_loader(
             raw_transform,
             n_samples=n_samples_per_ds,
             ndim=ndim,
+            sampler=sampler
         )
         for path in data_paths
     ]
