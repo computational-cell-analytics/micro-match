@@ -2,7 +2,7 @@ model_name : "unet-mito"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_mitos/v2"
 raw_key: raw
 label_key: labels/mito
-output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/inctance_seg_mito_try"
+output_dir: "/mnt/lustre-grete/projects/nim00020/u24841/microns/inctance_seg_mito"
 file_end: "h5"
 
 ndim: 3
