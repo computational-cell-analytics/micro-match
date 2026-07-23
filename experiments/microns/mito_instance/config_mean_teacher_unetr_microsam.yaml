@@ -1,4 +1,4 @@
-model_name : "mean-teacher-unetr-sam"
+model_name : "mean-teacher-unetr-microsam"
 unsup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/for-ssl/mip1"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/vortex/data/training_data_mitos/v2"
 raw_key: raw

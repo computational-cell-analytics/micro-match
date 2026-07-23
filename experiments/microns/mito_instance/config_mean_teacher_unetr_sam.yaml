@@ -10,6 +10,8 @@ sup_warm_up_iterations: 1000
 ndim: 3
 backbone: "sam"
 model_type: "vit_b"
+
+learning_rate: 0.00001
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 256, 256]
