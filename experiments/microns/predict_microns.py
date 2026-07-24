@@ -114,14 +114,12 @@ def evaluate_model(args):
             elif ext == "h5":
                 f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r')
             seg = f["seg"][:]
-            labels = f["labels"][:]
         else:
             if ext == "n5":
                 f = z5py.File(path, 'r')
             elif ext == "h5":
                 f = h5py.File(path, 'r')
             raw = f[args.raw_key][:].astype(np.float32)
-            labels = f[args.label_key][:]
 
             pred = predict(raw, model, args)
             seg = segment_from_prob(pred, min_size=100, thr = args.prob_threshold)
@@ -133,8 +131,8 @@ def evaluate_model(args):
                 f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}_segmentation.h5", 'w')
                 # f.create_dataset("raw", data=raw, compression='gzip')
                 # f.create_dataset("labels", data=labels, compression='gzip')
-                f.create_dataset("pred", data=pred, compression='gzip')
-                # f.create_dataset("seg", data=seg, compression='gzip')
+                # f.create_dataset("pred", data=pred, compression='gzip')
+                f.create_dataset("seg", data=seg, compression='gzip')
 
             if args.no_export:
                 continue
