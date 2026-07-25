@@ -33,6 +33,7 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train,
         raw_transform=raw_transform,
+        sampler=torch_em.data.sampler.MinIntensitySampler(min_intensity=1e-5, function="max", p_reject=1)
     )
 
     unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.h5"))
@@ -45,6 +46,7 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
         raw_transform=raw_transform,
+        sampler=torch_em.data.sampler.MinIntensitySampler(min_intensity=1e-5, function="max", p_reject=1)
     )
 
     if args.sup_input_dir is not None:
