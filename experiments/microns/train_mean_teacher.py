@@ -144,11 +144,7 @@ def train_mean_teacher(args):
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
 
-    if args.affinity_transform:
-        print("Use only intensity augmentations")
-        augmenters = get_mean_teacher_intensity_augmenters(ndim=args.ndim, clip_max=clip_max)
-    else:
-        augmenters = MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
+    augmenters = MeanTeacherAugmenters(ndim=args.ndim, clip_max=clip_max)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
