@@ -29,11 +29,11 @@ from intensity_augmenters import get_mean_teacher_intensity_augmenters
 
 SUP_INPUT_DIR = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020"
-    "/u19382-micromatch-data/cremi/train_data/supervised"
+    "/u19382-micromatch/cremi/train_data/supervised"
 )
 UNSUP_INPUT_DIR = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020"
-    "/u19382-micromatch-data/cremi/train_data/unsupervised"
+    "/u19382-micromatch/cremi/train_data/unsupervised"
 )
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "test_outputs", "test_mask_channel")
 
@@ -121,7 +121,7 @@ def main():
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
     augmenters = get_mean_teacher_intensity_augmenters(ndim=3)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")

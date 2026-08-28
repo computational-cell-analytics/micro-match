@@ -32,7 +32,7 @@ CHECKPOINT_PATH = (
 )
 DATA_DIR = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020"
-    "/u19382-micromatch-data/cremi/train_data/supervised"
+    "/u19382-micromatch/cremi/train_data/supervised"
 )
 VAL_FILE = "cremi_A_27_val_1.n5"
 TEST_FILE = "cremi_A_27_test.n5"

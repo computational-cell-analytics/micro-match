@@ -1,5 +1,5 @@
 model_name : "sam-supervised"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_emv2/stem/train_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_data/mito_emv2/stem/train_data/supervised/"
 raw_key: raw
 label_key: labels
 output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/mito_em/domain_adaptation/stem"

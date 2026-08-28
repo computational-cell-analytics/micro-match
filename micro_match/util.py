@@ -22,10 +22,6 @@ def normalize_percentile_to_0_1(raw):
     return raw
 
 
-def normalize_to_0_1(raw):
-    return normalize_percentile_to_0_1(raw)
-
-
 def normalize_percentile_to_0_255(raw):
     raw = normalize_percentile_to_0_1(raw)
     raw = raw * 255.0
@@ -290,6 +286,7 @@ def get_unetr_model(
     )
     _get_checkpoint(backbone, model_type, return_decoder_path=False)
 
+    # Init decoder for microSAM model
     if init_decoder and ndim == 2:
         model = _init_microsam_decoder(model, backbone, model_type, out_channels)
     # Init decoder for microSAM2 model
