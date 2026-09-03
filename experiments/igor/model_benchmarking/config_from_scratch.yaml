@@ -7,6 +7,6 @@ output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/ig
 ndim: 3
 out_channels: 2
 boundary_transform: True
-patch_shape: [24, 512, 512]
+patch_shape: [16, 512, 512]
 batch_size: 2
 n_iterations: 10000

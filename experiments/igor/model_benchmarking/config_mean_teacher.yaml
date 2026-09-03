@@ -9,7 +9,7 @@ sup_warm_up_iterations: 1000
 ndim: 3
 out_channels: 2
 boundary_transform: True
-patch_shape: [24, 512, 512]
+patch_shape: [16, 512, 512]
 batch_size: 2
 n_iterations: 10000
 confidence_threshold: 0.5
