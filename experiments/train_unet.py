@@ -43,7 +43,9 @@ def train_model(args):
             got out_channels={args.out_channels}"
 
     train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+    train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
     val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+    val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
     print(train_paths)
 
     train_loader = get_supervised_loader(
