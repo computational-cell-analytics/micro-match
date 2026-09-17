@@ -1,16 +1,16 @@
 import z5py
-from glob import glob
 import numpy as np
+from micro_match.util import open_file, get_paths
 
 
 def cut_supervised_data(input_dir, split='train'):
 
-    input_paths = glob(f"{input_dir}/unsupervised/{split}/*.n5")
+    input_paths = get_paths(f"{input_dir}/unsupervised", split)
 
     for path in input_paths:
         print(f'Processing {path}')
         ds_name = path.split('/')[-1].split('.')[0]
-        with z5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f['raw']
             labels = f['labels']
 

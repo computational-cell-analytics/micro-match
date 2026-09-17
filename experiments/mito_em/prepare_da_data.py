@@ -1,5 +1,6 @@
 import z5py
 import numpy as np
+from micro_match.util import open_file
 
 
 def filter_labels(labels, min_size=3000):
@@ -14,7 +15,7 @@ def filter_labels(labels, min_size=3000):
 
 def train_val_split(input_dir, samples):
     for sample in samples:
-        with z5py.File(f"{input_dir}/{sample}_train.n5", "r") as f:
+        with open_file(f"{input_dir}/{sample}_train.n5") as f:
             raw = f["raw"]
             labels = f["labels"]
 

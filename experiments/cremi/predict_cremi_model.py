@@ -1,12 +1,10 @@
 from typing import Any, Dict
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 from tqdm import tqdm
 
 import torch_em
@@ -16,7 +14,7 @@ import elf.segmentation.multicut as mc
 import elf.segmentation.features as feats
 import elf.segmentation.watershed as ws
 
-from micro_match.util import get_unetr_model, get_unet_model
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model
 from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
@@ -217,7 +215,7 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
     model = load_model(args)
 
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    test_paths = get_paths(args.sup_input_dir, "test")
 
     best_beta = args.best_beta
 
@@ -225,7 +223,7 @@ def evaluate_model(args):
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        with z5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f[args.raw_key][:].astype(np.float32)
 
         print("Predict...")

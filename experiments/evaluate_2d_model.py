@@ -4,14 +4,13 @@ import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from elf.evaluation import matching, symmetric_best_dice_score
 
 
@@ -168,14 +167,14 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
     model = load_model(args)
 
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    test_paths = get_paths(args.sup_input_dir, "test")
     all_scores = []
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        f = z5py.File(path, 'r')
+        f = open_file(path)
         raw = f[args.raw_key][:].astype(np.float32)
         labels = f[args.label_key][:]
 

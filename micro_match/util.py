@@ -1,6 +1,7 @@
 import os
 import pooch
 import warnings
+from glob import glob
 from typing import Literal
 from functools import partial
 import numpy as np
@@ -9,9 +10,17 @@ import torch
 import micro_sam
 from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
+from elf.io import open_file
 from torch_em.model.unetr import UNETR2D, UNETR3D
 from torch_em.model import UNet2d, AnisotropicUNet
 from torch_em.transform.raw import normalize_percentile, normalize
+
+
+def get_paths(input_dir, split):
+    """Collect the .n5 and .h5 blocks of the given data split."""
+    paths = glob(os.path.join(input_dir, split, "*.n5"))
+    paths.extend(glob(os.path.join(input_dir, split, "*.h5")))
+    return sorted(paths)
 
 
 def normalize_percentile_to_0_1(raw):

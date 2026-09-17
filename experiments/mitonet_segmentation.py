@@ -1,12 +1,11 @@
-import z5py
 import numpy as np
-from glob import glob
 import configargparse
 import os
 import yaml
 from skimage.transform import rescale, resize
 from empanada_napari.inference import Engine3d
 import h5py
+from micro_match.util import open_file, get_paths
 
 
 def get_empanada_config():
@@ -99,21 +98,12 @@ def segment_mitochondria(raw, args=None) -> dict:
 
 
 def main(args):
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-    test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
+    test_paths = get_paths(args.sup_input_dir, "test")
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
-        ext = os.path.splitext(path)[1].lower()
-        print(f"ext: {ext}")
-
-        if ext in [".h5", ".hdf5"]:
-            f = h5py.File(path, "r")
-        elif ext in [".n5", ".zarr"]:
-            f = z5py.File(path, "r")
-        else:
-            raise ValueError(f"Unsupported file extension: {ext}")
+        f = open_file(path)
 
         raw = f[args.raw_key][:]
 

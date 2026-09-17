@@ -1,11 +1,10 @@
 import configargparse
-from glob import glob
 import os
 import torch
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unetr_model, get_raw_transform
+from micro_match.util import get_paths, get_unetr_model, get_raw_transform
 
 
 def train_supervised_unetr(args):
@@ -41,8 +40,7 @@ def train_supervised_unetr(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    sup_train_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    sup_train_paths = get_paths(args.sup_input_dir, "val")
     print(f"Found {len(sup_train_paths)} supervised training blocks.")
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -58,8 +56,7 @@ def train_supervised_unetr(args):
         add_affinity_transform=args.affinity_transform,
     )
 
-    sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    sup_val_paths = get_paths(args.sup_input_dir, "val")
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,

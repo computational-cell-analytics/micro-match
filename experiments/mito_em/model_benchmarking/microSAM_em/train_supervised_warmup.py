@@ -1,5 +1,4 @@
 import os
-from glob import glob
 from pathlib import Path
 import numpy as np
 import configargparse
@@ -9,7 +8,7 @@ import torch_em.self_training as self_training
 from micro_sam.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unetr_model_wo_range_checks
+from micro_match.util import get_paths, get_unetr_model_wo_range_checks
 
 
 def train_supervised(args):
@@ -46,10 +45,8 @@ def train_supervised(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    train_paths = get_paths(args.sup_input_dir, "train")
+    val_paths = get_paths(args.sup_input_dir, "val")
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
     train_loader = get_supervised_loader(

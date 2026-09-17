@@ -1,9 +1,10 @@
 import z5py
+from micro_match.util import open_file
 
 
 def train_val_split(input_dir, samples):
     for sample in samples:
-        f = z5py.File(f"{input_dir}/{sample}_train.n5", "r")
+        f = open_file(f"{input_dir}/{sample}_train.n5")
         raw = f["raw"]
         labels = f["labels"]
 

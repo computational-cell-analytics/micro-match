@@ -1,11 +1,9 @@
-import os
 import configargparse
-from glob import glob
 
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unet_model, get_raw_transform
+from micro_match.util import get_paths, get_unet_model, get_raw_transform
 
 
 def train_model(args):
@@ -42,10 +40,8 @@ def train_model(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    train_paths = get_paths(args.sup_input_dir, "train")
+    val_paths = get_paths(args.sup_input_dir, "val")
     print(train_paths)
 
     train_loader = get_supervised_loader(
