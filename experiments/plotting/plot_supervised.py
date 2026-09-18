@@ -138,5 +138,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages_supervised.pdf",
+        save_path="test_averages_supervised_2.pdf",
     )
