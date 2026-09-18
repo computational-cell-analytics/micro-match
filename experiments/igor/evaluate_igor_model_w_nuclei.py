@@ -1,4 +1,3 @@
-import copy
 import os
 import shutil
 import sys
@@ -30,7 +29,7 @@ MIN_SIZE = 2000              # minimum instance size, a property of the data rat
 # (0,0) / (2,32) / (4,64) / (8,128) gave 0.06 / 0.15 / 0.16 / 0.20 for the micro-sam em model.
 SEED_RADIUS = (8, 128)
 SEG_KEY = "seg_nuclei"        # the cached prediction files already hold the multicut "seg"
-RESULT_SUFFIX = "_nuclei_ws"  # keeps the result csv apart from the multicut one
+RESULT_SUBDIR = "nuclei_ws"   # keeps the result csvs apart from the multicut ones
 
 
 def nucleus_seeds(nuclei, mask):
@@ -131,10 +130,6 @@ def evaluate_model(args):
 
     computed = predict_and_cache(test_paths, pred_dir, args)
 
-    # the results of the multicut script are kept, these go into their own csv next to them
-    export_args = copy.copy(args)
-    export_args.model_name = f"{args.model_name}{RESULT_SUFFIX}"
-
     all_scores = []
     for path in test_paths:
         ds_name = os.path.basename(path).split(".")[0]
@@ -164,10 +159,11 @@ def evaluate_model(args):
         metrics_dict = evaluate_block(seg, labels)
         print(f"Evaluation scores for {ds_name}:", metrics_dict)
         all_scores.append(metrics_dict)
-        export_results(metrics_dict, ds_name, export_args)
+        # the model name stays the same, only the csv lands in its own subdirectory
+        export_results(metrics_dict, ds_name, args, subdir=RESULT_SUBDIR)
 
     if all_scores and not args.no_export:
-        export_average_results(all_scores, export_args)
+        export_average_results(all_scores, args, subdir=RESULT_SUBDIR)
 
     if computed and not args.store_pred:
         shutil.rmtree(pred_dir)

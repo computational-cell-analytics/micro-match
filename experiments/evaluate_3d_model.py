@@ -117,10 +117,14 @@ def export_results(
     scores_dict,
     ds_name,
     args,
+    subdir="",
 ):
-    export_path = f"{args.output_dir}/evaluation"
+    """Results of a different segmentation method go into their own subdirectory of the evaluation
+    directory, so that the csv name stays the plain model name that the plotting scripts key on.
+    """
+    export_path = os.path.join(args.output_dir, "evaluation", subdir)
     os.makedirs(export_path, exist_ok=True)
-    output_path = f"{export_path}/{args.model_name}_test_results.csv"
+    output_path = os.path.join(export_path, f"{args.model_name}_test_results.csv")
     print("Evaluation results are saved to:", output_path)
 
     if os.path.exists(output_path):
@@ -138,7 +142,7 @@ def export_results(
     results.to_csv(output_path, index=False)
 
 
-def export_average_results(all_scores, args):
+def export_average_results(all_scores, args, subdir=""):
     """
     all_scores: list of dictionaries
     """
@@ -166,7 +170,7 @@ def export_average_results(all_scores, args):
         f"for {args.model_name}:\n{avg_scores}"
     )
 
-    export_results(avg_scores, "all-averaged", args)
+    export_results(avg_scores, "all-averaged", args, subdir)
 
 
 def evaluate_model(args):
