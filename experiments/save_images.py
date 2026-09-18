@@ -1,9 +1,8 @@
-import z5py
-import h5py
 import numpy as np
 import napari
 import os
 from skimage.segmentation import find_boundaries
+from micro_match.util import open_file
 
 
 def _to_uint8_for_png(arr, is_label=False):
@@ -68,12 +67,12 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
 
     if dataset != "seymour":
         raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/test/{file_name}.n5"
-        with z5py.File(raw_path, 'r') as f:
+        with open_file(raw_path) as f:
             raw = f['raw'][:]
             labels = f['labels'][:]
     else:
         raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{models[0]}/{file_name}.h5"
-        with h5py.File(raw_path, 'r') as f:
+        with open_file(raw_path) as f:
             raw = f['raw'][:]
             labels = f['labels'][:]
 
@@ -104,9 +103,8 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
         v.add_image(labels, name='labels')
 
     for model in models:
-        with h5py.File(
-            f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5",
-            "r",
+        with open_file(
+            f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5"
         ) as f_pred:
             pred = f_pred['pred'][:]
             seg = f_pred['seg'][:]
@@ -159,7 +157,7 @@ if __name__ == "__main__":
         /nucleus_segmentation/data/train_data_backup/data_block_26.h5"
     file_name = os.path.splitext(os.path.basename(input_path))[0]
 
-    with h5py.File(input_path, 'r') as f:
+    with open_file(input_path) as f:
         raw = f['raw'][:]
         labels = f['labels/nuclei'][:]
 

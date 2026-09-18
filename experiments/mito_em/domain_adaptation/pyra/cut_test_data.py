@@ -1,13 +1,14 @@
 import z5py
 from glob import glob
 import numpy as np
+from micro_match.util import open_file
 
 
 def cut_supervised_data(input_path):
 
     print(f'Processing {input_path}')
     ds_name = input_path.split('/')[-1].split('.')[0]
-    with z5py.File(input_path, 'r') as f:
+    with open_file(input_path) as f:
         raw = f['raw']
         labels = f['labels']
 

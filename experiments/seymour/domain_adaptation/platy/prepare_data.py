@@ -1,8 +1,8 @@
 import os
 
 import h5py
-from glob import glob
 import numpy as np
+from micro_match.util import open_file, get_paths
 
 
 def compute_halo_size(labels, ignore_label=-1):
@@ -22,12 +22,12 @@ def compute_halo_size(labels, ignore_label=-1):
 
 def cut_supervised_data(input_dir, split='train'):
 
-    input_paths = glob(f"{input_dir}/unsupervised/{split}/*.h5")
+    input_paths = get_paths(f"{input_dir}/unsupervised", split)
 
     for path in input_paths:
         print(f'Processing {path}')
 
-        with h5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f['volumes/raw'][:]
             labels = f['volumes/labels/nucleus_instance_labels'][:]
 

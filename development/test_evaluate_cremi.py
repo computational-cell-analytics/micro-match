@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments", "cremi"))
 
 from evaluate_cremi_model import predict_and_cache, grid_search_beta, evaluate_block, export_results
-from micro_match.util import get_unet_model
+from micro_match.util import open_file, get_unet_model
 
 CHECKPOINT_PATH = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch"
@@ -112,12 +112,11 @@ def test_evaluate_cremi():
         print("PASS: test prediction file exists")
 
         # Verify full metrics can be computed with the chosen beta
-        import z5py, h5py
         from evaluate_cremi_model import segment_with_multicut
 
-        with z5py.File(test_paths[0], "r") as f:
+        with open_file(test_paths[0]) as f:
             labels = f[args.label_key][:]
-        with h5py.File(test_pred_file, "r") as f:
+        with open_file(test_pred_file) as f:
             pred = f["pred"][:]
 
         seg = segment_with_multicut(pred, best_beta)

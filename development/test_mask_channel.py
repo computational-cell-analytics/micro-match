@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments", "cremi"))
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model
+from micro_match.util import get_paths, get_unet_model
 from intensity_augmenters import get_mean_teacher_intensity_augmenters
 
 SUP_INPUT_DIR = (
@@ -45,14 +45,12 @@ N_EPOCHS = 5
 
 
 def main():
-    from glob import glob
-
-    sup_train_paths = glob(os.path.join(SUP_INPUT_DIR, "train", "*.n5"))
-    sup_val_paths = glob(os.path.join(SUP_INPUT_DIR, "val", "*.n5"))
+    sup_train_paths = get_paths(SUP_INPUT_DIR, "train")
+    sup_val_paths = get_paths(SUP_INPUT_DIR, "val")
     # Use one block only: get_unsupervised_loader divides n_samples across all blocks,
     # so with 69 blocks and n_samples=10 each block gets 0 samples.
-    unsup_train_paths = glob(os.path.join(UNSUP_INPUT_DIR, "train", "*.n5"))[:1]
-    unsup_val_paths = glob(os.path.join(UNSUP_INPUT_DIR, "val", "*.n5"))[:1]
+    unsup_train_paths = get_paths(UNSUP_INPUT_DIR, "train")[:1]
+    unsup_val_paths = get_paths(UNSUP_INPUT_DIR, "val")[:1]
 
     print(f"Supervised train: {len(sup_train_paths)} blocks")
     print(f"Supervised val:   {len(sup_val_paths)} blocks")

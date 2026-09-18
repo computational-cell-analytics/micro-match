@@ -1,18 +1,16 @@
 from typing import Any, Dict
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 
 import torch_em
 from micro_sam.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model, get_raw_transform
 from elf.evaluation import matching, mean_segmentation_accuracy
 
 
@@ -174,12 +172,8 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
     model = load_model(args)
 
-    if args.sup_input_dir is None:
-        test_paths = glob(os.path.join(args.eval_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.eval_input_dir, "test", "*.h5")))
-    else:
-        test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
+    input_dir = args.eval_input_dir if args.sup_input_dir is None else args.sup_input_dir
+    test_paths = get_paths(input_dir, "test")
     all_scores = []
 
     for path in test_paths:
@@ -189,17 +183,11 @@ def evaluate_model(args):
 
         if args.only_export:
             # Load existing results and skip prediction/segmentation
-            if ext == "n5":
-                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
-            elif ext == "h5":
-                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r')
+            f = open_file(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.{ext}")
             seg = f["seg"][:]
             labels = f["labels"][:]
         else:
-            if ext == "n5":
-                f = z5py.File(path, 'r')
-            elif ext == "h5":
-                f = h5py.File(path, 'r')
+            f = open_file(path)
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 

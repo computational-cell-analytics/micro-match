@@ -1,7 +1,8 @@
-import h5py
 import napari
 from glob import glob
 import os
+import h5py
+from micro_match.util import open_file
 
 
 def view_one_model(model_name):
@@ -17,8 +18,9 @@ def view_one_model(model_name):
 
     for path in data_paths:
         print(f"Loading data from: {path}")
-        f = h5py.File(path, 'r')
-        print(list(f.keys()))
+        f = open_file(path)
+        raw = f['raw'][:]
+        labels = f['labels/cells'][:]
         pred = f["pred"][:]
         seg = f["seg"][:]
 

@@ -1,6 +1,5 @@
 import os
 import configargparse
-from glob import glob
 from pathlib import Path
 import numpy as np
 
@@ -8,7 +7,7 @@ import torch
 import torch_em
 import torch_em.self_training as self_training
 
-from micro_match.util import get_unetr_model, get_raw_transform
+from micro_match.util import get_paths, get_unetr_model, get_raw_transform
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from supervised_warmup import train_supervised, train_da_supervised
 from micro_match.intensity_augmenters import get_unimatchv2_intensity_augmenters
@@ -49,8 +48,7 @@ def train_uni_matchv2(args):
             got out_channels={args.out_channels}"
 
     # look for .n5 and/or .h5 data
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
-    unsup_train_paths.extend(glob(os.path.join(args.unsup_input_dir, "train", "*.h5")))
+    unsup_train_paths = get_paths(args.unsup_input_dir, "train")
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -62,8 +60,7 @@ def train_uni_matchv2(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
-    unsup_val_paths.extend(glob(os.path.join(args.unsup_input_dir, "val", "*.h5")))
+    unsup_val_paths = get_paths(args.unsup_input_dir, "val")
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -76,8 +73,7 @@ def train_uni_matchv2(args):
     )
 
     if args.sup_input_dir is not None:
-        sup_train_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-        sup_train_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+        sup_train_paths = get_paths(args.sup_input_dir, "val")
         print(f"Found {len(sup_train_paths)} supervised training blocks.")
         sup_train_loader = get_supervised_loader(
             data_paths=sup_train_paths,
@@ -93,8 +89,7 @@ def train_uni_matchv2(args):
             add_affinity_transform=args.affinity_transform,
         )
 
-        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-        sup_val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+        sup_val_paths = get_paths(args.sup_input_dir, "val")
         print(f"Found {len(sup_val_paths)} supervised validation blocks.")
         sup_val_loader = get_supervised_loader(
             data_paths=sup_val_paths,

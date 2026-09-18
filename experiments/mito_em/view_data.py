@@ -1,17 +1,16 @@
-import z5py
-import h5py
 import napari
+from micro_match.util import open_file
 
 
 def main():
     input_path = "/Users/marei/git-repositories/micro-match/experiments"
 
-    with z5py.File(f"{input_path}/mito_em/mossy/train_data/supervised/train/me2-mossy_train02_sup.n5", "r") as f:
+    with open_file(f"{input_path}/mito_em/mossy/train_data/supervised/train/me2-mossy_train02_sup.n5") as f:
         raw = f["raw"][:]
         labels = f["labels"][:]
         # seg = f["seg"][:]
 
-    with h5py.File("/Users/marei/me2-macro_test01_empanada.h5", "r") as f_out:
+    with open_file("/Users/marei/me2-macro_test01_empanada.h5") as f_out:
         print(list(f_out.keys()))
         seg = f_out["seg"][:]
 
