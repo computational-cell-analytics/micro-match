@@ -47,5 +47,5 @@ if __name__ == "__main__":
         metric_dict,
         dataset=dataset,
         metric=metric,
-        # save_path=f"test_averages_supervised_{dataset}.pdf",
+        save_path=f"plots/test_averages_supervised_{dataset}.pdf",
     )

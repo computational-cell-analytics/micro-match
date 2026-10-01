@@ -78,7 +78,7 @@ def plot_testset_results(metric_dict, dataset_name, figsize=(12, 6)):
     # Adjust bottom margin to make room for rotated labels
     # plt.subplots_adjust(bottom=0.25)
 
-    save_path = f"./test_averages_domain_adaptation_{dataset_name}.png"
+    save_path = f"plots/test_averages_domain_adaptation_{dataset_name}.png"
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     print(f"Plot saved to: {save_path}")
     

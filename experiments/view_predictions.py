@@ -19,16 +19,19 @@ def view_one_model(model_name):
     for path in data_paths:
         print(f"Loading data from: {path}")
         f = open_file(path)
-        raw = f['raw'][:]
-        labels = f['labels/cells'][:]
+        print(list(f.keys()))
+        # raw = f['raw'][:]
+        # labels = f['labels/cells'][:]
         pred = f["pred"][:]
         seg = f["seg"][:]
+        seg_nuclei = f["seg_nuclei"][:]
 
         v = napari.Viewer()
         v.add_image(raw, name='raw')
         v.add_image(labels, name='labels')
         v.add_image(pred, name='pred')
         v.add_labels(seg, name='seg')
+        v.add_labels(seg_nuclei, name='seg_nuclei')
         napari.run()
 
 

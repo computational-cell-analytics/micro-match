@@ -147,5 +147,5 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="domain_adaptation_mito.pdf"
+        save_path="plots/domain_adaptation_mito.pdf"
     )

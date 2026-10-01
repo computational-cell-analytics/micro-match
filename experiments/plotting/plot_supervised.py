@@ -5,7 +5,6 @@ from matplotlib.patches import Patch
 
 from plot_util import (
     SUPERVISED,
-    SEMISUPERVISED,
     NAME_MAP,
     FONT_SIZES,
     load_metric_from_folder,
@@ -78,7 +77,7 @@ def _barplot_one_panel(
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
-    
+
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(np.arange(len(labels)))
     tick_colors = [
@@ -132,11 +131,12 @@ if __name__ == "__main__":
         print(f"Loading {metric} for {dataset}...")
         input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/model_benchmarking/evaluation"
         metric_dict = load_metric_from_folder(input_dir, metric=metric)
+        print(metric_dict)
         metric_dicts.append(metric_dict)
 
     plot_testset_averages(
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages_supervised_2.pdf",
+        save_path="plots/test_averages_supervised_2.pdf",
     )
