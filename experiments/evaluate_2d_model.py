@@ -6,7 +6,7 @@ import configargparse
 import os
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.transform.raw import standardize
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components

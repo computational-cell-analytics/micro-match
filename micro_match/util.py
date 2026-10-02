@@ -7,7 +7,7 @@ from functools import partial
 import numpy as np
 
 import torch
-import micro_sam
+from micro_sam.v1.util import _download_sam_model
 from micro_sam.v2.util import FINETUNED_MODELS, _download_finetuned_sam2_model
 from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
@@ -120,7 +120,7 @@ def _get_dinov3_checkpoint(model_type: str):
 def _get_checkpoint(backbone, model_type, return_decoder_path=False):
 
     if backbone == "sam":
-        checkpoint_path, _, decoder_path = micro_sam.util._download_sam_model(model_type)
+        checkpoint_path, _, decoder_path = _download_sam_model(model_type)
 
     elif backbone == "sam2":
         if model_type in FINETUNED_MODELS:

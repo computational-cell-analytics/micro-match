@@ -6,7 +6,7 @@ output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/se
 
 ndim: 3
 backbone: "sam2"
-model_type: "hvit_t_em_organelles"
+model_type: "hvit_b_cells"
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]

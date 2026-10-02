@@ -8,7 +8,7 @@ import os
 from tqdm import tqdm
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 import elf.segmentation.multicut as mc
 import elf.segmentation.features as feats

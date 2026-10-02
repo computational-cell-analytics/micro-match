@@ -5,7 +5,7 @@ import kornia.augmentation as K
 from torch_em.transform.augmentation import KorniaAugmentationPipeline
 from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, AdditiveGaussianNoise
 from torch_em.transform.label import PerObjectDistanceTransform
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torchvision import transforms
 from micro_match.util import normalize_percentile_to_0_1, normalize_percentile_to_0_255, normalize_to_0_255
 

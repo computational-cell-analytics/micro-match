@@ -7,7 +7,7 @@ import configargparse
 import os
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
 from micro_match.util import open_file, get_paths, get_unetr_model_wo_range_checks, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255

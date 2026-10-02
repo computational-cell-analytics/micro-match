@@ -5,7 +5,7 @@ import configargparse
 import torch
 import torch_em
 import torch_em.self_training as self_training
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 
 from micro_match.dataloaders import get_supervised_loader
 from micro_match.util import get_paths, get_unetr_model_wo_range_checks
