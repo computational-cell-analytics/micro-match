@@ -181,5 +181,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="test_averages.pdf",
+        save_path="plots/test_averages.pdf",
     )

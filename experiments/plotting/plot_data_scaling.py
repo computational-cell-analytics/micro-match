@@ -135,5 +135,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="data_scaling_results.pdf",
+        save_path="plots/data_scaling_results.pdf",
     )

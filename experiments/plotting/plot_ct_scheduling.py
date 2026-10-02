@@ -151,5 +151,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="ct_scheduling_results.pdf",
+        save_path="plots/ct_scheduling_results.pdf",
     )
