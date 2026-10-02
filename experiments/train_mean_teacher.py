@@ -163,9 +163,12 @@ def train_mean_teacher(args):
             factor=args.ct_step,
             warm_up_epochs=warm_up_epochs,
             last_step_epoch=last_step_epoch,
+            mask_channel=args.mask_channel,
         )
     else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+        pseudo_labeler = self_training.DefaultPseudoLabeler(
+            confidence_threshold=args.confidence_threshold, mask_channel=args.mask_channel
+        )
 
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
@@ -263,6 +266,9 @@ if __name__ == "__main__":
     parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
     parser.add_argument(
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
     )
     parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 

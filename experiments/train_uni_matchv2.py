@@ -152,9 +152,12 @@ def train_uni_matchv2(args):
             factor=args.ct_step,
             warm_up_epochs=warm_up_epochs,
             last_step_epoch=last_step_epoch,
+            mask_channel=args.mask_channel,
         )
     else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+        pseudo_labeler = self_training.DefaultPseudoLabeler(
+            confidence_threshold=args.confidence_threshold, mask_channel=args.mask_channel
+        )
 
     loss = self_training.UniMatchv2Loss()
     loss_and_metric = self_training.UniMatchv2LossAndMetric()
@@ -256,6 +259,9 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
     )
     parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 

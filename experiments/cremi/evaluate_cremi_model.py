@@ -265,6 +265,8 @@ def evaluate_model(args):
 
     val_paths = get_paths(args.sup_input_dir, "val")
     test_paths = get_paths(args.sup_input_dir, "test")
+    if not val_paths or not test_paths:
+        raise RuntimeError(f"No .n5/.h5 files found in {args.sup_input_dir}/val or /test")
 
     multicut_betas = np.arange(0.5, 0.95, 0.05)
     print(f"Testing multicut beta values: {multicut_betas}")
