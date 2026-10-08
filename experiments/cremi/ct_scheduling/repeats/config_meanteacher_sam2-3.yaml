@@ -17,3 +17,4 @@ n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 50
 confidence_threshold: 0.9
+separate_backward: True

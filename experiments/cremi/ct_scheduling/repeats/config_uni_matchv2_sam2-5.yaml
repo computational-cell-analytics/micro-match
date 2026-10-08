@@ -13,7 +13,7 @@ complementary_dropout: True
 out_channels: 3
 affinity_transform: True
 patch_shape: [4, 512, 512]
-batch_size: 2
+batch_size: 1
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 50

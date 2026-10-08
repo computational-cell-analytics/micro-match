@@ -1,4 +1,4 @@
-model_name : "uni-matchv2-sam"
+model_name : "uni-matchv2-sam2"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/seymour/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/seymour/supervised/"
 raw_key: raw
@@ -7,8 +7,8 @@ output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/se
 
 sup_warm_up_iterations: 1000
 ndim: 3
-backbone: "sam"
-model_type: "vit_b"
+backbone: "sam2"
+model_type: "hvit_b"
 complementary_dropout: True
 out_channels: 2
 boundary_transform: True

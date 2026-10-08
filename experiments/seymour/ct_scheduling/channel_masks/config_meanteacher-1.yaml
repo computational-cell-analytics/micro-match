@@ -12,7 +12,7 @@ model_type: "hvit_b"
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]
-batch_size: 2
+batch_size: 1
 n_iterations: 10000
 confidence_threshold: 0.5
 ct_scheduler: True
