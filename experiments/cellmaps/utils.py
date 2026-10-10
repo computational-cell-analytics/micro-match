@@ -174,35 +174,37 @@ def get_stratification_col(stratify_col, data_csv_path, paths):
         dataset_list = None
     return dataset_list
 
-def resize_crop(raw_block, input_scale, target_scale):
+def resize_crop(raw_block, input_scale, target_scale, labels=False):
     if target_scale is None:
         return raw_block
 
-    input_scale = np.array(input_scale)
-    target_scale = np.array(target_scale)
-    is_labels = np.all((raw_block == 0) | (raw_block == 1)) # If labels, or image
+    input_scale = np.asarray(input_scale, dtype=float)
+    target_scale = np.asarray(target_scale, dtype=float)
 
     if np.allclose(input_scale, target_scale):
         return raw_block
 
     scale_factors = input_scale / target_scale
-    in_shape = np.array(raw_block.shape)
-    out_shape = np.round(in_shape * scale_factors).astype(int)
+    in_shape = np.asarray(raw_block.shape)
+    out_shape = np.maximum(
+        1, np.round(in_shape * scale_factors).astype(int)
+    )
 
     if np.all(in_shape == out_shape):
         return raw_block
 
-    raw_block = raw_block.astype(np.float32)
-
-    order = 0 if is_labels else 1
-    anti_aliasing = False if is_labels else True
+    is_labels = labels
+    original_dtype = raw_block.dtype
 
     resized = resize(
         raw_block,
         tuple(out_shape),
-        order=order,
+        order=0 if is_labels else 1,
         preserve_range=True,
-        anti_aliasing=anti_aliasing,
+        anti_aliasing=not is_labels,
     )
+
+    if is_labels:
+        resized = resized.astype(original_dtype, copy=False)
 
     return resized
