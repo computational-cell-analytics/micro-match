@@ -1,4 +1,4 @@
-model_name : "sam-mito-vs8"
+model_name : "sam-anmito"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
@@ -9,15 +9,19 @@ model_type: "vit_b"
 
 ndim: 3
 out_channels: 1
-patch_shape: [16, 128, 128]
+patch_shape: [8, 128, 128]
 batch_size: 16
 n_iterations: 20000
-learning_rate: 0.0001
+learning_rate: 0.00001
 
 stratify_col: "dataset_name"
 
 store_img: True
-reshape: False
+reshape: True
+
+rescale_transform: True
+orig_spacing: [8, 8, 8]
+target_spacing: [32, 8, 8] # squeeze z dimension 4x (8 nm -> 32 nm)
 
 class_id: 50 #mito
 min_fraction: 0.2

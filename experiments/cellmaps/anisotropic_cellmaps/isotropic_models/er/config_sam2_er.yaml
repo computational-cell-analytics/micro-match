@@ -1,18 +1,18 @@
-model_name : "unet-er-vs8"
+model_name : "sam2-er"
 sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
 raw_key: raw
 label_key: label_crop/all
 output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/anisotropic_cellmaps"
 
-backbone: "sam"
-model_type: "vit_b"
+backbone: "sam2"
+model_type: "hvit_t"
 
 ndim: 3
 out_channels: 1
 patch_shape: [16, 128, 128]
 batch_size: 16
 n_iterations: 20000
-learning_rate: 0.0001
+learning_rate: 0.00001
 
 stratify_col: "dataset_name"
 
