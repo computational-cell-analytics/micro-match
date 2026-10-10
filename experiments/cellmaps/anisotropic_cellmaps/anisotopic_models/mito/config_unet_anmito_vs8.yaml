@@ -1,0 +1,27 @@
+model_name : "unet-anmito-vs8"
+sup_input_dir: "/mnt/lustre-grete/projects/nim00020/data/volume-em/cellmap/resized_crops"
+raw_key: raw
+label_key: label_crop/all
+output_dir: "/mnt/vast-nhr/home/o.korchevaia/u24841/mm_outputs/anisotropic_cellmaps"
+
+ndim: 3
+out_channels: 1
+patch_shape: [8, 128, 128]
+batch_size: 16
+n_iterations: 20000
+learning_rate: 0.0001
+
+stratify_col: "dataset_name"
+
+store_img: True
+reshape: True
+
+rescale_transform: True
+orig_spacing: [8, 8, 8]
+target_spacing: [32, 8, 8] # squeeze z dimension twice
+
+class_id: 50 #mito
+min_fraction: 0.2
+p_rej: 0.9
+groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"
+data_csv: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/merged_data_div_51_42_4_43_55_50_37_49_41_w_thr.csv"
