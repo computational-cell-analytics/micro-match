@@ -15,9 +15,12 @@ n_iterations: 20000
 
 stratify_col: "dataset_name"
 
+store_img: True
+reshape: True
+
 rescale_transform: True
 orig_spacing: [8, 8, 8]
-target_spacing: [16, 8, 8] # squeeze z dimension twice
+target_spacing: [32, 8, 8] # squeeze z dimension twice
 
 class_id: 50 #mito
 min_fraction: 0.2

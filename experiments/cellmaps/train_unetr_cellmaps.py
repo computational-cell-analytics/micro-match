@@ -17,6 +17,9 @@ def train_supervised_unetr(args):
 
     raw_transform, _ = get_raw_transform(args.backbone)
 
+    rescale_transform = resize_crop if args.rescale_transform else None
+    target_spacing = tuple(args.target_spacing) if args.target_spacing else None
+
     sup_train_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "train")
     dataset_list_train = get_stratification_col(args.stratify_col, args.data_csv, sup_train_paths)
 
@@ -25,7 +28,17 @@ def train_supervised_unetr(args):
         grouping_dict = {int(key): value for key, value in grouping_dict.items()}
 
     sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_rej)
-    pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
+
+    if args.add_boundary_transform:
+        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
+        label_transform = BoundaryTransform(add_binary_target = True, ndim = args.ndim)
+    else:
+        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
+        label_transform = None
+
+    orig_spacing_list_train =  [tuple(args.orig_spacing)
+                                if args.orig_spacing
+                                else None] * len(sup_train_paths)
 
     train_loader = get_supervised_loader(
         data_paths=sup_train_paths,
@@ -38,15 +51,23 @@ def train_supervised_unetr(args):
         raw_transform=raw_transform,
         stratify=dataset_list_train,
         sampler=sampler,
-        pre_label_transform=pre_label_transform
+        pre_label_transform=pre_label_transform,
+        label_transform=label_transform,
+
+        orig_spacing_list=orig_spacing_list_train,
+        rescale_transform=rescale_transform,
+        target_spacing=target_spacing
     )
 
-    # sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*"))
+
     sup_val_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "val")
-    dataset_list_val = get_stratification_col(stratify_col=args.stratify_col,
-                                              data_csv_path=args.data_csv,
-                                              paths=sup_val_paths
+    dataset_list_val = get_stratification_col(stratify_col = args.stratify_col,
+                                              data_csv_path = args.data_csv,
+                                              paths = sup_val_paths
                                               )
+    orig_spacing_list_val = [tuple(args.orig_spacing)
+                               if args.orig_spacing
+                               else None] * len(sup_val_paths)
 
     val_loader = get_supervised_loader(
         data_paths=sup_val_paths,
@@ -56,11 +77,17 @@ def train_supervised_unetr(args):
         patch_shape=tuple(args.patch_shape),
         batch_size=args.batch_size,
         n_samples=args.n_samples_val,
-        raw_transform=raw_transform,
         stratify=dataset_list_val,
+        raw_transform=raw_transform,
         sampler=sampler,
-        pre_label_transform=pre_label_transform
+        pre_label_transform=pre_label_transform,
+        label_transform=label_transform,
+
+        orig_spacing_list=orig_spacing_list_val,
+        rescale_transform=rescale_transform,
+        target_spacing=target_spacing
     )
+
 
     print(f"Found {len(sup_val_paths)} supervised validation blocks.")
     print(f"Found {len(val_loader)} supervised validation batches.")
@@ -142,7 +169,15 @@ if __name__ == "__main__":
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
 
-    args = parser.parse_args()
+    parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
+    parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
+    parser.add_argument(
+        "--rescale_transform", action="store_true", default=False, help="Use rescaling from original spacing to the target"
+    )
+
+    args, unknown = parser.parse_known_args()
+
+    print("Ignored:", unknown)
 
     os.makedirs(args.output_dir, exist_ok=True)
 

@@ -15,6 +15,9 @@ n_iterations: 20000
 
 stratify_col: "dataset_name"
 
+store_img: True
+reshape: False
+
 #rescale_transform: True # Dont do rescale, but increase z space in patch shape to keep FOV
 #orig_spacing: [8, 8, 8]
 #target_spacing: [8, 8, 8] # squeeze z dimension twice

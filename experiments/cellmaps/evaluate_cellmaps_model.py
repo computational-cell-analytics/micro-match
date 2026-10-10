@@ -335,10 +335,12 @@ def evaluate_model(args):
             if args.reshape and args.orig_spacing and args.target_spacing:
                 raw = resize_crop(raw,
                             input_scale = tuple(args.orig_spacing),
-                            target_scale = tuple(args.target_spacing))
+                            target_scale = tuple(args.target_spacing),
+                            labels=False)
                 labels = resize_crop(labels,
                             input_scale=tuple(args.orig_spacing),
-                            target_scale=tuple(args.target_spacing))
+                            target_scale=tuple(args.target_spacing),
+                            labels=True)
 
 
             # get_raw_transform is also called here inside the function
@@ -477,7 +479,9 @@ if __name__ == "__main__":
     parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
     parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
+
+    print("Ignored:", unknown)
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 

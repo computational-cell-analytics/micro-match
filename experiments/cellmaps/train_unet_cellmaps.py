@@ -169,7 +169,9 @@ if __name__ == "__main__":
         "--rescale_transform", action="store_true", default=False, help="Use rescaling from original spacing to the target"
     )
 
-    args = parser.parse_args()
+    args, unknown = parser.parse_known_args()
+
+    print("Ignored:", unknown)
 
     os.makedirs(args.output_dir, exist_ok=True)
 
