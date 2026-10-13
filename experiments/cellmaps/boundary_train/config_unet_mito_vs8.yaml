@@ -13,7 +13,6 @@ n_samples_train: 1000
 n_samples_val: 250
 stratify_col: "dataset_name"
 
-add_boundary_transform: True
 class_id: 50 #mito
 min_fraction: 0.2
 p_rej: 0.9

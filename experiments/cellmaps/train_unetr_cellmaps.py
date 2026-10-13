@@ -5,7 +5,6 @@ from glob import glob
 import os
 import torch
 import torch_em
-from torch_em.transform import BoundaryTransform
 
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unetr_model, get_raw_transform
@@ -30,12 +29,7 @@ def train_supervised_unetr(args):
 
     sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_rej)
 
-    if args.add_boundary_transform:
-        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
-        label_transform = BoundaryTransform(add_binary_target = True, ndim = args.ndim)
-    else:
-        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
-        label_transform = None
+    pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
 
     orig_spacing_list_train =  [tuple(args.orig_spacing)
                                 if args.orig_spacing
@@ -53,7 +47,6 @@ def train_supervised_unetr(args):
         stratify=dataset_list_train,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform,
 
         orig_spacing_list=orig_spacing_list_train,
         rescale_transform=rescale_transform,
@@ -82,7 +75,6 @@ def train_supervised_unetr(args):
         raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform,
 
         orig_spacing_list=orig_spacing_list_val,
         rescale_transform=rescale_transform,

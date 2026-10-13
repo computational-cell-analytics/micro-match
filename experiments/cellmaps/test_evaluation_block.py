@@ -24,7 +24,6 @@ if __name__ == "__main__":
         store_img=False,
         no_export=False,
         only_export=False,
-        add_boundary_transform=True,
 
         class_id=50,
         min_size_filter=100,

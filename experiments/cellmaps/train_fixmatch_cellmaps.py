@@ -26,7 +26,6 @@ def train_mean_teacher(args):
         raw_transform = None
 
     transforms = [
-        args.boundary_transform,
         args.distance_transform,
         args.affinity_transform,
     ]
@@ -34,19 +33,13 @@ def train_mean_teacher(args):
     if sum(transforms) > 1:
         raise ValueError(
             "You must enable none or exactly one of the transforms:\n"
-            "  * --boundary_transform      (requires out_channels == 2)\n"
             "  * --distance_transform      (requires out_channels == 3)\n"
             "  * --affinity_transform      (requires out_channels == 3)\n"
             f"Current values:\n"
-            f"  boundary_transform={args.boundary_transform}\n"
             f"  distance_transform={args.distance_transform}\n"
             f"  affinity_transform={args.affinity_transform}"
         )
 
-    if args.boundary_transform:
-        assert (
-            args.out_channels == 2
-        ), f"Output channels must be 2 when using boundary transform, got out_channels={args.out_channels}"
     if args.distance_transform or args.affinity_transform:
         assert (
             args.out_channels == 3
@@ -99,7 +92,6 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_train_sup,
         raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
         sampler=sampler,
@@ -118,7 +110,6 @@ def train_mean_teacher(args):
         batch_size=args.batch_size,
         n_samples=args.n_samples_val_sup,
         raw_transform=identity,
-        add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
         sampler=sampler,
@@ -241,9 +232,6 @@ if __name__ == "__main__":
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
-    parser.add_argument(
-        "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
     parser.add_argument(
         "--distance_transform", action="store_true", default=False, help="Add distance transform to labels"
     )

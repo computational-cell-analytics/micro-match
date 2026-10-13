@@ -12,7 +12,6 @@ patch_shape: [32, 128, 128]
 halo_shape: [0.25, 0.25, 0.25]
 
 store_img: True
-add_boundary_transform: True
 
 class_id: 50
 groupings_json: "/mnt/vast-nhr/home/o.korchevaia/u24841/segmentation_dl/preprosessing/data/grouping_lbl.json"

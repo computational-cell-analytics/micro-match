@@ -11,8 +11,6 @@ import os
 from skimage.morphology import remove_small_objects
 import torch_em
 from torch_em.loss.dice import dice_score
-from scipy import ndimage as ndi
-from torch_em.transform import BoundaryTransform
 import matplotlib.pyplot as plt
 from torch_em.util.prediction import predict_with_halo
 from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
@@ -27,7 +25,6 @@ def plot_model_channel_predictions(
         model_name = 'model name',
         volume_name="volume",
         lbl = 0,
-        boundary_channel = False
 ):
     """
     image: (Z,Y,X) or (1,Z,Y,X)
@@ -35,10 +32,6 @@ def plot_model_channel_predictions(
     model_probs: predictions  (C,Z,Y,X)
     model_df: dataframe with columns 'lbl' and 'model_path'
     """
-
-    if boundary_channel:
-        model_probs, boundary_probs = np.expand_dims(model_probs[0], axis=0), np.expand_dims(model_probs[1], axis=0)
-
 
     def pick_valid_z_slice(image, labels):
         """
@@ -69,12 +62,7 @@ def plot_model_channel_predictions(
     gt_slice = gt[0, z]
     pred_slice = probs[0, z]
 
-    if boundary_channel:
-        boundary_slice = boundary_probs[0, z]
-        n_cols = 4
-        print(f'boundary_slice: {boundary_slice}')
-    else:
-        n_cols = 3
+    n_cols = 3
 
     fig, axes = plt.subplots(1, n_cols, figsize=(12, 4))
     axes[0].imshow(img_slice, cmap="gray")
@@ -88,11 +76,6 @@ def plot_model_channel_predictions(
     axes[2].imshow(pred_slice, cmap="gray", vmin=0, vmax=1)
     axes[2].set_title(f"Pred: {lbl}\nDice={dice_val:.3f} (slice)", fontsize=14)
     axes[2].axis("off")
-
-    if boundary_channel:
-        axes[3].imshow(boundary_slice, cmap="gray", vmin=0, vmax=1)
-        axes[3].set_title(f"Boundary Pred", fontsize=14)
-        axes[3].axis("off")
 
     plt.suptitle(f"Model: {model_name}", fontsize=20)
     plt.tight_layout()
@@ -114,18 +97,13 @@ def load_model(args):
     """
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
-    if args.backbone == "sam2" and args.model_type == "hvit_t_em_organelles":
-        init_decoder = True
-    else:
-        init_decoder = False
-
     if args.backbone is not None:
         model = get_unetr_model(
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
             out_channels=args.out_channels,
-            init_decoder=init_decoder
+            init_decoder=args.init_decoder
         )
 
     else:
@@ -206,20 +184,11 @@ def matching_pixelwise(
 
 def segment_from_prob(pred, min_size=10, thr = 0.5):
     """
-    Segment from foreground and boundary predictions.
+    Segment from foreground predictions.
     """
     seg = (pred > thr)
     seg = remove_small_objects(seg, min_size=min_size, connectivity=3) # Deside if filter small objects or not
     return seg.astype(np.uint8)
-
-def clean_semantic_segment(fg_prob, bound_prob, fg_thresh=0.5, bound_thresh=0.4):
-    sure_fg = fg_prob > fg_thresh
-    not_edge = bound_prob < bound_thresh
-    sharp_mask = np.logical_and(sure_fg, not_edge)
-
-    final_binary_mask = ndi.binary_fill_holes(sharp_mask).astype(np.float32)
-
-    return final_binary_mask
 
 def evaluate_block(
     seg: np.ndarray,
@@ -310,8 +279,6 @@ def evaluate_model(args):
         grouping_dict = {int(key): value for key, value in grouping_dict.items()}
 
     transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
-    if args.add_boundary_transform:
-        label_transform = BoundaryTransform(add_binary_target=True, ndim=args.ndim)
 
     test_paths = prepare_data_paths(args.sup_input_dir, args.data_csv, args.class_id, "test")
     print(f"Found {len(test_paths)} supervised test blocks.")
@@ -344,18 +311,11 @@ def evaluate_model(args):
 
 
             # get_raw_transform is also called here inside the function
-            pred = predict(raw, model, args) # [B, X, Y, Z] or [B, C, X, Y, Z] if boundary channel
+            pred = predict(raw, model, args) # [B, X, Y, Z]
 
             print('Prediction shape:', pred.shape)
 
-            if args.add_boundary_transform:
-                foreground, boundary = pred[0], pred[1]
-                seg_foreground = segment_from_prob(foreground, min_size=10, thr = args.thr)
-                seg_boundary = (boundary > args.thr).astype(np.uint8)
-                seg_foreground = np.expand_dims(seg_foreground, axis=0)
-                seg_boundary = np.expand_dims(seg_boundary, axis=0)
-            else:
-                seg = segment_from_prob(pred, min_size=10, thr = args.thr)
+            seg = segment_from_prob(pred, min_size=10, thr = args.thr)
 
             # store prediction/segmentation for later
             if args.store_pred:
@@ -372,28 +332,6 @@ def evaluate_model(args):
                 continue
 
         binary_true_label = transform(labels)  # GT one-hot for one class [X, Y, Z]
-
-        if args.add_boundary_transform:
-            true_foreground, true_boundary = label_transform(binary_true_label) # [C, X, Y, Z]
-            true_foreground, true_boundary = np.expand_dims(true_foreground, axis=0), np.expand_dims(true_boundary, axis=0)
-
-            print("pred:", pred.shape)
-            print("foreground:", foreground.shape)
-            print("boundary:", boundary.shape)
-            print("seg_foreground:", seg_foreground.shape)
-            print("true_foreground:", true_foreground.shape)
-            print("seg_boundary:", seg_boundary.shape)
-            print("true_boundary:", true_foreground.shape)
-
-
-            metrics_dict_fg = evaluate_block(seg_foreground, true_foreground)
-            metrics_dict_bd = evaluate_block(seg_boundary, true_boundary)
-            print(f"Boundary Evaluation scores for {ds_name}:", metrics_dict_bd)
-            print(f"Foreground Evaluation scores for {ds_name}:", metrics_dict_fg)
-
-            seg = clean_semantic_segment(foreground, boundary, fg_thresh=args.thr, bound_thresh=args.thr)
-            seg = np.expand_dims(seg, axis=0)
-
 
         binary_true_label = np.expand_dims(binary_true_label, axis=0)  # Add batch dimension [B, C, X, Y, Z]
         print(seg.shape, binary_true_label.shape)
@@ -417,7 +355,6 @@ def evaluate_model(args):
                 model_name=args.model_name,
                 volume_name=ds_name,
                 lbl = args.class_id,
-                boundary_channel = args.add_boundary_transform
             )
 
         export_results(metrics_dict, ds_name, args)
@@ -440,6 +377,9 @@ if __name__ == "__main__":
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument(
+        "--init_decoder", action="store_true", default=False, help="Init model decoder. Cam be initilazed in SAM2 microSAM2 models"
+    )
 
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
 
@@ -461,10 +401,6 @@ if __name__ == "__main__":
         "--only_export", action="store_true", default=False, help="Only export results to .csv"
     )
 
-    parser.add_argument(
-        "--add_boundary_transform", action="store_true", default=False, help="Predictions of the model includes boundary chnnel"
-    )
-
     parser.add_argument("--class_id",  type=int,  help="Target class id")
     parser.add_argument("--min_size_filter", type=int, default=100, help="Minimal size of objects in pixels")
     parser.add_argument("--groupings_json", type=str, default='groupings.json', help="Json file with label grouppings")
@@ -482,6 +418,9 @@ if __name__ == "__main__":
     args, unknown = parser.parse_known_args()
 
     print("Ignored:", unknown)
+
+    if args.checkpoint_dir is None:
+        args.checkpoint_dir = args.output_dir
 
     print(f"Compute prediction and evaluation metrics on the test data for model: {args.model_name}")
 

@@ -3,7 +3,6 @@ import configargparse
 import os
 import torch
 import torch_em
-from torch_em.transform import BoundaryTransform
 
 from get_loaders_cellmap import get_supervised_loader
 from micro_match.util import get_unet_model, get_raw_transform
@@ -27,12 +26,7 @@ def train_supervised_unet(args):
 
     sampler = torch_em.data.sampler.MinForegroundSampler(min_fraction = args.min_fraction, p_reject = args.p_rej)
 
-    if args.add_boundary_transform:
-        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot=True)
-        label_transform = BoundaryTransform(add_binary_target = True, ndim = args.ndim)
-    else:
-        pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
-        label_transform = None
+    pre_label_transform = GroupLabels(grouping_dict, [args.class_id], one_hot = True)
 
     orig_spacing_list_train =  [tuple(args.orig_spacing)
                                 if args.orig_spacing
@@ -50,7 +44,6 @@ def train_supervised_unet(args):
         stratify=dataset_list_train,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform,
 
         orig_spacing_list=orig_spacing_list_train,
         rescale_transform=rescale_transform,
@@ -79,7 +72,6 @@ def train_supervised_unet(args):
         raw_transform=raw_transform,
         sampler=sampler,
         pre_label_transform=pre_label_transform,
-        label_transform=label_transform,
 
         orig_spacing_list=orig_spacing_list_val,
         rescale_transform=rescale_transform,
@@ -160,9 +152,6 @@ if __name__ == "__main__":
     parser.add_argument("--optimizer", type=str, default=None, help="Adam, FlashOptim else and if not specified AdamW")
     parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoints path to the model to best.pt")
 
-    parser.add_argument(
-        "--add_boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
-    )
 
     parser.add_argument("--orig_spacing", type=int, nargs=3, default=None, help="Original data scaling in voxels (4,4,4)")
     parser.add_argument("--target_spacing", type=int, nargs=3, default=None, help="Target data scaling in voxels (2,4,4) to reshape")
