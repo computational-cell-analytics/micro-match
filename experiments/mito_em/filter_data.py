@@ -43,7 +43,7 @@ def replace_labels(output_dir, split):
         print(f"Dataset name: {ds_name}")
 
         # find filtered labels
-        input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_4blocks"
+        input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data/supervised_4blocks"
         print(f"Looking for labels in {input_dir}/{split}/{ds_name}.n5")
         with open_file(f"{input_dir}/{split}/{ds_name}.n5") as f:
             labels_filtered = f["labels"][:]
@@ -54,13 +54,13 @@ def replace_labels(output_dir, split):
 
 
 if __name__ == "__main__":
-    # input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_4blocks"
+    # input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data/supervised_4blocks"
     # splits = ["train", "val", "test"]
 
     # for split in splits:
     #     filter_ground_truth(input_dir=f"{input_dir}/{split}")
 
-    output_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data"
+    output_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data"
     data_scaling = ["supervised", "supervised_2blocks", "supervised_3blocks"]
     splits = ["train", "val", "test"]
 

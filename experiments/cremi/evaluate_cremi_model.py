@@ -365,6 +365,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
     )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
+    )
 
     parser.add_argument(
         "--store_pred", action="store_true", default=False, help="Store prediction and segmentation results"

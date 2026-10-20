@@ -51,7 +51,7 @@ def cut_supervised_data(input_dir, split='train'):
 
 if __name__ == '__main__':
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/platy"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/platy"
     # ignore label -1 as halo on each block, that needs to be cut
     cut_supervised_data(input_dir, split='train')
     cut_supervised_data(input_dir, split='val')

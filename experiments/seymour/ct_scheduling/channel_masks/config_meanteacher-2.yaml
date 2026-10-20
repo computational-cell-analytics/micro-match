@@ -1,6 +1,6 @@
 model_name : "meanteacher-sam2"
-unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/seymour/unsupervised/"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/seymour/supervised/"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised/"
 raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/ct_scheduling/channel_masks"
@@ -14,11 +14,5 @@ boundary_transform: True
 patch_shape: [4, 512, 512]
 batch_size: 1
 n_iterations: 10000
-confidence_threshold: 0.5
-ct_scheduler: True
-ct_increase: True
-ct_last_step: 5000
-min_ct: 0.5
-max_ct: 0.9
-ct_step: 0.05
-ct_warm_up_iterations: 0
+confidence_threshold: 0.7
+separate_backward: True

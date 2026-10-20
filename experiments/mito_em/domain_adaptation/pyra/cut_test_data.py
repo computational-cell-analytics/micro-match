@@ -27,12 +27,12 @@ def cut_supervised_data(input_path):
         labels_crop = labels[z0:z1, :, :]
 
         print(f"Save block {ds_name}_{i+1}.n5 with shape {raw_crop.shape}")
-        with z5py.File(f"/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/pyra/train_data/supervised/test/{ds_name}_{i+1}.n5", 'w') as f:
+        with z5py.File(f"/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_emv2/n5_data/pyra/train_data/supervised/test/{ds_name}_{i+1}.n5", 'w') as f:
             f.create_dataset('raw', data=raw_crop, compression='gzip')
             f.create_dataset('labels', data=labels_crop, compression='gzip')
 
 
 if __name__ == '__main__':
 
-    input_path = '/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/pyra/train_data/supervised/test/whole_block/me2-pyra_test01.n5'
+    input_path = '/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_emv2/n5_data/pyra/train_data/supervised/test/whole_block/me2-pyra_test01.n5'
     cut_supervised_data(input_path)

@@ -1,5 +1,5 @@
 model_name : "microsam-em"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cell_data/igor/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cell_data/igor/supervised/"
 raw_key: raw
 label_key: labels/cells
 output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/igor/model_benchmarking"

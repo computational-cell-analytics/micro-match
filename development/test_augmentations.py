@@ -35,7 +35,7 @@ from micro_match.intensity_augmenters import (
 from micro_match.util import open_file
 
 DEFAULT_DATA_PATH = (
-    "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch"
+    "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data"
     "/cremi/train_data/unsupervised/train/cremi_B_1.n5"
 )
 RAW_KEY = "raw"
