@@ -44,6 +44,6 @@ if __name__ == '__main__':
     datasets = ["macro"] #["beta", "jurkat", "macro", "mossy", "podo", "pyra", "sperm", "stem"]
 
     for dataset in datasets:
-        input_dir = f'/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_emv2/n5_data/{dataset}/train_data'
+        input_dir = f'/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_emv2/n5_data/{dataset}/train_data'
         cut_supervised_data(input_dir, split='train')
         cut_supervised_data(input_dir, split='val')

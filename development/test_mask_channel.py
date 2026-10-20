@@ -29,11 +29,11 @@ from intensity_augmenters import get_mean_teacher_intensity_augmenters
 
 SUP_INPUT_DIR = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020"
-    "/u19382-micromatch/cremi/train_data/supervised"
+    "/u19382-micromatch-data/cremi/train_data/supervised"
 )
 UNSUP_INPUT_DIR = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020"
-    "/u19382-micromatch/cremi/train_data/unsupervised"
+    "/u19382-micromatch-data/cremi/train_data/unsupervised"
 )
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "test_outputs", "test_mask_channel")
 

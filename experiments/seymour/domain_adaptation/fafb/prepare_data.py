@@ -36,6 +36,6 @@ def cut_supervised_data(input_dir, split='train'):
 
 if __name__ == '__main__':
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/fafb"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/fafb"
     cut_supervised_data(input_dir, split='train')
     cut_supervised_data(input_dir, split='val')

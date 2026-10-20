@@ -87,7 +87,7 @@ def get_supervised_loader(
     else:
         transform = None  # torch_em default
 
-    num_workers = 4 * batch_size
+    num_workers = 8
 
     sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
     loader = torch_em.default_segmentation_loader(
@@ -132,7 +132,7 @@ def get_unsupervised_loader(
     ]
     ds = torch.utils.data.ConcatDataset(datasets)
 
-    num_workers = 4 * batch_size
+    num_workers = 8
 
     loader = torch_em.segmentation.get_data_loader(
         ds, batch_size=batch_size, num_workers=num_workers, shuffle=True

@@ -5,7 +5,7 @@ def download_data():
     splits = ["train", "test", "val"]
     for split in splits:
         datasets.microns_nuclei.get_microns_nuclei_data(
-            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/microns/supervised",
+            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/microns/supervised",
             split=split,
             download=True,
         )
