@@ -60,6 +60,6 @@ def train_val_split(input_dir, samples):
 
 if __name__ == "__main__":
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em"
     samples = ["human", "rat"]
     train_val_split(input_dir, samples)

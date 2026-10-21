@@ -31,5 +31,5 @@ def main(input_dir, samples):
 
 
 if __name__ == "__main__":
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi"
     main(input_dir, samples=["A", "B", "C"])

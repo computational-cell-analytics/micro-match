@@ -53,7 +53,7 @@ def segment_with_multicut(pred, beta_value):
 
     # compute the edge costs from the boundary predictions,
     # column 0 is the mean boundary probability of an edge, column 1 its length
-    features = feats.compute_boundary_mean_and_length(rag, boundaries)
+    features = feats.compute_boundary_mean_and_length(rag, watershed, boundaries)
     costs = mc.compute_edge_costs(
         features[:, 0],
         edge_sizes=features[:, -1],
@@ -69,7 +69,7 @@ def segment_with_multicut(pred, beta_value):
     node_labels = mc.multicut_kernighan_lin(rag, costs)
 
     # map the results back to pixels to obtain the final segmentation
-    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+    seg = feats.project_node_labels_to_pixels(rag, watershed, node_labels)
     seg[~mask] = 0
 
     return seg.astype("uint32")

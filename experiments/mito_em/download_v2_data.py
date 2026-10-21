@@ -20,7 +20,7 @@ def download_data():
     for dataset in DATASET_NAMES:
         print("Downloading dataset:", dataset)
         datasets.mitoemv2.get_mitoemv2_data(
-            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/jurkat",
+            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/jurkat",
             dataset=dataset,
             download=True,
         )

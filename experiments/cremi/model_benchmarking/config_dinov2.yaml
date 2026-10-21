@@ -1,5 +1,5 @@
 model_name : "dinov2"
-sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
 output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/cremi/model_benchmarking"

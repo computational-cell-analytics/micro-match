@@ -1,38 +1,13 @@
 import os
+from collections import defaultdict
+
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-from plot_util import (
-    SUPERVISED,
-    SEMISUPERVISED,
-    NAME_MAP,
-    FONT_SIZES,
-    colormap_top3,
-    load_metric_from_folder,
-    colormap_top1,
-)
+from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top1
 
-MODELS = {
-    "meanteacher-1": "MT (1)",
-    "fixmatch-1": "FM (1)",
-    "micromatch-1": "UM (1)",
-    "meanteacher-2": "MT (2)",
-    "fixmatch-2": "FM (2)",
-    "micromatch-2": "UM (2)",
-    "meanteacher-3": "MT (3)",
-    "fixmatch-3": "FM (3)",
-    "micromatch-3": "UM (3)",
-    "meanteacher-4": "MT (4)",
-    "fixmatch-4": "FM (4)",
-    "micromatch-4": "UM (4)",
-    "meanteacher-5": "MT (5)",
-    "fixmatch-5": "FM (5)",
-    "micromatch-5": "UM (5)",
-    "meanteacher-6": "MT (6)",
-    "fixmatch-6": "FM (6)",
-    "micromatch-6": "UM (6)",
-}
+N_SCHEDULES = 6
 
 
 def _barplot_one_panel(
@@ -42,18 +17,15 @@ def _barplot_one_panel(
     metric,
 ):
 
-    ordered_keys = [k for k in MODELS if k in metric_dict]
-    values = [metric_dict[k] for k in ordered_keys]
-    values = np.array(values, dtype=float)
+    # Keys look like '<method>-<backbone>-<schedule>-rep<r>'; average over all methods, backbones and repeats.
+    runs = defaultdict(list)
+    for key, value in metric_dict.items():
+        runs[int(key.rsplit("-", 3)[2])].append(value)
 
-    # Extract the split index (1–6) from each model name
-    indices = np.array([int(k.split("-")[-1]) for k in ordered_keys])
-
-    # Compute average per split (1–6)
-    values = np.array([
-        values[indices == i].mean() if np.any(indices == i) else np.nan
-        for i in range(1, 7)
-    ])
+    for s in range(1, N_SCHEDULES + 1):
+        print(f"  {dataset_name} schedule {s}: {np.mean(runs[s]) if runs[s] else np.nan:.3f} over {len(runs[s])} runs")
+    values = np.array([np.mean(runs[s]) if runs[s] else np.nan for s in range(1, N_SCHEDULES + 1)])
+    stds = np.array([np.std(runs[s]) if runs[s] else np.nan for s in range(1, N_SCHEDULES + 1)])
     labels = [r"$t_c$ = 0.5", r"$t_c$ = 0.7", r"$t_c$ = 0.9", r"decrease $t_c$", r"increase $t_c$ (1/2 training)", r"increase $t_c$ (full training)"]
 
     if metric.lower() == "cremi_score":
@@ -61,13 +33,13 @@ def _barplot_one_panel(
     else:
         colors = colormap_top1(values)
 
-    bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    bars = ax.bar(np.arange(len(values)), values, yerr=stds, capsize=3, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
     # Add value labels on top of each bar
-    for i, bar in enumerate(bars):
+    for bar, std in zip(bars, stds):
         height = bar.get_height()
         if height > 0:  # only label bars with positive height
-            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
+            ax.text(bar.get_x() + bar.get_width()/2., height + std + 0.01, f'{height:.3f}',
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
     if dataset_name == "mito_em":
@@ -82,7 +54,7 @@ def _barplot_one_panel(
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Average Cremi Score', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 0.9)
+        ax.set_ylim(0, 1.35)
     elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA', fontsize=FONT_SIZES["ylabel"])
         ax.set_ylim(0, 0.75)
@@ -92,6 +64,7 @@ def _barplot_one_panel(
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     
     # Rotate x-axis labels by 45 degrees
+    ax.set_xlim(-0.5, N_SCHEDULES - 0.5)
     ax.set_xticks(np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
 
@@ -138,7 +111,7 @@ if __name__ == "__main__":
 
     for i, (dataset, metric) in enumerate(zip(datasets, metrics)):
         print(f"Loading {metric} for {dataset}...")
-        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/ct_scheduling/evaluation"
+        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/ct_scheduling/repeats/evaluation"
         metric_dict = load_metric_from_folder(input_dir, metric=metric)
         metric_dicts.append(metric_dict)
 

@@ -92,7 +92,7 @@ def segment_with_multicut(pred, beta_value):
     rag = feats.compute_rag(watershed)
 
     # compute the edge costs
-    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    features = feats.compute_affinity_features(rag, watershed, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
     costs = features[:, 0]
     edge_sizes = features[:, -1]
 
@@ -115,7 +115,7 @@ def segment_with_multicut(pred, beta_value):
     node_labels = mc.multicut_kernighan_lin(rag, costs)
 
     # map the results back to pixels to obtain the final segmentation
-    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+    seg = feats.project_node_labels_to_pixels(rag, watershed, node_labels)
 
     return seg
 
@@ -364,6 +364,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
     )
 
     parser.add_argument(

@@ -5,7 +5,7 @@ def download_data():
     splits = ["train", "test", "val"]
     for split in splits:
         datasets.fafb_nuclei.get_fafb_nuclei_data(
-            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/fafb/supervised",
+            path="/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/fafb/supervised",
             split=split,
             download=True,
         )
