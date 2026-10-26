@@ -73,7 +73,7 @@ def train_uni_matchv2(args):
     )
 
     if args.sup_input_dir is not None:
-        sup_train_paths = get_paths(args.sup_input_dir, "val")
+        sup_train_paths = get_paths(args.sup_input_dir, "train")
         print(f"Found {len(sup_train_paths)} supervised training blocks.")
         sup_train_loader = get_supervised_loader(
             data_paths=sup_train_paths,
