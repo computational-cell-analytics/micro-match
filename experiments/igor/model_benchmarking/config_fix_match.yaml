@@ -3,7 +3,7 @@ unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cell_data/igor/supervised/"
 raw_key: raw
 label_key: labels/cells
-output_dir: "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results/igor/model_benchmarking"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/igor/model_benchmarking"
 
 sup_warm_up_iterations: 1000
 ndim: 3
