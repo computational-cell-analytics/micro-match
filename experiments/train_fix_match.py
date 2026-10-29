@@ -190,6 +190,7 @@ def train_fix_match(args):
         device=device,
         save_root=args.output_dir,
         augmenter=augmenters,
+        separate_backward=args.separate_backward,
     )
     trainer.fit(args.n_iterations)
 
@@ -245,6 +246,10 @@ if __name__ == "__main__":
     parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
     parser.add_argument(
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
+    )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
     )
 
     args = parser.parse_args()

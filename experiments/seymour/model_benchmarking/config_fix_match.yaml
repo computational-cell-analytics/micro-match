@@ -13,3 +13,4 @@ patch_shape: [24, 512, 512]
 batch_size: 2
 n_iterations: 10000
 confidence_threshold: 0.7
+separate_backward: True

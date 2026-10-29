@@ -6,7 +6,7 @@ output_dir: "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/result
 
 ndim: 3
 backbone: "sam2"
-model_type: "hvit_b"
+model_type: "hvit_s"
 out_channels: 3
 affinity_transform: True
 patch_shape: [4, 512, 512]

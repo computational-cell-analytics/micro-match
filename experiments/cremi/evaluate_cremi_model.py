@@ -203,9 +203,9 @@ def export_average_results(all_scores, args):
         avg_scores[key] = float(np.mean(values))
 
     if "#pred" in all_scores[0]:
-        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+        avg_scores["#pred"] = sum(score["#pred"] for score in all_scores)
     if "#actual" in all_scores[0]:
-        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
+        avg_scores["#actual"] = sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
