@@ -1,0 +1,27 @@
+model_name : "unimatch-em-da-unsupervised-2"  # TODO: rename to <method>-<backbone>-... of best semi-supervised setup (model_benchmarking)
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/platy/unsupervised/"
+raw_key: volumes/raw
+label_key: volumes/labels/nucleus_instance_labels
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/seymour/domain_adaptation/platy"
+
+domain_adaptation: True
+sup_warm_up_iterations: 25000
+da_sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised_4blocks/"
+da_raw_key: raw
+da_label_key: labels/nuclei
+
+ndim: 3
+backbone: "sam"  # TODO: set to backbone of best semi-supervised setup (model_benchmarking)
+model_type: "vit_b_em_organelles"  # TODO: set to model_type of best semi-supervised setup (model_benchmarking)
+# TODO: method flag -> fix match / mean teacher: separate_backward: True | unimatch v2: complementary_dropout: True
+complementary_dropout: True
+out_channels: 2
+boundary_transform: True
+patch_shape: [4, 375, 375]
+batch_size: 1
+n_iterations: 10000
+n_samples_train: 500
+n_samples_val: 50
+confidence_threshold: 0.7
+
+eval_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/platy/supervised/"

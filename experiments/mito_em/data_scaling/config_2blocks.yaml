@@ -1,14 +1,15 @@
-model_name : "meanteacher-sam-2blocks"
+model_name : "meanteacher-sam-2blocks"  # TODO: rename to <method>-<backbone>-<N>blocks of best semi-supervised setup (model_benchmarking)
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/supervised_2blocks/"
 raw_key: raw
 label_key: labels
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/mito_em/data_scaling"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/mito_em/data_scaling"
 
 sup_warm_up_iterations: 1000
 ndim: 3
-backbone: "sam"
-model_type: "vit_b"
+backbone: "sam"  # TODO: set to backbone of best semi-supervised setup (model_benchmarking)
+model_type: "vit_b"  # TODO: set to model_type of best semi-supervised setup (model_benchmarking)
+# TODO: method flag -> fix match / mean teacher: separate_backward: True | unimatch v2: complementary_dropout: True
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]
@@ -16,11 +17,4 @@ batch_size: 1
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 50
-confidence_threshold: 0.5
-ct_scheduler: True
-ct_increase: True
-ct_last_step: 5000
-min_ct: 0.5
-max_ct: 0.9
-ct_step: 0.05
-ct_warm_up_iterations: 0
+confidence_threshold: 0.7

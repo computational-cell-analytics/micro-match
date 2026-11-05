@@ -8,7 +8,7 @@ import torch_em.self_training as self_training
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
 from micro_match.util import get_paths, get_unet_model, get_unetr_model, get_raw_transform
-from supervised_warmup import train_supervised
+from supervised_warmup import train_supervised, train_da_supervised
 from micro_match.intensity_augmenters import get_fixmatch_intensity_augmenters
 
 
@@ -70,37 +70,42 @@ def train_fix_match(args):
         raw_transform=raw_transform,
     )
 
-    sup_train_paths = get_paths(args.sup_input_dir, "train")
-    print(f"Found {len(sup_train_paths)} supervised training blocks.")
-    sup_train_loader = get_supervised_loader(
-        data_paths=sup_train_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_train,
-        raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+    if args.sup_input_dir is not None:
+        sup_train_paths = get_paths(args.sup_input_dir, "train")
+        print(f"Found {len(sup_train_paths)} supervised training blocks.")
+        sup_train_loader = get_supervised_loader(
+            data_paths=sup_train_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_train,
+            raw_transform=raw_transform,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
 
-    sup_val_paths = get_paths(args.sup_input_dir, "val")
-    print(f"Found {len(sup_val_paths)} supervised validation blocks.")
-    sup_val_loader = get_supervised_loader(
-        data_paths=sup_val_paths,
-        raw_key=args.raw_key,
-        label_key=args.label_key,
-        ndim=args.ndim,
-        patch_shape=args.patch_shape,
-        batch_size=args.batch_size,
-        n_samples=args.n_samples_val,
-        raw_transform=raw_transform,
-        add_boundary_transform=args.boundary_transform,
-        add_distance_transform=args.distance_transform,
-        add_affinity_transform=args.affinity_transform,
-    )
+        sup_val_paths = get_paths(args.sup_input_dir, "val")
+        print(f"Found {len(sup_val_paths)} supervised validation blocks.")
+        sup_val_loader = get_supervised_loader(
+            data_paths=sup_val_paths,
+            raw_key=args.raw_key,
+            label_key=args.label_key,
+            ndim=args.ndim,
+            patch_shape=args.patch_shape,
+            batch_size=args.batch_size,
+            n_samples=args.n_samples_val,
+            raw_transform=raw_transform,
+            add_boundary_transform=args.boundary_transform,
+            add_distance_transform=args.distance_transform,
+            add_affinity_transform=args.affinity_transform,
+        )
+    else:
+        # unsupervised (domain adaptation) training: only unlabeled target data
+        sup_train_loader = None
+        sup_val_loader = None
 
     if args.backbone is not None:
         model = get_unetr_model(
@@ -116,7 +121,7 @@ def train_fix_match(args):
     else:
         model = get_unet_model(ndim=args.ndim, out_channels=args.out_channels)
         if args.checkpoint is None:
-            assert sup_train_paths is not None
+            assert sup_train_loader is not None, "Fix Match training from scratch requires supervised data"
             print("Fix Match training from scratch")
         else:
             print("Fix Match training initialized from UNET source model:", args.checkpoint)
@@ -202,12 +207,20 @@ if __name__ == "__main__":
     parser.add_argument("--model_name", type=str, help="Name of the trained model")
     parser.add_argument("--checkpoint", type=str, default=None, help="Path to source model checkpoint")
     parser.add_argument("--unsup_input_dir", type=str, help="Path to unsupervised input data directory")
-    parser.add_argument("--sup_input_dir", type=str, help="Path to supervised input data directory")
+    parser.add_argument("--sup_input_dir", type=str, default=None, help="Path to supervised input data directory")
     parser.add_argument("--raw_key", type=str, help="Dataset key for raw data")
     parser.add_argument("--label_key", type=str, help="Dataset key for labels")
     parser.add_argument("--output_dir", type=str, help="Directory where outputs will be saved")
 
+    parser.add_argument(
+        "--domain_adaptation", action="store_true", default=False, help="Enable domain adaptation"
+    )
     parser.add_argument("--sup_warm_up_iterations", type=int, default=0, help="Supervised training warm-up iterations")
+    parser.add_argument("--da_unsup_input_dir", type=str, default=None, help="Path to unsupervised input directory")
+    parser.add_argument("--da_sup_input_dir", type=str, default=None, help="Path to supervised input directory")
+    parser.add_argument("--da_raw_key", type=str, default=None, help="Dataset key for raw data")
+    parser.add_argument("--da_label_key", type=str, default=None, help="Dataset key for labels")
+
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, default=None, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
@@ -251,6 +264,7 @@ if __name__ == "__main__":
         "--separate_backward", action="store_true", default=False,
         help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
     )
+    parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 
     args = parser.parse_args()
 
@@ -259,13 +273,19 @@ if __name__ == "__main__":
 
     warmup_ckpt = f"{args.output_dir}/checkpoints/{args.model_name}-warmup/best.pt"
 
-    if args.checkpoint is None and args.sup_warm_up_iterations > 0:
+    if args.checkpoint is None and (args.domain_adaptation or args.sup_warm_up_iterations > 0):
         args.checkpoint = warmup_ckpt
 
     if args.checkpoint is not None and Path(args.checkpoint).exists():
         print(f"Warm-up checkpoint exists: {args.checkpoint}, jump directly to semi-supervised training")
 
-    elif args.sup_warm_up_iterations > 0:
+    elif args.domain_adaptation:
+        assert args.sup_warm_up_iterations > 0, "Supervised iterations must be greater than 0 for domain adaptation"
+        print(f"Start supervised training for {args.sup_warm_up_iterations} iterations...")
+        train_da_supervised(args)
+        args.checkpoint = warmup_ckpt
+
+    elif not args.domain_adaptation and args.sup_warm_up_iterations > 0:
         print(f"Start supervised warm-up training for {args.sup_warm_up_iterations} iterations...")
         train_supervised(args)
         args.checkpoint = warmup_ckpt
