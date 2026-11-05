@@ -1,4 +1,4 @@
-model_name : "unimatch-em-da-unsupervised"  # TODO: rename to <method>-<backbone>-... of best semi-supervised setup (model_benchmarking)
+model_name : "uni-matchv2-sam-da-unsupervised"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/igor/unsupervised/"
 raw_key: raw
 label_key: labels/nuclei
@@ -11,9 +11,8 @@ da_raw_key: raw
 da_label_key: labels/nuclei
 
 ndim: 3
-backbone: "sam"  # TODO: set to backbone of best semi-supervised setup (model_benchmarking)
-model_type: "vit_b_em_organelles"  # TODO: set to model_type of best semi-supervised setup (model_benchmarking)
-# TODO: method flag -> fix match / mean teacher: separate_backward: True | unimatch v2: complementary_dropout: True
+backbone: "sam"
+model_type: "vit_b"
 complementary_dropout: True
 out_channels: 2
 boundary_transform: True

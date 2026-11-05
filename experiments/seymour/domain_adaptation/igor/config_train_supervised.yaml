@@ -1,12 +1,12 @@
-model_name : "microsam-supervised"  # TODO: rename to <backbone>-supervised of best semi-supervised setup (model_benchmarking)
+model_name : "sam-supervised"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/igor/supervised/"
 raw_key: raw
 label_key: labels/nuclei
 output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/seymour/domain_adaptation/igor"
 
 ndim: 3
-backbone: "sam"  # TODO: set to backbone of best semi-supervised setup (model_benchmarking)
-model_type: "vit_b_em_organelles"  # TODO: set to model_type of best semi-supervised setup (model_benchmarking)
+backbone: "sam"
+model_type: "vit_b"
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]

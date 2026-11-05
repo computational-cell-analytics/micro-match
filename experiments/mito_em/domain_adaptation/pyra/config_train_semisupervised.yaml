@@ -1,4 +1,4 @@
-model_name : "meanteacher-em-semisupervised"  # TODO: rename to <method>-<backbone>-... of best semi-supervised setup (model_benchmarking)
+model_name : "fix-match-sam2-semisupervised"
 unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_emv2/pyra/train_data/unsupervised/"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_emv2/pyra/train_data/supervised/"
 raw_key: raw
@@ -7,13 +7,13 @@ output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/mito_
 
 sup_warm_up_iterations: 1000
 ndim: 3
-backbone: "sam"  # TODO: set to backbone of best semi-supervised setup (model_benchmarking)
-model_type: "vit_b_em_organelles"  # TODO: set to model_type of best semi-supervised setup (model_benchmarking)
-# TODO: method flag -> fix match / mean teacher: separate_backward: True | unimatch v2: complementary_dropout: True
+backbone: "sam2"
+model_type: "hvit_s"
+separate_backward: True
 out_channels: 2
 boundary_transform: True
 patch_shape: [4, 512, 512]
-batch_size: 1
+batch_size: 2
 n_iterations: 10000
 n_samples_train: 500
 n_samples_val: 50

@@ -23,7 +23,9 @@ Config layout:
 ## 1. Determine the best semi-supervised setup (per dataset)
 
 Results of the model benchmarking are CSVs in
-`/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/<dataset>/model_benchmarking/evaluation/<model_name>_test_results.csv`.
+`/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results/<dataset>/model_benchmarking/evaluation/<model_name>_test_results.csv`
+(the `output_dir` of the model_benchmarking configs). The copies in `u19382-micromatch-midl` are outdated/partial and
+`u19382-micromatch-results` only holds the supervised benchmark — do not rank from those.
 Use the `all-averaged` row. Semi-supervised models are the ones starting with `fix-match`, `mean-teacher`, `uni-matchv2`.
 
 - **cremi**: rank by `cremi_score` (**lower is better**)
@@ -31,7 +33,7 @@ Use the `all-averaged` row. Semi-supervised models are the ones starting with `f
 
 ```python
 import glob, os, pandas as pd
-B = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl"
+B = "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results"
 for ds, metric, asc in [("cremi", "cremi_score", True), ("mito_em", "msa", False), ("seymour", "msa", False)]:
     rows, incomplete = [], []
     for f in sorted(glob.glob(f"{B}/{ds}/model_benchmarking/evaluation/*_test_results.csv")):
@@ -102,7 +104,7 @@ Then submit training and evaluation (evaluation jobs wait for their training job
 |---|---|---|---|
 | `submit_data_scaling.sh` | 9 (3 datasets × 3 block sizes), `<dataset>-data-scaling-<N>blocks` | `train_{fix_match,mean_teacher,uni_matchv2}.py` by `model_name` prefix | kisski-h100, 1 day |
 | `submit_data_scaling_evaluation.sh` | 9, `eval-...` | cremi: `cremi/evaluate_cremi_model.py`; others: `evaluate_3d_model.py` | kisski A100, 4 h |
-| `submit_domain_adaptation.sh` | 40 (10 targets × 4), `<dataset>-da-<target>-<experiment>` | supervised: `train_unetr.py`; others by `model_name` prefix | kisski-h100, 1 day |
+| `submit_domain_adaptation.sh` | 40 (10 targets × 4), `<dataset>-da-<target>-<experiment>` | supervised: `train_unetr.py`; others by `model_name` prefix | kisski-h100, 2 days |
 | `submit_domain_adaptation_evaluation.sh` | 40, `eval-...` | `evaluate_3d_model.py` | kisski A100, 4 h |
 
 Options for all scripts:
