@@ -24,3 +24,4 @@ n_samples_val: 50
 confidence_threshold: 0.7
 
 eval_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/microns/supervised/"
+max_zero_fraction: 0.01
