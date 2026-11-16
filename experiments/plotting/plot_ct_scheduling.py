@@ -72,11 +72,11 @@ def _barplot_one_panel(
                 rotation=90, fontsize=FONT_SIZES["value"],
             )
 
-    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
+    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', x=0.05, y=0.97, va='top', pad=0, loc='left')
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Average Cremi Score per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
-        ax.set_ylim(0, 1.35)
+        ax.set_ylim(0, 1.45)
     elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 0.8)
@@ -131,7 +131,7 @@ def _barplot_one_panel_averaged(ax, metric_dict, dataset_name, metric):
             ax.text(bar.get_x() + bar.get_width()/2., height + std + 0.01, f'{height:.3f}',
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
-    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
+    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"], fontweight='bold', y=0.97, va='top', pad=0)
 
     if dataset_name == "cremi" and metric.lower() == "cremi_score":
         ax.set_ylabel('Average Cremi Score', fontsize=FONT_SIZES["ylabel"])

@@ -33,13 +33,13 @@ def plot_testset_results(metric_dict, dataset_name, figsize=(12, 6)):
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
     labels = [DOMAIN_ADAPTATION.get(k, k) for k in ordered_keys]
-    
+
     # Create the bar chart
     plt.figure(figsize=figsize)
-    
+
     # Use a professional color scheme
     colors = colormap_top3(values)
-    
+
     bars = plt.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
     for i, key in enumerate(ordered_keys):
@@ -50,22 +50,27 @@ def plot_testset_results(metric_dict, dataset_name, figsize=(12, 6)):
     for i, bar in enumerate(bars):
         height = bar.get_height()
         if height > 0:  # only label bars with positive height
-            plt.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
-    
+            plt.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}',
+                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+
     # Customize the chart
-    plt.title(f"MitoEM V2: Dataset {dataset_name.capitalize()}", fontsize=FONT_SIZES["title"], fontweight='bold', pad=20)
+    plt.title(
+        f"MitoEM V2: Dataset {dataset_name.capitalize()}",
+        fontsize=FONT_SIZES["title"],
+        fontweight="bold",
+        pad=20,
+    )
     plt.xlabel('Models', fontsize=FONT_SIZES["xlabel"])
 
     plt.ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
-    plt.ylim(0, 1.0)    
-    
+    plt.ylim(0, 1.0)
+
     # Add grid for better readability
     plt.grid(axis='y', alpha=0.3, linestyle='--')
-    
+
     # Rotate x-axis labels by 45 degrees
     plt.xticks(ticks=np.arange(len(labels)), labels=labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
-    
+
     legend_elements = [
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='',      label='Pre-trained/Supervised'),
         Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///',   label='MeanTeacher')
@@ -74,24 +79,23 @@ def plot_testset_results(metric_dict, dataset_name, figsize=(12, 6)):
 
     # Improve layout to prevent label cutoff
     plt.tight_layout()
-    
+
     # Adjust bottom margin to make room for rotated labels
     # plt.subplots_adjust(bottom=0.25)
 
-    save_path = f"plots/test_averages_domain_adaptation_{dataset_name}.png"
+    save_path = f"plots/domain_adaptation_results_{dataset_name}.pdf"
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     print(f"Plot saved to: {save_path}")
-    
+
     # Display the plot
     plt.show()
-
 
 
 # Example usage:
 if __name__ == "__main__":
     # Update these paths with your actual values
     dataset_name = "mito_em"
-    v2_dataset_name = [ "beta", "jurkat", "macro", "podo", "pyra", "sperm", "stem"]
+    v2_dataset_name = ["beta", "jurkat", "macro", "podo", "pyra", "sperm", "stem"]
 
     for data in v2_dataset_name:
         input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset_name}/domain_adaptation/{data}/evaluation"

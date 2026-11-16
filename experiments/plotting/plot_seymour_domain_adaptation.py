@@ -1,29 +1,18 @@
-import pandas as pd
-import matplotlib.pyplot as plt
 import os
-from glob import glob
+
 import numpy as np
+import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-from plot_util import (
-    SEMISUPERVISED,
-    NAME_MAP,
-    FONT_SIZES,
-    load_metric_from_folder,
-    colormap_top3,
-    colormap_top1,
-)
+from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
 
+# Model names as set by `model_name` in the domain_adaptation configs: (x label, hatch).
 DOMAIN_ADAPTATION = {
-    "microsam": r"$\mu$SAM-em",
-    "sam-supervised": "SAM",
-    "microsam-supervised": r"$\mu$SAM-em",
-    "unimatch-sam-semisupervised": "SAM",
-    "unimatch-em-semisupervised": r"$\mu$SAM-em",
-    "unimatch-sam-da-semisupervised": "SAM",
-    "unimatch-em-da-semisupervised": r"$\mu$SAM-em",
-    "unimatch-sam-da-unsupervised": "SAM",
-    "unimatch-em-da-unsupervised": r"$\mu$SAM-em",
+    "microsam": (r"$\mu$SAM-em", ""),
+    "sam-supervised": ("Supervised", "..."),
+    "uni-matchv2-sam-semisupervised": ("Semi-supervised", "ooo"),
+    "uni-matchv2-sam-da-semisupervised": ("SSDA", "///"),
+    "uni-matchv2-sam-da-unsupervised": ("UDA", "\\\\\\"),
 }
 
 def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
@@ -31,23 +20,13 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     ordered_keys = [k for k in DOMAIN_ADAPTATION.keys() if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
-    labels = [DOMAIN_ADAPTATION.get(k, k) for k in ordered_keys]
-    
-    # Use a professional color scheme
-    colors = colormap_top3(values)
-    
-    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    labels = [DOMAIN_ADAPTATION[k][0] for k in ordered_keys]
 
-    for i, key in enumerate(ordered_keys):
-        if "-supervised" in key:
-            bars[i].set_hatch('...')
-        elif "m-semisupervised" in key:
-            bars[i].set_hatch('ooo')
-        elif "da-semisupervised" in key:
-            bars[i].set_hatch('///')
-        elif "da-unsupervised" in key:
-            bars[i].set_hatch('\\\\\\')
-        
+    colors = colormap_top3(values)
+
+    bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    for bar, key in zip(bars, ordered_keys):
+        bar.set_hatch(DOMAIN_ADAPTATION[key][1])
 
     # Add value labels on top of each bar
     for i, bar in enumerate(bars):
