@@ -1,30 +1,19 @@
-import pandas as pd
-import matplotlib.pyplot as plt
 import os
-from glob import glob
+
 import numpy as np
+import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-from plot_util import (
-    SEMISUPERVISED,
-    NAME_MAP,
-    FONT_SIZES,
-    load_metric_from_folder,
-    colormap_top3,
-    colormap_top1,
-)
+from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
 
+# Model names as set by `model_name` in the domain_adaptation configs: (x label, hatch).
 DOMAIN_ADAPTATION = {
-    "mitonet": "MitoNet",
-    "microsam": r"$\mu$SAM-em",
-    "sam-supervised": "SAM",
-    "microsam-supervised": r"$\mu$SAM-em",
-    "meanteacher-sam-semisupervised": "SAM",
-    "meanteacher-em-semisupervised": r"$\mu$SAM-em",
-    "meanteacher-sam-da-semisupervised": "SAM",
-    "meanteacher-em-da-semisupervised": r"$\mu$SAM-em",
-    "meanteacher-sam-da-unsupervised": "SAM",
-    "meanteacher-em-da-unsupervised": r"$\mu$SAM-em",
+    "mitonet": ("MitoNet", ""),
+    "microsam": (r"$\mu$SAM-em", ""),
+    "sam2-supervised": ("Supervised", "..."),
+    "fix-match-sam2-semisupervised": ("Semi-supervised", "ooo"),
+    "fix-match-sam2-da-semisupervised": ("SSDA", "///"),
+    "fix-match-sam2-da-unsupervised": ("UDA", "\\\\\\"),
 }
 
 def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
@@ -32,30 +21,19 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     ordered_keys = [k for k in DOMAIN_ADAPTATION.keys() if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
-    labels = [DOMAIN_ADAPTATION.get(k, k) for k in ordered_keys]
-    
-    # Use a professional color scheme
-    colors = colormap_top3(values)
-    
-    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    labels = [DOMAIN_ADAPTATION[k][0] for k in ordered_keys]
 
-    for i, key in enumerate(ordered_keys):
-        if "-supervised" in key:
-            bars[i].set_hatch('...')
-        elif "m-semisupervised" in key:
-            bars[i].set_hatch('ooo')
-        elif "da-semisupervised" in key:
-            bars[i].set_hatch('///')
-        elif "da-unsupervised" in key:
-            bars[i].set_hatch('\\\\\\')
-        
+    colors = colormap_top3(values)
+
+    bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    for bar, key in zip(bars, ordered_keys):
+        bar.set_hatch(DOMAIN_ADAPTATION[key][1])
 
     # Add value labels on top of each bar
     for i, bar in enumerate(bars):
         height = bar.get_height()
-        if height > 0:  # only label bars with positive height
-            ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                    ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+        ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}',
+                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
     
     # Customize the chart
     ax.set_title(f"Dataset {dataset_name.capitalize()}", fontsize=FONT_SIZES["title"], fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
@@ -64,7 +42,7 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
     else:
         ax.set_ylabel('')
-    ax.set_ylim(0, 0.6)    
+    ax.set_ylim(0, 0.7)    
     
     # Add grid for better readability
     ax.grid(axis='y', alpha=0.3, linestyle='--')
@@ -121,8 +99,6 @@ def plot_da_results(
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
-        root, _ = os.path.splitext(save_path)
-        fig.savefig(root + ".svg", bbox_inches="tight")
 
     return fig, axes
 

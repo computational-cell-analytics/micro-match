@@ -1,4 +1,3 @@
-import os
 import matplotlib.pyplot as plt
 
 from plot_supervised import _barplot_one_panel
@@ -26,8 +25,6 @@ def plot_testset_average(
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
-        root, _ = os.path.splitext(save_path)
-        fig.savefig(root + ".svg", bbox_inches="tight")
 
 
 # ---------------- Example usage ----------------
@@ -47,5 +44,5 @@ if __name__ == "__main__":
         metric_dict,
         dataset=dataset,
         metric=metric,
-        save_path=f"plots/test_averages_supervised_{dataset}.pdf",
+        save_path=f"plots/supervised_results_{dataset}.pdf",
     )

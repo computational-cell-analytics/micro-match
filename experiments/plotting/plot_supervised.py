@@ -1,7 +1,5 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 
 from plot_util import (
     SUPERVISED,
@@ -115,8 +113,6 @@ def plot_testset_averages(
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)
-        root, _ = os.path.splitext(save_path)
-        fig.savefig(root + ".svg", bbox_inches="tight")
 
 
 # ---------------- Example usage ----------------
@@ -138,5 +134,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metrics,
-        save_path="plots/test_averages_supervised_2.pdf",
+        save_path="plots/supervised_results.pdf",
     )

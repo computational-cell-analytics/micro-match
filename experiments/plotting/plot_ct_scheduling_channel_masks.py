@@ -10,7 +10,12 @@ from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top1
 
 METHODS = {"meanteacher": "MT", "uni-matchv2": "UM"}
 BACKBONES = {"sam2": "SAM2", "dinov3": "DINOv3"}
-MASKS = {"foreground": "foreground", "foreground_boundary": "foreground and boundary"}
+MASKS = ["single", "all"]
+MASK_LABELS = {
+    "seymour": ["foreground", "foreground and boundary"],
+    "mito_em": ["foreground", "foreground and boundary"],
+    "cremi": ["z-affinity", "all affinities"],
+}
 N_REPEATS = 3
 
 FONTSIZE_EXTRA = 4
@@ -19,12 +24,14 @@ FONTSIZE_EXTRA = 4
 def _parse_key(key):
     """Parse a run name into (method, backbone, mask).
 
-    Keys look like '<method>-<backbone>[-foreground]-rep<r>', e.g. 'uni-matchv2-dinov3-foreground-rep3'.
-    Runs without the '-foreground' suffix mask foreground and boundary channels.
+    Keys look like '<method>-<backbone>[-foreground|-z]-rep<r>', e.g. 'uni-matchv2-dinov3-foreground-rep3'.
+    The '-foreground' (boundary targets) and '-z' (affinity targets) suffixes mask only the first channel ("single").
+    Runs without suffix mask all channels ("all").
     """
     name = key.rsplit("-", 1)[0]
-    mask = "foreground" if name.endswith("-foreground") else "foreground_boundary"
-    method, backbone = name.removesuffix("-foreground").rsplit("-", 1)
+    suffix = next((s for s in ("-foreground", "-z") if name.endswith(s)), None)
+    mask = "all" if suffix is None else "single"
+    method, backbone = name.removesuffix(suffix or "").rsplit("-", 1)
     return method, backbone, mask
 
 
@@ -54,7 +61,7 @@ def _barplot_one_panel(
 
     # tab20 alternates dark/light shades: MT in blue, UM in orange, light shade for DINOv3.
     cmap = plt.get_cmap("tab20")
-    labels = list(MASKS.values())
+    labels = MASK_LABELS[dataset_name]
 
     width = 0.8 / len(groups)
     for s, mask in enumerate(MASKS):
@@ -72,9 +79,12 @@ def _barplot_one_panel(
                 rotation=90, fontsize=FONT_SIZES["value"],
             )
 
-    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', x=0.05, y=0.9, pad=0, loc='left')
+    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"]+FONTSIZE_EXTRA, fontweight='bold', x=0.05, y=0.97, va='top', pad=0, loc='left')
 
-    if metric.lower() == "msa":
+    if metric.lower() == "cremi_score":
+        ax.set_ylabel('Average Cremi Score per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
+        ax.set_ylim(0, 1.4)
+    elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA per method', fontsize=FONT_SIZES["ylabel"]+FONTSIZE_EXTRA)
         ax.set_ylim(0, 0.9)
     else:
@@ -97,6 +107,8 @@ def _title(dataset_name):
         return "MitoEM:\nMitochondrion Segmentation"
     if dataset_name == "seymour":
         return "Seymour:\nNucleus Segmentation"
+    if dataset_name == "cremi":
+        return "CREMI:\nNeurite Segmentation"
     return dataset_name
 
 
@@ -111,8 +123,11 @@ def _barplot_one_panel_averaged(ax, metric_dict, dataset_name, metric):
     values = np.array([np.mean(runs[mask]) for mask in MASKS])
     stds = np.array([np.std(runs[mask]) for mask in MASKS])
 
+    # A lower CREMI score is better.
+    colors = colormap_top1(values, descending=metric.lower() != "cremi_score")
     bars = ax.bar(
-        np.arange(len(values)), values, yerr=stds, capsize=3, color=colormap_top1(values),
+        # Width 0.38 gives the same physical bar width as in plot_data_scaling.py.
+        np.arange(len(values)), values, width=0.38, yerr=stds, capsize=3, color=colors,
         alpha=0.8, edgecolor='black', linewidth=0.5,
     )
     for bar, std in zip(bars, stds):
@@ -120,22 +135,25 @@ def _barplot_one_panel_averaged(ax, metric_dict, dataset_name, metric):
         ax.text(bar.get_x() + bar.get_width()/2., height + std + 0.01, f'{height:.3f}',
                 ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
-    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
+    ax.set_title(_title(dataset_name), fontsize=FONT_SIZES["title"], fontweight='bold', y=0.97, va='top', pad=0)
 
-    if metric.lower() == "msa":
+    if metric.lower() == "cremi_score":
+        ax.set_ylabel('Average Cremi Score', fontsize=FONT_SIZES["ylabel"])
+        ax.set_ylim(0, 1.2)
+    elif metric.lower() == "msa":
         ax.set_ylabel('Average mSA', fontsize=FONT_SIZES["ylabel"])
-        ax.set_ylim(0, 0.75)
+        ax.set_ylim(0, 0.85)
     else:
         ax.set_ylabel(metric, fontsize=FONT_SIZES["ylabel"])
 
     ax.grid(axis='y', alpha=0.3, linestyle='--')
     ax.set_xlim(-0.5, len(MASKS) - 0.5)
     ax.set_xticks(np.arange(len(MASKS)))
-    ax.set_xticklabels(list(MASKS.values()), rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    ax.set_xticklabels(MASK_LABELS[dataset_name], rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
 
 
 def plot_ct_scheduling_averaged(metric_dicts, datasets, metrics, save_path=None):
-    fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(10, 5))
+    fig, axes = plt.subplots(nrows=1, ncols=len(datasets), figsize=(12, 5))
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metric_dicts, datasets, metrics)):
         _barplot_one_panel_averaged(axes[idx], metric_dict, dataset_name=dataset, metric=metric)
@@ -158,8 +176,8 @@ def plot_ct_scheduling(
 ):
 
     fig, axes = plt.subplots(
-        nrows=1, ncols=2,
-        figsize=(15, 7),
+        nrows=1, ncols=len(datasets),
+        figsize=(22, 7),
     )
 
     for idx, (stats, dataset, metric) in enumerate(zip(stats_dicts, datasets, metrics)):
@@ -168,7 +186,7 @@ def plot_ct_scheduling(
             stats,
             dataset_name=dataset,
             metric=metric,
-            show_legend=(idx == 1),
+            show_legend=(idx == len(datasets) - 1),
         )
 
     fig.tight_layout()
@@ -185,8 +203,8 @@ if __name__ == "__main__":
     parser.add_argument("--averaged", action="store_true", help="Average over all methods and backbones.")
     args = parser.parse_args()
 
-    datasets = ["mito_em", "seymour"]
-    metrics = ["msa", "msa"]
+    datasets = ["seymour", "mito_em", "cremi"]
+    metrics = ["msa", "msa", "cremi_score"]
     save_path = "plots/ct_scheduling_channel_masks_results.pdf"
 
     metric_dicts = []
