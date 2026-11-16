@@ -90,9 +90,9 @@ def export_average_results(all_scores, args):
         avg_scores[key] = float(np.mean(values))
 
     if "#pred" in all_scores[0]:
-        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+        avg_scores["#pred"] = sum(score["#pred"] for score in all_scores)
     if "#actual" in all_scores[0]:
-        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
+        avg_scores["#actual"] = sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -115,8 +115,11 @@ def evaluate_model(args):
         labels = f[args.label_key][:]
 
         # Load existing results and skip prediction/segmentation
-        pred_ext = "n5" if "mito_em" in args.output_dir else "h5"
-        with open_file(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.{pred_ext}") as f:
+        # mitonet_segmentation.py writes .h5, older mito_em predictions were stored as .n5
+        pred_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5"
+        if not os.path.exists(pred_path):
+            pred_path = pred_path[:-len(".h5")] + ".n5"
+        with open_file(pred_path, "r") as f:
             seg = f["seg"][:]
 
         # filter segmenation with object min size

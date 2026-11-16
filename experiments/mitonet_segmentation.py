@@ -1,11 +1,20 @@
-import numpy as np
-import configargparse
+"""Zero-shot 3D mitochondria segmentation with MitoNet (empanada) on the test split of a domain adaptation target.
+
+Runs empanada's 3D stack inference along xy. The result is stored at
+<output_dir>/evaluation/predictions/<model_name>/<ds_name>.h5, which is where mitonet_evaluation.py reads it from.
+
+Needs an environment with empanada-napari (mitonet_env); micro_match is not imported, because it requires torch_em.
+"""
 import os
-import yaml
-from skimage.transform import rescale, resize
-from empanada_napari.inference import Engine3d
+from glob import glob
+
+import configargparse
 import h5py
-from micro_match.util import open_file, get_paths
+import numpy as np
+import yaml
+from empanada_napari.inference import Engine3d
+from skimage.segmentation import relabel_sequential
+from skimage.transform import rescale, resize
 
 
 def get_empanada_config():
@@ -58,6 +67,11 @@ def get_empanada_config():
     return yaml.safe_load(yaml_str)
 
 
+def get_paths(input_dir, split):
+    """Collect the .h5 blocks of the given data split (same as micro_match.util.get_paths for .h5 data)."""
+    return sorted(glob(os.path.join(input_dir, split, "*.h5")))
+
+
 def adjust_size(input_volume, scale=None, is_segmentation=False, orig_shape=None):
 
     if orig_shape is None:
@@ -90,30 +104,37 @@ def segment_mitochondria(raw, args=None) -> dict:
     stack, trackers = engine.infer_on_axis(volume=volume, axis_name="xy")  # {'xy': 0, 'xz': 1, 'yz': 2}
 
     if args.scaler is not None:
-        stack = adjust_size(stack, args.scaler, is_segmentation=False, orig_shape=original_shape)
+        # nearest-neighbor resize, interpolating would mix instance ids
+        stack = adjust_size(stack, args.scaler, is_segmentation=True, orig_shape=original_shape)
 
-    seg = stack.astype(np.uint8)
-
-    return seg
+    # stack holds panoptic labels (class_id * label_divisor + instance_id) as uint32. Relabel to 1..N and keep a wide
+    # dtype: casting to uint8 wrapped the ids modulo 256, merging instances and turning some into background.
+    seg, _, _ = relabel_sequential(stack)
+    return seg.astype(np.uint32)
 
 
 def main(args):
     test_paths = get_paths(args.sup_input_dir, "test")
+    export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
+    os.makedirs(export_path, exist_ok=True)
 
     for path in test_paths:
-        print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
-        f = open_file(path)
+        output_path = f"{export_path}/{ds_name}.h5"
+        if os.path.exists(output_path):
+            print("Segmentation exists already, skipping:", output_path)
+            continue
 
-        raw = f[args.raw_key][:]
+        print("Processing:", path)
+        with h5py.File(path, "r") as f:
+            raw = f[args.raw_key][:]
 
         seg = segment_mitochondria(raw, args=args)
+        print(f"Found {int(seg.max())} mitochondria in {ds_name}")
 
         # store prediction/segmentation for later
-        export_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}"
-        os.makedirs(export_path, exist_ok=True)
-        with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'w') as f_out:
-            f_out.create_dataset("seg", data=seg, compression='gzip')
+        with h5py.File(output_path, "w") as f_out:
+            f_out.create_dataset("seg", data=seg, compression="gzip")
 
 
 if __name__ == "__main__":
