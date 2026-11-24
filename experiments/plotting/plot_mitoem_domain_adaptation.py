@@ -2,7 +2,6 @@ import os
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 
 from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
 
@@ -16,18 +15,26 @@ DOMAIN_ADAPTATION = {
     "fix-match-sam2-da-unsupervised": ("UDA", "\\\\\\"),
 }
 
-def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
+# Same as above, plus the UniMatch v2 runs appended on the right.
+DOMAIN_ADAPTATION_EXTENDED = {
+    **DOMAIN_ADAPTATION,
+    "uni-matchv2-sam2-semisupervised": ("Semi-supervised (UM)", "ooo"),
+    "uni-matchv2-sam2-da-semisupervised": ("SSDA (UM)", "///"),
+    "uni-matchv2-sam2-da-unsupervised": ("UDA (UM)", "\\\\\\"),
+}
 
-    ordered_keys = [k for k in DOMAIN_ADAPTATION.keys() if k in metric_dict]
+def _barplot_one_panel(ax, metric_dict, dataset_name, models, show_ylabel=True):
+
+    ordered_keys = [k for k in models.keys() if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
-    labels = [DOMAIN_ADAPTATION[k][0] for k in ordered_keys]
+    labels = [models[k][0] for k in ordered_keys]
 
     colors = colormap_top3(values)
 
     bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
     for bar, key in zip(bars, ordered_keys):
-        bar.set_hatch(DOMAIN_ADAPTATION[key][1])
+        bar.set_hatch(models[key][1])
 
     # Add value labels on top of each bar
     for i, bar in enumerate(bars):
@@ -51,26 +58,19 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     ax.set_xticks(ticks=np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
     
-    if dataset_name == "macro":
-        legend_elements = [
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Zero-shot'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-        ]
-        ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
 
 
 def plot_da_results(
         metric_dicts, 
         datasets, 
         save_path=None,
+        models=DOMAIN_ADAPTATION,
+        figsize=(14, 10),
     ):
 
     fig, axes = plt.subplots(
         nrows=2, ncols=3,
-        figsize=(14, 10),
+        figsize=figsize,
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
@@ -81,19 +81,10 @@ def plot_da_results(
             ax_sup, 
             metric_dict,
             dataset_name=dataset,
+            models=models,
             show_ylabel=(col == 0),
         )
 
-    # legend_elements = [
-    #     Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Pre-trained'),
-    #     Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-    #     Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-    #     Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-    #     Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-    # ]
-    # ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
-    # fig.legend(handles=legend_elements, loc='lower center', fontsize=FONT_SIZES["legend"])
-    # plt.tight_layout(rect=[0, 0.1, 1, 0.95])
     fig.tight_layout()
     plt.show()
 
@@ -124,4 +115,11 @@ if __name__ == "__main__":
         metric_dicts,
         datasets=v2_dataset_names,
         save_path="plots/domain_adaptation_mito.pdf"
+    )
+    plot_da_results(
+        metric_dicts,
+        datasets=v2_dataset_names,
+        save_path="plots/domain_adaptation_mito_extended.pdf",
+        models=DOMAIN_ADAPTATION_EXTENDED,
+        figsize=(18, 10),
     )

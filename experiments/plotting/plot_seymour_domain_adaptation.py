@@ -2,7 +2,6 @@ import os
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 
 from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
 
@@ -55,15 +54,6 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     ax.set_xticks(ticks=np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
     
-    if dataset_name == "microns":
-        legend_elements = [
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Zero-shot'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-        ]
-        ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
 
 
 def plot_da_results(
@@ -72,9 +62,11 @@ def plot_da_results(
         save_path=None,
     ):
 
+    nrows = (len(datasets) + 1) // 2
     fig, axes = plt.subplots(
-        nrows=2, ncols=2,
-        figsize=(10, 10),
+        nrows=nrows, ncols=2,
+        figsize=(10, 5 * nrows),
+        squeeze=False,
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
@@ -119,5 +111,10 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="plots/domain_adaptation_all_nuclei.pdf"
+        save_path="plots/domain_adaptation_nuclei_extended.pdf"
+    )
+    plot_da_results(
+        metric_dicts[:2],
+        datasets=v2_dataset_names[:2],
+        save_path="plots/domain_adaptation_nuclei.pdf"
     )

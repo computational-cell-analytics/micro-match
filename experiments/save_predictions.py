@@ -65,21 +65,18 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
 
     input_path = "/Users/marei/git-repositories/micro-match/experiments"
 
-    raw_path = f"/Users/marei/fruit-fly-data/micro-match/data/{dataset}/test/{file_name}.h5"
+    ext = "n5" if dataset == "mito_em" else "h5"
+    raw_path = f"/Users/marei/fruit-fly-data/micro-match/data/{dataset}/test/{file_name}.{ext}"
+    crop = np.s_[:64, :512, :512] if dataset == "mito_em" else np.s_[:]
     label_key = {"cremi": "labels/neurons", "seymour": "labels/nuclei"}.get(dataset, "labels")
 
     has_raw = os.path.exists(raw_path)
     if has_raw:
         with open_file(raw_path) as f:
-            raw = f['raw'][:]
-            labels = f[label_key][:]
+            raw = f['raw'][crop]
+            labels = f[label_key][crop]
     else:
         print(f"No raw data found at {raw_path}, showing predictions only.")
-
-    # For mito_em dataset, only use the first 64 z-slices and 512x512 spatial crop
-    if has_raw and dataset == "mito_em":
-        raw = raw[:64, :512, :512]
-        labels = labels[:64, :512, :512]
     if has_raw and z_slice is not None:  # save as .png
         napari.utils.io.imsave(
             f"{output_path}/raw_{file_name}_z{z_slice}.png",
@@ -101,20 +98,20 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
             v.add_labels(labels, name='labels')
 
     pred_dir = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions"
+    # mito_em predictions are stored already cropped and contain only "seg"
+    if dataset == "mito_em":
+        pred_dir += "/cropped"
     for model in models:
         # cremi predictions are stored in an extra "test" subfolder
         sub = "test/" if dataset == "cremi" else ""
         f_pred = open_file(f"{pred_dir}/{model}/{sub}{file_name}.h5")
-        pred = f_pred['pred'][:]
+        pred = f_pred['pred'][:] if 'pred' in f_pred else None
         seg = f_pred['seg'][:]
 
-        # Apply same crop for mito_em dataset
-        if dataset == "mito_em":
-            pred = pred[:, :64, :512, :512]
-            seg = seg[:64, :512, :512]
-
         if z_slice is not None:  # save as .png
-            if dataset == "cremi":
+            if pred is None:
+                pass
+            elif dataset == "cremi":
                 pred_z_slice = pred[0, z_slice, :, :]
                 pred_y_slice = pred[1, z_slice, :, :]
                 pred_x_slice = pred[2, z_slice, :, :]
@@ -161,7 +158,7 @@ if __name__ == "__main__":
     # file_name = "data_block_27"  # test blocks: 15, 19, 20, 27
     dataset = "mito_em"
     models = ["unet-from-scratch", "sam2", "fix-match-sam2"]
-    file_name = "human_test.h5"
+    file_name = "human_test"  # test volumes: human_test, rat_test
     # dataset = "cremi"
     # models = ["unet-from-scratch", "microsam-em", "uni-matchv2-microsam-em"]
     # file_name = "cremi_C_27_test" # z-slice 12 / 53 # test volumes: cremi_{A,B,C}_27_test
