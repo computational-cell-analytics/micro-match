@@ -12,3 +12,4 @@ boundary_transform: True
 patch_shape: [4, 512, 512]
 batch_size: 1
 n_iterations: 10000
+max_zero_fraction: 0.01

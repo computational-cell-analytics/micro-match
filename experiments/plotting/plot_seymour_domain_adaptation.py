@@ -8,6 +8,7 @@ from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
 
 # Model names as set by `model_name` in the domain_adaptation configs: (x label, hatch).
 DOMAIN_ADAPTATION = {
+    "nucleonet": ("NucleoNet", ""),
     "microsam": (r"$\mu$SAM-em", ""),
     "sam-supervised": ("Supervised", "..."),
     "uni-matchv2-sam-semisupervised": ("Semi-supervised", "ooo"),

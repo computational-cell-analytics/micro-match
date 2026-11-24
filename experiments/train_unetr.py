@@ -54,6 +54,7 @@ def train_supervised_unetr(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     sup_val_paths = get_paths(args.sup_input_dir, "val")
@@ -70,6 +71,7 @@ def train_supervised_unetr(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     model = get_unetr_model(
@@ -124,6 +126,11 @@ if __name__ == "__main__":
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
+    parser.add_argument(
+        "--max_zero_fraction", type=float, default=None,
+        help="Reject training patches with a z-slice whose fraction of zero-valued raw pixels exceeds this "
+             "(e.g. missing sections in microns). Disabled by default.",
+    )
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
 
     args = parser.parse_args()

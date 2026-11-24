@@ -54,6 +54,7 @@ def train_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     val_loader = get_supervised_loader(
@@ -68,6 +69,7 @@ def train_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     if args.backbone is not None:
@@ -146,6 +148,7 @@ def train_da_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     val_loader = get_supervised_loader(
@@ -160,6 +163,7 @@ def train_da_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     if args.backbone is not None:
