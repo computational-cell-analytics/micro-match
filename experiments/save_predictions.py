@@ -65,25 +65,22 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
 
     input_path = "/Users/marei/git-repositories/micro-match/experiments"
 
-    if dataset != "seymour":
-        raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/test/{file_name}.n5"
+    raw_path = f"/Users/marei/fruit-fly-data/micro-match/data/{dataset}/test/{file_name}.h5"
+    label_key = {"cremi": "labels/neurons", "seymour": "labels/nuclei"}.get(dataset, "labels")
+
+    has_raw = os.path.exists(raw_path)
+    if has_raw:
         with open_file(raw_path) as f:
             raw = f['raw'][:]
-            labels = f['labels/neurons'][:]
+            labels = f[label_key][:]
     else:
-        raw_path = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{models[0]}/{file_name}.h5"
-        with open_file(raw_path) as f:
-            raw = f['raw'][:]
-            labels = f['labels'][:] 
+        print(f"No raw data found at {raw_path}, showing predictions only.")
 
     # For mito_em dataset, only use the first 64 z-slices and 512x512 spatial crop
-    if dataset == "mito_em":
+    if has_raw and dataset == "mito_em":
         raw = raw[:64, :512, :512]
         labels = labels[:64, :512, :512]
-    elif dataset == "cremi":
-        raw = raw[:, :, :]
-        labels = labels[:, :, :]
-    if z_slice is not None:  # save as .png
+    if has_raw and z_slice is not None:  # save as .png
         napari.utils.io.imsave(
             f"{output_path}/raw_{file_name}_z{z_slice}.png",
             _to_uint8_for_png(raw[z_slice]),
@@ -99,13 +96,15 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
 
     if visualize:
         v = napari.Viewer()
-        v.add_image(raw, name='raw')
-        v.add_image(labels, name='labels')
+        if has_raw:
+            v.add_image(raw, name='raw')
+            v.add_labels(labels, name='labels')
 
+    pred_dir = f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions"
     for model in models:
-        f_pred = open_file(
-            f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5"
-        )
+        # cremi predictions are stored in an extra "test" subfolder
+        sub = "test/" if dataset == "cremi" else ""
+        f_pred = open_file(f"{pred_dir}/{model}/{sub}{file_name}.h5")
         pred = f_pred['pred'][:]
         seg = f_pred['seg'][:]
 
@@ -113,8 +112,6 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
         if dataset == "mito_em":
             pred = pred[:, :64, :512, :512]
             seg = seg[:64, :512, :512]
-        elif dataset == "cremi":
-            seg = seg[:, :, :]
 
         if z_slice is not None:  # save as .png
             if dataset == "cremi":
@@ -147,22 +144,27 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
             seg_slice = seg[z_slice]
             napari.utils.io.imsave(f"{output_path}/{model}_{file_name}_z{z_slice}_seg.png", _labels_to_rgb(seg_slice))
         if visualize:
+            if has_raw:
+                v.add_image(raw, name=f"raw_{model}")
             v.add_labels(seg, name=model)
 
     if visualize:
+        # one grid tile per model; with raw, each tile overlays the segmentation on its own raw copy
+        v.grid.enabled = True
+        v.grid.stride = 2 if has_raw else 1
         napari.run()
 
 
 if __name__ == "__main__":
     # dataset = "seymour"
-    # models = ["unet-from-scratch", "unetr-microsam-em", "micromatch-em"]
-    # dataset = "mito_em"
-    # models = ["unet-from-scratch", "unetr-sam", "mean-teacher-unetr-sam"]
-    dataset = "cremi"
-    # models = ["unet-from-scratch", "unetr-sam", "mean-teacher-unetr-sam"]
-    models = ["mean-teacher-unetr-sam"]
-
-    file_name = "cremi_C_27_test"
+    # models = ["unet-from-scratch", "sam", "uni-matchv2-sam"]
+    # file_name = "data_block_27"  # test blocks: 15, 19, 20, 27
+    dataset = "mito_em"
+    models = ["unet-from-scratch", "sam2", "fix-match-sam2"]
+    file_name = "human_test.h5"
+    # dataset = "cremi"
+    # models = ["unet-from-scratch", "microsam-em", "uni-matchv2-microsam-em"]
+    # file_name = "cremi_C_27_test" # z-slice 12 / 53 # test volumes: cremi_{A,B,C}_27_test
     z_slice = None
     visualize = True
     output_path = f"/Users/marei/git-repositories/micro-match/experiments/plotting/predictions/{dataset}"
