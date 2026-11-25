@@ -2,7 +2,7 @@ model_name : "microsam-lm"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/supervised/"
 raw_key: raw
 label_key: labels
-output_dir: "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results/mito_em/model_benchmarking"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/mito_em/model_benchmarking"
 
 ndim: 3
 backbone: "sam"

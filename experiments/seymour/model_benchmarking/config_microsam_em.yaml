@@ -2,7 +2,7 @@ model_name : "microsam-em"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised/"
 raw_key: raw
 label_key: labels/nuclei
-output_dir: "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results/seymour/model_benchmarking"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/seymour/model_benchmarking"
 
 ndim: 3
 backbone: "sam"
