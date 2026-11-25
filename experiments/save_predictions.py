@@ -106,18 +106,21 @@ def view_more_models(file_name, dataset, models, z_slice=None, output_path=None,
         f_pred = open_file(
             f"{input_path}/{dataset}/model_benchmarking/evaluation/predictions/{model}/{file_name}.h5"
         )
-        pred = f_pred['pred'][:]
+        pred = f_pred['pred'][:] if 'pred' in f_pred else None
         seg = f_pred['seg'][:]
 
         # Apply same crop for mito_em dataset
         if dataset == "mito_em":
-            pred = pred[:, :64, :512, :512]
+            if pred is not None:
+                pred = pred[:, :64, :512, :512]
             seg = seg[:64, :512, :512]
         elif dataset == "cremi":
             seg = seg[:, :, :]
 
         if z_slice is not None:  # save as .png
-            if dataset == "cremi":
+            if pred is None:
+                pass
+            elif dataset == "cremi":
                 pred_z_slice = pred[0, z_slice, :, :]
                 pred_y_slice = pred[1, z_slice, :, :]
                 pred_x_slice = pred[2, z_slice, :, :]
