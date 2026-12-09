@@ -3,14 +3,14 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top3
+from plot_util import FONT_SIZES, PAPER_FIG_WIDTH, load_metric_from_folder, colormap_top3
 
 # Model names as set by `model_name` in the domain_adaptation configs: (x label, hatch).
 DOMAIN_ADAPTATION = {
     "nucleonet": ("NucleoNet", ""),
     "microsam": (r"$\mu$SAM-em", ""),
     "sam-supervised": ("Supervised", "..."),
-    "uni-matchv2-sam-semisupervised": ("Semi-supervised", "ooo"),
+    "uni-matchv2-sam-semisupervised": ("SSL", "ooo"),
     "uni-matchv2-sam-da-semisupervised": ("SSDA", "///"),
     "uni-matchv2-sam-da-unsupervised": ("UDA", "\\\\\\"),
 }
@@ -22,17 +22,20 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     values = np.array(values, dtype=float)
     labels = [DOMAIN_ADAPTATION[k][0] for k in ordered_keys]
 
-    colors = colormap_top3(values)
+    # muSAM-em was trained on Platynereis, so it is greyed out and excluded from the ranking there.
+    is_greyed = np.array([dataset_name == "platy" and k == "microsam" for k in ordered_keys])
+    colors = colormap_top3(np.where(is_greyed, -np.inf, values))
 
     bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
-    for bar, key in zip(bars, ordered_keys):
-        bar.set_hatch(DOMAIN_ADAPTATION[key][1])
 
     # Add value labels on top of each bar
-    for i, bar in enumerate(bars):
+    for bar, greyed in zip(bars, is_greyed):
+        if greyed:
+            bar.set_alpha(0.3)
         height = bar.get_height()
         ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold',
+                color="grey" if greyed else "black")
     
     # Customize the chart
     if dataset_name == "fafb":
@@ -45,7 +48,7 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
     else:
         ax.set_ylabel('')
-    ax.set_ylim(0, 0.95)    
+    ax.set_ylim(0, 1.0)    
     
     # Add grid for better readability
     ax.grid(axis='y', alpha=0.3, linestyle='--')
@@ -53,6 +56,9 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(ticks=np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    for label, greyed in zip(ax.get_xticklabels(), is_greyed):
+        if greyed:
+            label.set_color("grey")
     
 
 
@@ -60,18 +66,22 @@ def plot_da_results(
         metric_dicts, 
         datasets, 
         save_path=None,
+        latex_width=1.0,
+        ncols=2,
+        height=None,
     ):
 
-    nrows = (len(datasets) + 1) // 2
+    nrows = (len(datasets) + ncols - 1) // ncols
+    width = PAPER_FIG_WIDTH * latex_width
     fig, axes = plt.subplots(
-        nrows=nrows, ncols=2,
-        figsize=(10, 5 * nrows),
+        nrows=nrows, ncols=ncols,
+        figsize=(width, height or width / ncols * nrows),
         squeeze=False,
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
-        row = idx // 2
-        col = idx % 2
+        row = idx // ncols
+        col = idx % ncols
         ax_sup = axes[row, col]
         _barplot_one_panel(
             ax_sup, 
@@ -79,6 +89,9 @@ def plot_da_results(
             dataset_name=dataset,
             show_ylabel=(col == 0),
         )
+        # x labels are the same in all panels, so only the bottom row shows them.
+        if row < nrows - 1:
+            ax_sup.tick_params(labelbottom=False)
 
     fig.tight_layout()
     plt.show()
@@ -111,10 +124,8 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="plots/domain_adaptation_nuclei_extended.pdf"
-    )
-    plot_da_results(
-        metric_dicts[:2],
-        datasets=v2_dataset_names[:2],
-        save_path="plots/domain_adaptation_nuclei.pdf"
+        save_path="plots/domain_adaptation_nuclei.pdf",
+        latex_width=0.64,
+        # Gives the panels the same shape as in domain_adaptation_mito.
+        height=6.6,
     )

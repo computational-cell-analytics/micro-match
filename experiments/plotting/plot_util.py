@@ -55,6 +55,10 @@ FONT_SIZES = {
     "suptitle"   : 16,   # figure‑wide title (if you use plt.suptitle)
 }
 
+# Figure width (inches) for a figure included with width=\linewidth in the paper.
+# Use PAPER_FIG_WIDTH * <latex width fraction> as figure width, so the printed font sizes match across figures.
+PAPER_FIG_WIDTH = 12
+
 def load_metric_from_folder(
     input_dir,
     metric="msa",

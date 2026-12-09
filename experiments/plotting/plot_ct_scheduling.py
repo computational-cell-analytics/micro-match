@@ -6,14 +6,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top1
+from plot_util import FONT_SIZES, PAPER_FIG_WIDTH, load_metric_from_folder, colormap_top1
 
 METHODS = {"meanteacher": "MT", "uni-matchv2": "UM"}
 BACKBONES = {"sam2": "SAM2", "dinov3": "DINOv3"}
 N_SCHEDULES = 6
 N_REPEATS = 3
 
-FONTSIZE_EXTRA = 4
+FONTSIZE_EXTRA = 0
 
 
 def _parse_key(key):
@@ -149,7 +149,7 @@ def _barplot_one_panel_averaged(ax, metric_dict, dataset_name, metric):
 
 
 def plot_ct_scheduling_averaged(metric_dicts, datasets, metrics, save_path=None):
-    fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(10, 5))
+    fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(PAPER_FIG_WIDTH, 6))
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metric_dicts, datasets, metrics)):
         _barplot_one_panel_averaged(axes[idx], metric_dict, dataset_name=dataset, metric=metric)
@@ -173,7 +173,7 @@ def plot_ct_scheduling(
 
     fig, axes = plt.subplots(
         nrows=1, ncols=2,
-        figsize=(15, 7),
+        figsize=(PAPER_FIG_WIDTH, 5.6),
     )
 
     for idx, (stats, dataset, metric) in enumerate(zip(stats_dicts, datasets, metrics)):

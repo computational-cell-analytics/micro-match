@@ -128,7 +128,7 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, metric):
 
 
 def plot_testset_averages(metrics_dicts, datasets, metrics, save_path=None):
-    fig, axes = plt.subplots(nrows=3, ncols=1, figsize=(12 * LATEX_WIDTH_SCALE, 18 * LATEX_WIDTH_SCALE))
+    fig, axes = plt.subplots(nrows=3, ncols=1, figsize=(12 * LATEX_WIDTH_SCALE, 17.4 * LATEX_WIDTH_SCALE))
 
     for ax, metric_dict, dataset, metric in zip(axes, metrics_dicts, datasets, metrics):
         _barplot_one_panel(ax, metric_dict, dataset_name=dataset, metric=metric)
@@ -137,9 +137,10 @@ def plot_testset_averages(metrics_dicts, datasets, metrics, save_path=None):
         Patch(facecolor="#d9d9d9", edgecolor="black", hatch=hatch, label=label)
         for label, hatch in METHODS.values()
     ]
-    fig.legend(handles=legend_elements, loc="lower center", ncol=len(legend_elements),
-               fontsize=FONT_SIZES["legend"] + 2)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    # Anchor the legend to the top axes, so it is centred over the plot box and not over the whole figure.
+    axes[0].legend(handles=legend_elements, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=len(legend_elements),
+                   fontsize=FONT_SIZES["legend"] + 2)
+    fig.tight_layout()
 
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight", dpi=300)

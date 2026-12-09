@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top1
+from plot_util import FONT_SIZES, PAPER_FIG_WIDTH, load_metric_from_folder, colormap_top1
 
 METHODS = {"meanteacher": "MT", "uni-matchv2": "UM"}
 BACKBONES = {"sam2": "SAM2", "dinov3": "DINOv3"}
@@ -153,7 +153,7 @@ def _barplot_one_panel_averaged(ax, metric_dict, dataset_name, metric):
 
 
 def plot_ct_scheduling_averaged(metric_dicts, datasets, metrics, save_path=None):
-    fig, axes = plt.subplots(nrows=1, ncols=len(datasets), figsize=(12, 5))
+    fig, axes = plt.subplots(nrows=1, ncols=len(datasets), figsize=(PAPER_FIG_WIDTH, 6))
 
     for idx, (metric_dict, dataset, metric) in enumerate(zip(metric_dicts, datasets, metrics)):
         _barplot_one_panel_averaged(axes[idx], metric_dict, dataset_name=dataset, metric=metric)
@@ -177,7 +177,7 @@ def plot_ct_scheduling(
 
     fig, axes = plt.subplots(
         nrows=1, ncols=len(datasets),
-        figsize=(22, 7),
+        figsize=(22 * len(datasets) / 3, 7),
     )
 
     for idx, (stats, dataset, metric) in enumerate(zip(stats_dicts, datasets, metrics)):
@@ -215,6 +215,10 @@ if __name__ == "__main__":
 
     if args.averaged:
         plot_ct_scheduling_averaged(metric_dicts, datasets, metrics, save_path=save_path)
+        plot_ct_scheduling_averaged(
+            metric_dicts[1:], datasets[1:], metrics[1:],
+            save_path=save_path.replace(".pdf", "_mito_em_cremi.pdf"),
+        )
     else:
         stats_dicts = [_aggregate(metric_dict) for metric_dict in metric_dicts]
         for dataset, stats in zip(datasets, stats_dicts):
@@ -222,3 +226,7 @@ if __name__ == "__main__":
             for (method, backbone, mask), (mean, std) in sorted(stats.items()):
                 print(f"  {method:12s} {backbone:7s} {mask}: {mean:.3f} ± {std:.3f}")
         plot_ct_scheduling(stats_dicts, datasets, metrics, save_path=save_path)
+        plot_ct_scheduling(
+            stats_dicts[1:], datasets[1:], metrics[1:],
+            save_path=save_path.replace(".pdf", "_mito_em_cremi.pdf"),
+        )
