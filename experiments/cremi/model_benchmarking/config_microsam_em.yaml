@@ -2,7 +2,7 @@ model_name : "microsam-em"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
-output_dir: "/mnt/vast-kisski/projects/kisski_vfm_pape/u32848/micro_match/results/cremi/model_benchmarking"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/cremi/model_benchmarking"
 
 ndim: 3
 backbone: "sam"
