@@ -1,18 +1,18 @@
-import z5py
 from glob import glob
 import numpy as np
 import pandas as pd
 import skimage
+from micro_match.util import open_file
 
 
 def main():
-    data_paths = glob("/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/*.n5")
+    data_paths = glob("/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/*.n5")
 
     mito_sizes = []
 
     for path in data_paths:
         print(path)
-        f = z5py.File(path, "r")
+        f = open_file(path)
         labels = f["labels"]
 
         regionprops = skimage.measure.regionprops(labels[:])

@@ -1,9 +1,10 @@
 import z5py
+from micro_match.util import open_file
 
 
 def train_val_split(input_dir, samples):
     for sample in samples:
-        f = z5py.File(f"{input_dir}/{sample}_train.n5", "r")
+        f = open_file(f"{input_dir}/{sample}_train.n5")
         raw = f["raw"]
         labels = f["labels"]
 
@@ -59,6 +60,6 @@ def train_val_split(input_dir, samples):
 
 if __name__ == "__main__":
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em"
     samples = ["human", "rat"]
     train_val_split(input_dir, samples)

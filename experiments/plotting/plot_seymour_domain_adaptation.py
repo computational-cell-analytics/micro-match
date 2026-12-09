@@ -1,29 +1,18 @@
-import pandas as pd
-import matplotlib.pyplot as plt
 import os
-from glob import glob
+
 import numpy as np
-from matplotlib.patches import Patch
+import matplotlib.pyplot as plt
 
-from plot_util import (
-    SEMISUPERVISED,
-    NAME_MAP,
-    FONT_SIZES,
-    load_metric_from_folder,
-    colormap_top3,
-    colormap_top1,
-)
+from plot_util import FONT_SIZES, PAPER_FIG_WIDTH, load_metric_from_folder, colormap_top3
 
+# Model names as set by `model_name` in the domain_adaptation configs: (x label, hatch).
 DOMAIN_ADAPTATION = {
-    "microsam": r"$\mu$SAM-em",
-    "sam-supervised": "SAM",
-    "microsam-supervised": r"$\mu$SAM-em",
-    "unimatch-sam-semisupervised": "SAM",
-    "unimatch-em-semisupervised": r"$\mu$SAM-em",
-    "unimatch-sam-da-semisupervised": "SAM",
-    "unimatch-em-da-semisupervised": r"$\mu$SAM-em",
-    "unimatch-sam-da-unsupervised": "SAM",
-    "unimatch-em-da-unsupervised": r"$\mu$SAM-em",
+    "nucleonet": ("NucleoNet", ""),
+    "microsam": (r"$\mu$SAM-em", ""),
+    "sam-supervised": ("Supervised", "..."),
+    "uni-matchv2-sam-semisupervised": ("SSL", "ooo"),
+    "uni-matchv2-sam-da-semisupervised": ("SSDA", "///"),
+    "uni-matchv2-sam-da-unsupervised": ("UDA", "\\\\\\"),
 }
 
 def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
@@ -31,29 +20,22 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     ordered_keys = [k for k in DOMAIN_ADAPTATION.keys() if k in metric_dict]
     values = [metric_dict[k] for k in ordered_keys]
     values = np.array(values, dtype=float)
-    labels = [DOMAIN_ADAPTATION.get(k, k) for k in ordered_keys]
-    
-    # Use a professional color scheme
-    colors = colormap_top3(values)
-    
-    bars = ax.bar([k for k in ordered_keys], [k for k in values], color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+    labels = [DOMAIN_ADAPTATION[k][0] for k in ordered_keys]
 
-    for i, key in enumerate(ordered_keys):
-        if "-supervised" in key:
-            bars[i].set_hatch('...')
-        elif "m-semisupervised" in key:
-            bars[i].set_hatch('ooo')
-        elif "da-semisupervised" in key:
-            bars[i].set_hatch('///')
-        elif "da-unsupervised" in key:
-            bars[i].set_hatch('\\\\\\')
-        
+    # muSAM-em was trained on Platynereis, so it is greyed out and excluded from the ranking there.
+    is_greyed = np.array([dataset_name == "platy" and k == "microsam" for k in ordered_keys])
+    colors = colormap_top3(np.where(is_greyed, -np.inf, values))
+
+    bars = ax.bar(np.arange(len(values)), values, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
 
     # Add value labels on top of each bar
-    for i, bar in enumerate(bars):
+    for bar, greyed in zip(bars, is_greyed):
+        if greyed:
+            bar.set_alpha(0.3)
         height = bar.get_height()
         ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
-                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
+                ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold',
+                color="grey" if greyed else "black")
     
     # Customize the chart
     if dataset_name == "fafb":
@@ -66,7 +48,7 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
         ax.set_ylabel('mSA', fontsize=FONT_SIZES["ylabel"])
     else:
         ax.set_ylabel('')
-    ax.set_ylim(0, 0.95)    
+    ax.set_ylim(0, 1.0)    
     
     # Add grid for better readability
     ax.grid(axis='y', alpha=0.3, linestyle='--')
@@ -74,32 +56,32 @@ def _barplot_one_panel(ax, metric_dict, dataset_name, show_ylabel=True):
     # Rotate x-axis labels by 45 degrees
     ax.set_xticks(ticks=np.arange(len(labels)))
     ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=FONT_SIZES["ticks"])
+    for label, greyed in zip(ax.get_xticklabels(), is_greyed):
+        if greyed:
+            label.set_color("grey")
     
-    if dataset_name == "microns":
-        legend_elements = [
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='', label='Zero-shot'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='...', label='Supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='ooo', label='Semi-supervised'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='///', label='SSDA'),
-            Patch(facecolor="#d9d9d9", edgecolor='black', hatch='\\\\\\', label='UDA'),
-        ]
-        ax.legend(handles=legend_elements, loc='upper right', fontsize=FONT_SIZES["legend"])
 
 
 def plot_da_results(
         metric_dicts, 
         datasets, 
         save_path=None,
+        latex_width=1.0,
+        ncols=2,
+        height=None,
     ):
 
+    nrows = (len(datasets) + ncols - 1) // ncols
+    width = PAPER_FIG_WIDTH * latex_width
     fig, axes = plt.subplots(
-        nrows=2, ncols=2,
-        figsize=(10, 10),
+        nrows=nrows, ncols=ncols,
+        figsize=(width, height or width / ncols * nrows),
+        squeeze=False,
     )
 
     for idx, (metric_dict, dataset) in enumerate(zip(metric_dicts, datasets)):
-        row = idx // 2
-        col = idx % 2
+        row = idx // ncols
+        col = idx % ncols
         ax_sup = axes[row, col]
         _barplot_one_panel(
             ax_sup, 
@@ -107,6 +89,9 @@ def plot_da_results(
             dataset_name=dataset,
             show_ylabel=(col == 0),
         )
+        # x labels are the same in all panels, so only the bottom row shows them.
+        if row < nrows - 1:
+            ax_sup.tick_params(labelbottom=False)
 
     fig.tight_layout()
     plt.show()
@@ -139,5 +124,8 @@ if __name__ == "__main__":
     plot_da_results(
         metric_dicts,
         datasets=v2_dataset_names,
-        save_path="domain_adaptation_all_nuclei.pdf"
+        save_path="plots/domain_adaptation_nuclei.pdf",
+        latex_width=0.64,
+        # Gives the panels the same shape as in domain_adaptation_mito.
+        height=6.6,
     )

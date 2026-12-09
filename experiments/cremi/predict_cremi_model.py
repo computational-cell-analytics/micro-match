@@ -1,22 +1,20 @@
 from typing import Any, Dict
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 from tqdm import tqdm
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 import elf.segmentation.multicut as mc
 import elf.segmentation.features as feats
 import elf.segmentation.watershed as ws
 
-from micro_match.util import get_unetr_model, get_unet_model
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model
 from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
@@ -91,7 +89,7 @@ def segment_with_multicut(pred, beta_value):
     rag = feats.compute_rag(watershed)
 
     # compute the edge costs
-    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    features = feats.compute_affinity_features(rag, watershed, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
     costs = features[:, 0]
     edge_sizes = features[:, -1]
 
@@ -114,7 +112,7 @@ def segment_with_multicut(pred, beta_value):
     node_labels = mc.multicut_kernighan_lin(rag, costs)
 
     # map the results back to pixels to obtain the final segmentation
-    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+    seg = feats.project_node_labels_to_pixels(rag, watershed, node_labels)
 
     return seg
 
@@ -217,7 +215,7 @@ def export_average_results(all_scores, args):
 def evaluate_model(args):
     model = load_model(args)
 
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    test_paths = get_paths(args.sup_input_dir, "test")
 
     best_beta = args.best_beta
 
@@ -225,7 +223,7 @@ def evaluate_model(args):
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
 
-        with z5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f[args.raw_key][:].astype(np.float32)
 
         print("Predict...")

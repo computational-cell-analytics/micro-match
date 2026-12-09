@@ -98,7 +98,7 @@ def plot_testset_results(metric_dict, dataset_name, metric, figsize=(12, 6), plo
     # Adjust bottom margin to make room for rotated labels
     # plt.subplots_adjust(bottom=0.25)
 
-    save_path = f"./test_averages_{metric}_{dataset_name}.png"
+    save_path = f"plots/test_averages_{metric}_{dataset_name}.png"
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     print(f"Plot saved to: {save_path}")
     
@@ -166,7 +166,7 @@ def plot_data_scaling_results(metric_dict, dataset_name, metric, figsize=(12, 6)
     # Improve layout to prevent label cutoff
     plt.tight_layout()
 
-    save_path = f"./data_scaling_results_{metric}_{dataset_name}.png"
+    save_path = f"plots/data_scaling_results_{metric}_{dataset_name}.png"
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     print(f"Plot saved to: {save_path}")
     

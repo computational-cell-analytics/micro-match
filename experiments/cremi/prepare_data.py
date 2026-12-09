@@ -1,12 +1,12 @@
-import h5py
 import z5py
 from itertools import product
+from micro_match.util import open_file
 
 
 def main(input_dir, samples):
 
     for sample in samples:
-        f = h5py.File(f"{input_dir}/sample_{sample}_padded_20160501.hdf", "r")
+        f = open_file(f"{input_dir}/sample_{sample}_padded_20160501.hdf")
         raw = f["volumes/raw"]
         neurons = f["volumes/labels/neuron_ids"]
         clefts = f["volumes/labels/clefts"]
@@ -120,5 +120,5 @@ def main(input_dir, samples):
 
 
 if __name__ == "__main__":
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi"
     main(input_dir, samples=["A", "B", "C"])

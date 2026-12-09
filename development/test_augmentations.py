@@ -24,7 +24,6 @@ import sys
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-import z5py
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -33,6 +32,7 @@ from micro_match.intensity_augmenters import (
     get_mean_teacher_intensity_augmenters,
     get_unimatchv2_intensity_augmenters,
 )
+from micro_match.util import open_file
 
 DEFAULT_DATA_PATH = (
     "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data"
@@ -48,7 +48,7 @@ OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aug_test_
 
 
 def load_patch(path, key, patch_shape):
-    with z5py.File(path, "r") as f:
+    with open_file(path) as f:
         ds = f[key]
         starts = [(s - p) // 2 for s, p in zip(ds.shape, patch_shape)]
         slices = tuple(slice(s, s + p) for s, p in zip(starts, patch_shape))

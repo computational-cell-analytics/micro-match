@@ -1,16 +1,27 @@
-import os
-import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
+import re
 
-from plot_util import (
-    SUPERVISED,
-    SEMISUPERVISED,
-    NAME_MAP,
-    FONT_SIZES,
-    load_metric_from_folder,
-    colormap_top1,
-)
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from plot_util import FONT_SIZES, load_metric_from_folder, colormap_top1
+from plot_semi_supervised import BACKBONES, METHODS
+
+EXPERIMENT_DIR = "/Users/marei/git-repositories/micro-match/experiments"
+DATASET_NAMES = {"seymour": "Seymour", "mito_em": "MitoEM", "cremi": "CREMI"}
+
+
+def add_benchmark_result(metric_dict, dataset, metric):
+    """Add the model_benchmarking result of the data scaling model as the first (1 block) entry.
+
+    The benchmarking model name is the data scaling name without the '-<n>blocks' suffix.
+    """
+    name = re.sub(r"-\dblocks$", "", next(iter(metric_dict)))
+    path = f"{EXPERIMENT_DIR}/{dataset}/model_benchmarking/evaluation/{name}_test_results.csv"
+    df = pd.read_csv(path)
+    metric_dict[name] = df[df["dataset"] == "all-averaged"][metric].values[0]
+    return metric_dict
+
 
 def _barplot_one_panel(
     ax,
@@ -42,15 +53,10 @@ def _barplot_one_panel(
             ax.text(bar.get_x() + bar.get_width()/2., height + 0.01, f'{height:.3f}', 
                     ha='center', va='bottom', fontsize=FONT_SIZES["value"], fontweight='bold')
 
-    if dataset_name == "seymour":
-        model = r"UniMatch V2 ($\mu$SAM-em)"
-        title = f"Seymour:\n{model}"
-    elif dataset_name == "mito_em":
-        title = f"MitoEM:\nMeanTeacher (SAM)"
-    elif dataset_name == "cremi":
-        title = f"CREMI:\nMeanTeacher (SAM)"
-    else:
-        title = dataset_name
+    model = ordered_keys[0]
+    method = next(m for m in METHODS if model.startswith(m))
+    backbone = model.removeprefix(f"{method}-")
+    title = f"{DATASET_NAMES.get(dataset_name, dataset_name)}:\n{METHODS[method][0]} ({BACKBONES[backbone]})"
 
     # Customize the chart
     ax.set_title(title, fontsize=FONT_SIZES["title"], fontweight='bold', y=0.85, pad=0)
@@ -127,13 +133,14 @@ if __name__ == "__main__":
 
     for i, (dataset, metric) in enumerate(zip(datasets, metrics)):
         print(f"Loading {metric} for {dataset}...")
-        input_dir = f"/Users/marei/git-repositories/micro-match/experiments/{dataset}/data_scaling/evaluation"
+        input_dir = f"{EXPERIMENT_DIR}/{dataset}/data_scaling/evaluation"
         metric_dict = load_metric_from_folder(input_dir, metric=metric)
+        metric_dict = add_benchmark_result(metric_dict, dataset, metric)
         metric_dicts.append(metric_dict)
 
     plot_data_scaling(
         metric_dicts,
         datasets,
         metrics,
-        save_path="data_scaling_results.pdf",
+        save_path="plots/data_scaling_results.pdf",
     )

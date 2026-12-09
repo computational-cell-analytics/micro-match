@@ -1,8 +1,8 @@
-model_name : "unetr-microsam-lm"
+model_name : "microsam-lm"
 sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/"
 raw_key: raw
 label_key: labels/neurons
-output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/cremi/model_benchmarking"
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/cremi/model_benchmarking"
 
 ndim: 3
 backbone: "sam"

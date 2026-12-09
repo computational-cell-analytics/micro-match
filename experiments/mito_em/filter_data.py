@@ -1,6 +1,7 @@
 import z5py
 from glob import glob
 import numpy as np
+from micro_match.util import open_file, get_paths
 
 
 def filter_ground_truth(input_dir, min_size=3000):
@@ -9,7 +10,7 @@ def filter_ground_truth(input_dir, min_size=3000):
     for path in data_paths:
         print(path)
 
-        with z5py.File(path, "r") as f:
+        with open_file(path) as f:
             labels = f["labels"][:]
 
         labels_filtered = labels.copy()
@@ -33,7 +34,7 @@ def filter_ground_truth(input_dir, min_size=3000):
 
 
 def replace_labels(output_dir, split):
-    data_paths = glob(f"{output_dir}/{split}/*.n5")
+    data_paths = get_paths(output_dir, split)
 
     for path in data_paths:
         print(f"Processing {path}")
@@ -42,9 +43,9 @@ def replace_labels(output_dir, split):
         print(f"Dataset name: {ds_name}")
 
         # find filtered labels
-        input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_4blocks"
+        input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data/supervised_4blocks"
         print(f"Looking for labels in {input_dir}/{split}/{ds_name}.n5")
-        with z5py.File(f"{input_dir}/{split}/{ds_name}.n5", "r") as f:
+        with open_file(f"{input_dir}/{split}/{ds_name}.n5") as f:
             labels_filtered = f["labels"][:]
 
         with z5py.File(path, "a") as f_out:
@@ -53,13 +54,13 @@ def replace_labels(output_dir, split):
 
 
 if __name__ == "__main__":
-    # input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data/supervised_4blocks"
+    # input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data/supervised_4blocks"
     # splits = ["train", "val", "test"]
 
     # for split in splits:
     #     filter_ground_truth(input_dir=f"{input_dir}/{split}")
 
-    output_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/mito_em/train_data"
+    output_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_em/train_data"
     data_scaling = ["supervised", "supervised_2blocks", "supervised_3blocks"]
     splits = ["train", "val", "test"]
 

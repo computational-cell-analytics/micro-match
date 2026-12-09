@@ -1,9 +1,7 @@
-import os
-from glob import glob
 import torch_em
 
 from micro_match.dataloaders import get_supervised_loader
-from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
+from micro_match.util import get_paths, get_unet_model, get_unetr_model, get_raw_transform
 
 
 def train_supervised(args):
@@ -40,10 +38,8 @@ def train_supervised(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
-    train_paths.extend(glob(os.path.join(args.sup_input_dir, "train", "*.h5")))
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    val_paths.extend(glob(os.path.join(args.sup_input_dir, "val", "*.h5")))
+    train_paths = get_paths(args.sup_input_dir, "train")
+    val_paths = get_paths(args.sup_input_dir, "val")
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
     train_loader = get_supervised_loader(
@@ -58,6 +54,7 @@ def train_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     val_loader = get_supervised_loader(
@@ -72,6 +69,7 @@ def train_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     if args.backbone is not None:
@@ -133,10 +131,8 @@ def train_da_supervised(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    train_paths = glob(os.path.join(args.da_sup_input_dir, "train", "*.n5"))
-    train_paths.extend(glob(os.path.join(args.da_sup_input_dir, "train", "*.h5")))
-    val_paths = glob(os.path.join(args.da_sup_input_dir, "val", "*.n5"))
-    val_paths.extend(glob(os.path.join(args.da_sup_input_dir, "val", "*.h5")))
+    train_paths = get_paths(args.da_sup_input_dir, "train")
+    val_paths = get_paths(args.da_sup_input_dir, "val")
 
     print(f"Found {len(train_paths)} training and {len(val_paths)} validation blocks.")
 
@@ -152,6 +148,7 @@ def train_da_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     val_loader = get_supervised_loader(
@@ -166,6 +163,7 @@ def train_da_supervised(args):
         add_boundary_transform=args.boundary_transform,
         add_distance_transform=args.distance_transform,
         add_affinity_transform=args.affinity_transform,
+        max_zero_fraction=getattr(args, "max_zero_fraction", None),
     )
 
     if args.backbone is not None:

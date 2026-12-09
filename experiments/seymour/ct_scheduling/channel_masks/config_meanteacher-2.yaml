@@ -1,0 +1,18 @@
+model_name : "meanteacher-sam2"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/seymour/supervised/"
+raw_key: raw
+label_key: labels/nuclei
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-results/seymour/ct_scheduling/channel_masks"
+
+sup_warm_up_iterations: 1000
+ndim: 3
+backbone: "sam2"
+model_type: "hvit_b"
+out_channels: 2
+boundary_transform: True
+patch_shape: [4, 512, 512]
+batch_size: 1
+n_iterations: 10000
+confidence_threshold: 0.7
+separate_backward: True

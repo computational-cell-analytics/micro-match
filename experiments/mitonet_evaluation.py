@@ -1,14 +1,12 @@
 from typing import Any, Dict
-import z5py
-import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 
 from elf.evaluation import matching, mean_segmentation_accuracy
 from elf.parallel import size_filter
+from micro_match.util import open_file, get_paths
 
 
 def evaluate_block(
@@ -92,9 +90,9 @@ def export_average_results(all_scores, args):
         avg_scores[key] = float(np.mean(values))
 
     if "#pred" in all_scores[0]:
-        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+        avg_scores["#pred"] = sum(score["#pred"] for score in all_scores)
     if "#actual" in all_scores[0]:
-        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
+        avg_scores["#actual"] = sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -106,31 +104,23 @@ def export_average_results(all_scores, args):
 
 def evaluate_model(args):
 
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-    test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
+    test_paths = get_paths(args.sup_input_dir, "test")
     all_scores = []
 
     for path in test_paths:
         print("Processing:", path)
         ds_name = os.path.basename(path).split(".")[0]
-        ext = os.path.splitext(path)[1].lower()
-
-        if ext in [".h5", ".hdf5"]:
-            f = h5py.File(path, "r")
-        elif ext in [".n5", ".zarr"]:
-            f = z5py.File(path, "r")
-        else:
-            raise ValueError(f"Unsupported file extension: {ext}")
+        f = open_file(path)
 
         labels = f[args.label_key][:]
 
         # Load existing results and skip prediction/segmentation
-        if "mito_em" in args.output_dir:
-            with z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r') as f:
-                seg = f["seg"][:]
-        else:
-            with h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r') as f:
-                seg = f["seg"][:]
+        # mitonet_segmentation.py writes .h5, older mito_em predictions were stored as .n5
+        pred_path = f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5"
+        if not os.path.exists(pred_path):
+            pred_path = pred_path[:-len(".h5")] + ".n5"
+        with open_file(pred_path, "r") as f:
+            seg = f["seg"][:]
 
         # filter segmenation with object min size
         print("filter segmentation ...")

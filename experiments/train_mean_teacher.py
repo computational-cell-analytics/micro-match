@@ -1,5 +1,4 @@
 import os
-from glob import glob
 from pathlib import Path
 import numpy as np
 import configargparse
@@ -8,7 +7,7 @@ import torch_em
 import torch_em.self_training as self_training
 
 from micro_match.dataloaders import get_supervised_loader, get_unsupervised_loader
-from micro_match.util import get_unet_model, get_unetr_model, get_raw_transform
+from micro_match.util import get_paths, get_unet_model, get_unetr_model, get_raw_transform
 from supervised_warmup import train_supervised, train_da_supervised
 from micro_match.intensity_augmenters import get_mean_teacher_intensity_augmenters
 from torch_em.transform import MeanTeacherAugmenters
@@ -48,7 +47,7 @@ def train_mean_teacher(args):
         ), f"Output channels must be 3 when using distance transform or affinity transform, \
             got out_channels={args.out_channels}"
 
-    unsup_train_paths = glob(os.path.join(args.unsup_input_dir, "train", "*.n5"))
+    unsup_train_paths = get_paths(args.unsup_input_dir, "train")
     print(f"Found {len(unsup_train_paths)} unsupervised training blocks.")
     unsup_train_loader = get_unsupervised_loader(
         data_paths=unsup_train_paths,
@@ -60,7 +59,7 @@ def train_mean_teacher(args):
         raw_transform=raw_transform,
     )
 
-    unsup_val_paths = glob(os.path.join(args.unsup_input_dir, "val", "*.n5"))
+    unsup_val_paths = get_paths(args.unsup_input_dir, "val")
     print(f"Found {len(unsup_val_paths)} unsupervised validation blocks.")
     unsup_val_loader = get_unsupervised_loader(
         data_paths=unsup_val_paths,
@@ -73,7 +72,7 @@ def train_mean_teacher(args):
     )
 
     if args.sup_input_dir is not None:
-        sup_train_paths = glob(os.path.join(args.sup_input_dir, "train", "*.n5"))
+        sup_train_paths = get_paths(args.sup_input_dir, "train")
         print(f"Found {len(sup_train_paths)} supervised training blocks.")
         sup_train_loader = get_supervised_loader(
             data_paths=sup_train_paths,
@@ -89,7 +88,7 @@ def train_mean_teacher(args):
             add_affinity_transform=args.affinity_transform,
         )
 
-        sup_val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
+        sup_val_paths = get_paths(args.sup_input_dir, "val")
         print(f"Found {len(sup_val_paths)} supervised validation blocks.")
         sup_val_loader = get_supervised_loader(
             data_paths=sup_val_paths,
@@ -132,7 +131,7 @@ def train_mean_teacher(args):
             model = torch_em.util.load_model(checkpoint=args.checkpoint, model=model)
             reinit_teacher = False
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
     if args.ct_scheduler:
         print(f"Use ct scheduling with {args.ct_warm_up_iterations} warm-up iterations")
@@ -164,9 +163,12 @@ def train_mean_teacher(args):
             factor=args.ct_step,
             warm_up_epochs=warm_up_epochs,
             last_step_epoch=last_step_epoch,
+            mask_channel=args.mask_channel,
         )
     else:
-        pseudo_labeler = self_training.DefaultPseudoLabeler(confidence_threshold=args.confidence_threshold)
+        pseudo_labeler = self_training.DefaultPseudoLabeler(
+            confidence_threshold=args.confidence_threshold, mask_channel=args.mask_channel
+        )
 
     loss = self_training.SelfTrainingLossWithInvertibleAugmentations()
     loss_and_metric = self_training.SelfTrainingLossAndMetricWithInvertibleAugmentations()
@@ -201,6 +203,7 @@ def train_mean_teacher(args):
         reinit_teacher=reinit_teacher,
         save_root=args.output_dir,
         augmenter=augmenters,
+        separate_backward=args.separate_backward,
     )
     trainer.fit(args.n_iterations)
 
@@ -264,6 +267,13 @@ if __name__ == "__main__":
     parser.add_argument("--ct_step", type=float, default=0.05, help="Confidence threshold step")
     parser.add_argument(
         "--ct_warm_up_iterations", type=int, default=0, help="Number of warm-up epochs for ct scheduler"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
+    )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
     )
     parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 

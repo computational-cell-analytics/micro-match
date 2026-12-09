@@ -1,18 +1,16 @@
 from typing import Any, Dict
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 from torch_em.util.segmentation import watershed_from_components
-from micro_match.util import get_unetr_model, get_unet_model, get_raw_transform
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model, get_raw_transform
 from elf.evaluation import matching, mean_segmentation_accuracy
 
 
@@ -119,10 +117,14 @@ def export_results(
     scores_dict,
     ds_name,
     args,
+    subdir="",
 ):
-    export_path = f"{args.output_dir}/evaluation"
+    """Results of a different segmentation method go into their own subdirectory of the evaluation
+    directory, so that the csv name stays the plain model name that the plotting scripts key on.
+    """
+    export_path = os.path.join(args.output_dir, "evaluation", subdir)
     os.makedirs(export_path, exist_ok=True)
-    output_path = f"{export_path}/{args.model_name}_test_results.csv"
+    output_path = os.path.join(export_path, f"{args.model_name}_test_results.csv")
     print("Evaluation results are saved to:", output_path)
 
     if os.path.exists(output_path):
@@ -140,7 +142,7 @@ def export_results(
     results.to_csv(output_path, index=False)
 
 
-def export_average_results(all_scores, args):
+def export_average_results(all_scores, args, subdir=""):
     """
     all_scores: list of dictionaries
     """
@@ -159,27 +161,23 @@ def export_average_results(all_scores, args):
         avg_scores[key] = float(np.mean(values))
 
     if "#pred" in all_scores[0]:
-        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+        avg_scores["#pred"] = sum(score["#pred"] for score in all_scores)
     if "#actual" in all_scores[0]:
-        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
+        avg_scores["#actual"] = sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
         f"for {args.model_name}:\n{avg_scores}"
     )
 
-    export_results(avg_scores, "all-averaged", args)
+    export_results(avg_scores, "all-averaged", args, subdir)
 
 
 def evaluate_model(args):
     model = load_model(args)
 
-    if args.sup_input_dir is None:
-        test_paths = glob(os.path.join(args.eval_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.eval_input_dir, "test", "*.h5")))
-    else:
-        test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
-        test_paths.extend(glob(os.path.join(args.sup_input_dir, "test", "*.h5")))
+    input_dir = args.eval_input_dir if args.sup_input_dir is None else args.sup_input_dir
+    test_paths = get_paths(input_dir, "test")
     all_scores = []
 
     for path in test_paths:
@@ -189,17 +187,11 @@ def evaluate_model(args):
 
         if args.only_export:
             # Load existing results and skip prediction/segmentation
-            if ext == "n5":
-                f = z5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.n5", 'r')
-            elif ext == "h5":
-                f = h5py.File(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.h5", 'r')
+            f = open_file(f"{args.output_dir}/evaluation/predictions/{args.model_name}/{ds_name}.{ext}")
             seg = f["seg"][:]
             labels = f["labels"][:]
         else:
-            if ext == "n5":
-                f = z5py.File(path, 'r')
-            elif ext == "h5":
-                f = h5py.File(path, 'r')
+            f = open_file(path)
             raw = f[args.raw_key][:].astype(np.float32)
             labels = f[args.label_key][:]
 
@@ -271,6 +263,11 @@ if __name__ == "__main__":
     parser.add_argument("--n_iterations", type=int, help="Number of iterations")
     parser.add_argument("--n_samples_train", type=int, default=None, help="Number of training samples")
     parser.add_argument("--n_samples_val", type=int, default=None, help="Number of validation samples")
+    parser.add_argument(
+        "--max_zero_fraction", type=float, default=None,
+        help="Training-only option (artifact patch rejection); accepted so training configs can be reused, "
+             "not used during evaluation.",
+    )
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument(
         "--confidence_threshold", type=float, default=0.9, help="(Start) Confidence threshold for pseudo labeling"
@@ -291,6 +288,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
     )
     parser.add_argument("--eval_input_dir", type=str, default=None, help="Path to evaluation input directory")
 

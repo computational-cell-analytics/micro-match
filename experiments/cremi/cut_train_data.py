@@ -1,10 +1,11 @@
 import z5py
+from micro_match.util import open_file
 
 
 def main(input_dir, samples):
 
     for sample in samples:
-        f = z5py.File(f"{input_dir}/train_data/supervised/train/all_blocks/cremi_{sample}_27_train_rest.n5", "r")
+        f = open_file(f"{input_dir}/train_data/supervised/train/all_blocks/cremi_{sample}_27_train_rest.n5")
         raw = f["raw"]
         neurons = f["labels/neurons"]
         clefts = f["labels/clefts"]
@@ -30,5 +31,5 @@ def main(input_dir, samples):
 
 
 if __name__ == "__main__":
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi"
     main(input_dir, samples=["A", "B", "C"])

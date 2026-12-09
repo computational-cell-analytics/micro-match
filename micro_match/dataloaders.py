@@ -1,16 +1,47 @@
 from typing import Callable, Dict, Optional
+import numpy as np
 import torch
 import torch_em
 import kornia.augmentation as K
 from torch_em.transform.augmentation import KorniaAugmentationPipeline
 from torch_em.transform.raw import get_raw_transform, normalize, GaussianBlur, AdditiveGaussianNoise
 from torch_em.transform.label import PerObjectDistanceTransform
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torchvision import transforms
 from micro_match.util import normalize_percentile_to_0_1, normalize_percentile_to_0_255, normalize_to_0_255
 
 def identity_transform(raw, labels):
     return raw, labels
+
+
+class ArtifactSliceSampler:
+    """Reject patches containing (partly) missing slices, i.e. slices with too many zero-valued raw pixels.
+
+    Real EM content practically never has the value 0, so zero pixels mark unimaged regions
+    (e.g. missing sections in MICrONS). For 3D patches the zero fraction is computed per z-slice
+    and the patch is rejected if any slice exceeds `max_zero_fraction`.
+    Optionally chains another sampler (`inner`, e.g. MinInstanceSampler) that is applied to clean
+    patches when labels are available.
+
+    Args:
+        max_zero_fraction: Maximal fraction of zero-valued pixels allowed per slice.
+        inner: Optional sampler called as `inner(x, y)` for patches that pass the artifact check.
+    """
+    def __init__(self, max_zero_fraction: float = 0.01, inner: Optional[Callable] = None):
+        self.max_zero_fraction = max_zero_fraction
+        self.inner = inner
+
+    def __call__(self, x, y=None):
+        x = np.asarray(x)
+        if x.ndim == 3:  # (z, y, x): zero fraction per z-slice
+            zero_frac = (x == 0).reshape(x.shape[0], -1).mean(axis=1).max()
+        else:  # 2D patch: a single slice
+            zero_frac = (x == 0).mean()
+        if zero_frac > self.max_zero_fraction:
+            return False
+        if self.inner is not None and y is not None:
+            return self.inner(x, y)
+        return True
 
 
 def get_intensity_augmentations(
@@ -62,6 +93,7 @@ def get_supervised_loader(
     add_distance_transform=False,
     add_affinity_transform=False,
     label_dtype=torch.float32,
+    max_zero_fraction=None,
 ):
 
     if add_boundary_transform:
@@ -87,9 +119,11 @@ def get_supervised_loader(
     else:
         transform = None  # torch_em default
 
-    num_workers = 4 * batch_size
+    num_workers = 8
 
     sampler = torch_em.data.sampler.MinInstanceSampler(min_num_instances=4)
+    if max_zero_fraction is not None:
+        sampler = ArtifactSliceSampler(max_zero_fraction, inner=sampler)
     loader = torch_em.default_segmentation_loader(
         data_paths,
         raw_key,
@@ -113,7 +147,8 @@ def get_supervised_loader(
 
 
 def get_unsupervised_loader(
-    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None
+    data_paths, raw_key, ndim, patch_shape, batch_size, n_samples=None, raw_transform=None,
+    max_zero_fraction=None,
 ):
     if raw_transform is None:
         raw_transform = torch_em.transform.raw.get_raw_transform()  # Standardization only
@@ -127,12 +162,13 @@ def get_unsupervised_loader(
             raw_transform,
             n_samples=n_samples_per_ds,
             ndim=ndim,
+            sampler=None if max_zero_fraction is None else ArtifactSliceSampler(max_zero_fraction),
         )
         for path in data_paths
     ]
     ds = torch.utils.data.ConcatDataset(datasets)
 
-    num_workers = 4 * batch_size
+    num_workers = 8
 
     loader = torch_em.segmentation.get_data_loader(
         ds, batch_size=batch_size, num_workers=num_workers, shuffle=True

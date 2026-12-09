@@ -1,16 +1,16 @@
 import h5py
-from glob import glob
 import numpy as np
+from micro_match.util import open_file, get_paths
 
 
 def cut_supervised_data(input_dir, split='train'):
 
-    input_paths = glob(f"{input_dir}/unsupervised/{split}/*.h5")
+    input_paths = get_paths(f"{input_dir}/unsupervised", split)
 
     for path in input_paths:
         print(f'Processing {path}')
         ds_name = path.split('/')[-1].split('.')[0]
-        with h5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f['raw'][:]
             labels = f['labels/nuclei'][:]
 
@@ -36,6 +36,6 @@ def cut_supervised_data(input_dir, split='train'):
 
 if __name__ == '__main__':
 
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/nuclei_data/fafb"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/nuclei_data/fafb"
     cut_supervised_data(input_dir, split='train')
     cut_supervised_data(input_dir, split='val')

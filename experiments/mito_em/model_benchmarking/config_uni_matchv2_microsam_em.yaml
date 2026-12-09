@@ -1,0 +1,20 @@
+model_name : "uni-matchv2-microsam-em"
+unsup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/unsupervised/"
+sup_input_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/mito_data/mito_em/train_data/supervised/"
+raw_key: raw
+label_key: labels
+output_dir: "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-midl/mito_em/model_benchmarking"
+
+sup_warm_up_iterations: 1000
+ndim: 3
+backbone: "sam"
+model_type: "vit_b_em_organelles"
+complementary_dropout: True
+out_channels: 2
+boundary_transform: True
+patch_shape: [4, 512, 512]
+batch_size: 1
+n_iterations: 10000
+n_samples_train: 500
+n_samples_val: 50
+confidence_threshold: 0.7

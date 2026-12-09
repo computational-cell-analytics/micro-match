@@ -124,5 +124,5 @@ if __name__ == "__main__":
         metric_dicts,
         datasets,
         metric,
-        save_path="cellmaps_results.pdf",
+        save_path="plots/cellmaps_results.pdf",
     )

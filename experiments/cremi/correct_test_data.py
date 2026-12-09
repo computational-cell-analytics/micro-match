@@ -10,5 +10,5 @@ def main(input_dir):
 
 
 if __name__ == "__main__":
-    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch/cremi/train_data/supervised/test"
+    input_dir = "/mnt/lustre-rzg/workspaces/ws/nim00020/u19382-micromatch-data/cremi/train_data/supervised/test"
     main(input_dir)

@@ -6,12 +6,13 @@ import numpy as np
 
 SUPERVISED = {
     "unet-from-scratch": "UNet",
-    "unetr-sam": "SAM",
-    "unetr-microsam-lm": r"$\mu$SAM-lm",
-    "unetr-microsam-em": r"$\mu$SAM-em",
-    "unetr-sam2": "SAM2",
-    "unetr-dinov2": "DINOv2",
-    "unetr-dinov3": "DINOv3",
+    "sam": "SAM",
+    "microsam-lm": r"$\mu$SAM-lm",
+    "microsam-em": r"$\mu$SAM-em",
+    "sam2": "SAM2",
+    "microsam2": r"$\mu$SAM2",
+    "dinov2": "DINOv2",
+    "dinov3": "DINOv3",
 }
 
 SEMISUPERVISED = {
@@ -54,6 +55,10 @@ FONT_SIZES = {
     "suptitle"   : 16,   # figure‑wide title (if you use plt.suptitle)
 }
 
+# Figure width (inches) for a figure included with width=\linewidth in the paper.
+# Use PAPER_FIG_WIDTH * <latex width fraction> as figure width, so the printed font sizes match across figures.
+PAPER_FIG_WIDTH = 12
+
 def load_metric_from_folder(
     input_dir,
     metric="msa",
@@ -63,6 +68,7 @@ def load_metric_from_folder(
     metric_dict = {}
     for path in csv_paths:
         model_name = os.path.basename(path).replace("_test_results.csv", "")
+        model_name = model_name.removeprefix("unetr-")
         df = pd.read_csv(path)
         if metric not in df.columns:
             print(f"Warning: {metric} not found in {path}. Available columns: {df.columns}")

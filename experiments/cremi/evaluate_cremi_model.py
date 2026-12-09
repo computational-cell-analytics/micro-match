@@ -1,23 +1,21 @@
 from typing import Any, Dict
 import shutil
 import torch
-import z5py
 import h5py
 import numpy as np
 import pandas as pd
 import configargparse
 import os
-from glob import glob
 from tqdm import tqdm
 
 import torch_em
-from micro_sam.training.util import identity
+from micro_sam.v1.training.util import identity
 from torch_em.util.prediction import predict_with_halo
 import elf.segmentation.multicut as mc
 import elf.segmentation.features as feats
 import elf.segmentation.watershed as ws
 
-from micro_match.util import get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
+from micro_match.util import open_file, get_paths, get_unetr_model, get_unet_model, normalize_percentile_to_0_1, normalize_percentile_to_0_255
 from elf.evaluation import matching, mean_segmentation_accuracy, cremi_score
 
 
@@ -74,7 +72,7 @@ def predict(data, model, args):
 
 def segment_with_multicut(pred, beta_value):
     """
-    Segment nuclei from foreground and boundary predictions and save the results to an .n5 file.
+    Segment neurites from affinity predictions using a multicut approach.
     """
 
     aff_z, aff_y, aff_x = pred
@@ -94,7 +92,7 @@ def segment_with_multicut(pred, beta_value):
     rag = feats.compute_rag(watershed)
 
     # compute the edge costs
-    features = feats.compute_affinity_features(rag, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    features = feats.compute_affinity_features(rag, watershed, pred, offsets=[[-1, 0, 0], [0, -1, 0], [0, 0, -1]])
     costs = features[:, 0]
     edge_sizes = features[:, -1]
 
@@ -117,7 +115,7 @@ def segment_with_multicut(pred, beta_value):
     node_labels = mc.multicut_kernighan_lin(rag, costs)
 
     # map the results back to pixels to obtain the final segmentation
-    seg = feats.project_node_labels_to_pixels(rag, node_labels)
+    seg = feats.project_node_labels_to_pixels(rag, watershed, node_labels)
 
     return seg
 
@@ -205,9 +203,9 @@ def export_average_results(all_scores, args):
         avg_scores[key] = float(np.mean(values))
 
     if "#pred" in all_scores[0]:
-        avg_scores["#pred"] = np.sum(score["#pred"] for score in all_scores)
+        avg_scores["#pred"] = sum(score["#pred"] for score in all_scores)
     if "#actual" in all_scores[0]:
-        avg_scores["#actual"] = np.sum(score["#actual"] for score in all_scores)
+        avg_scores["#actual"] = sum(score["#actual"] for score in all_scores)
 
     print(
         f"\nAverage evaluation results across all datasets "
@@ -227,7 +225,7 @@ def predict_and_cache(paths, pred_dir, model, args):
             print(f"Prediction already cached for {ds_name}, skipping.")
             continue
         print(f"Predict and save prediction for {ds_name}")
-        with z5py.File(path, 'r') as f:
+        with open_file(path) as f:
             raw = f[args.raw_key][:].astype(np.float32)
         pred = predict(raw, model, args)
         with h5py.File(pred_path, 'w') as f:
@@ -242,9 +240,9 @@ def grid_search_beta(paths, pred_dir, label_key, multicut_betas):
         cs_blocks = []
         for path in paths:
             ds_name = os.path.basename(path).split(".")[0]
-            with z5py.File(path, 'r') as f:
+            with open_file(path) as f:
                 labels = f[label_key][:]
-            with h5py.File(os.path.join(pred_dir, f"{ds_name}.h5"), 'r') as f:
+            with open_file(os.path.join(pred_dir, f"{ds_name}.h5")) as f:
                 pred = f["pred"][:]
             seg = segment_with_multicut(pred, beta)
             _, _, _, cs = cremi_score(segmentation=seg, groundtruth=labels)
@@ -265,8 +263,10 @@ def evaluate_model(args):
     val_pred_dir = os.path.join(base_pred_dir, "val")
     test_pred_dir = os.path.join(base_pred_dir, "test")
 
-    val_paths = glob(os.path.join(args.sup_input_dir, "val", "*.n5"))
-    test_paths = glob(os.path.join(args.sup_input_dir, "test", "*.n5"))
+    val_paths = get_paths(args.sup_input_dir, "val")
+    test_paths = get_paths(args.sup_input_dir, "test")
+    if not val_paths or not test_paths:
+        raise RuntimeError(f"No .n5/.h5 files found in {args.sup_input_dir}/val or /test")
 
     multicut_betas = np.arange(0.5, 0.95, 0.05)
     print(f"Testing multicut beta values: {multicut_betas}")
@@ -287,9 +287,9 @@ def evaluate_model(args):
         ds_name = os.path.basename(path).split(".")[0]
         pred_path = os.path.join(test_pred_dir, f"{ds_name}.h5")
 
-        with z5py.File(path, 'r') as f:
+        with open_file(path) as f:
             labels = f[args.label_key][:]
-        with h5py.File(pred_path, 'r') as f:
+        with open_file(pred_path) as f:
             pred = f["pred"][:]
 
         seg = segment_with_multicut(pred, best_beta)
@@ -364,6 +364,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--complementary_dropout", action="store_true", default=False, help="Complementary feature dropout"
+    )
+    parser.add_argument(
+        "--separate_backward", action="store_true", default=False,
+        help="Backpropagate supervised and unsupervised loss separately to reduce peak memory"
+    )
+    parser.add_argument(
+        "--mask_channel", type=int, default=None, help="Output channel used for the confidence mask"
     )
 
     parser.add_argument(
