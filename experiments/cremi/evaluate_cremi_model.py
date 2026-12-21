@@ -28,6 +28,7 @@ def load_model(args):
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
+            decoder=args.decoder,
             out_channels=args.out_channels,
         )
     else:
@@ -328,6 +329,10 @@ if __name__ == "__main__":
     parser.add_argument("--model_type", type=str, default=None, help="Model type (vit_t, vit_b, ...)")
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
+    )
+    parser.add_argument(
+        "--decoder", type=str, default="unetr", choices=["unetr", "hiera_u"],
+        help="Decoder of the UNETR: 'unetr' or 'hiera_u' (HybridUNETR, needs the sam2 backbone)"
     )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(

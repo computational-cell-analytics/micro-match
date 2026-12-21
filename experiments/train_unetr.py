@@ -78,7 +78,9 @@ def train_supervised_unetr(args):
         ndim=args.ndim,
         backbone=args.backbone,
         model_type=args.model_type,
+        decoder=args.decoder,
         out_channels=args.out_channels,
+        init_decoder=args.init_decoder,
     )
 
     device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
@@ -111,7 +113,14 @@ if __name__ == "__main__":
     parser.add_argument("--ndim", type=int, help="Number of dimensions (2 or 3)")
     parser.add_argument("--backbone", type=str, help="UNETR backbone")
     parser.add_argument("--model_type", type=str, help="Model type (vit_t, vit_b, ...)")
+    parser.add_argument(
+        "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
+    )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
+    parser.add_argument(
+        "--decoder", type=str, default="unetr", choices=["unetr", "hiera_u"],
+        help="Decoder of the UNETR: 'unetr' or 'hiera_u' (HybridUNETR, needs the sam2 backbone)"
+    )
     parser.add_argument(
         "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"
     )

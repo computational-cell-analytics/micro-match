@@ -32,6 +32,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--init_decoder", action="store_true", default=False, help="Load microsam decoder weights"
     )
+    parser.add_argument(
+        "--decoder", type=str, default="unetr", choices=["unetr", "hiera_u"],
+        help="Decoder of the UNETR: 'unetr' or 'hiera_u' (HybridUNETR, needs the sam2 backbone)"
+    )
     parser.add_argument("--out_channels", type=int, default=2, help="Number of output channels")
     parser.add_argument(
         "--boundary_transform", action="store_true", default=False, help="Add boundary transform to labels"

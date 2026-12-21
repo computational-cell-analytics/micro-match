@@ -13,7 +13,7 @@ from micro_sam.v2.util import _get_checkpoint as _get_sam2_checkpoint
 
 from elf.io import open_file
 from torch_em.model.unetr import UNETR2D, UNETR3D
-from torch_em.model import UNet2d, AnisotropicUNet
+from torch_em.model import UNet2d, AnisotropicUNet, HybridUNETR
 from torch_em.transform.raw import normalize_percentile, normalize
 
 
@@ -178,6 +178,8 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
 
     # Load the pretrained decoder weights.
     decoder_state = torch.load(decoder_path, map_location="cpu")
+    # The micro-sam2 Hiera-U decoder files store the weights under 'decoder_state'.
+    decoder_state = decoder_state.get("decoder_state", decoder_state)
 
     # Super hacky way of initializing decoder weights - please don't try this at home.
     unetr_state_dict = model.state_dict()
@@ -186,8 +188,12 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
         if k.startswith("encoder"):
             continue
 
+        # HybridUNETR keeps the decoder under 'decoder.', the stored decoder state may not.
+        if k not in decoder_state and k.removeprefix("decoder.") in decoder_state:
+            decoder_state[k] = decoder_state[k.removeprefix("decoder.")]
+
         # If the 'out_channels' are different than expected, i.e. 3, we say ciao ciao to it.
-        if out_channels != 3 and k.startswith("out_conv"):
+        if out_channels != 3 and k.removeprefix("decoder.").startswith("out_conv"):
             warnings.warn(f"Seems like output channels are different than 'micro-sam'. Hence, we reinitialize '{k}'.")
             unetr_state_dict[k] = v
             continue
@@ -212,6 +218,29 @@ def _init_microsam_decoder(model, backbone, model_type, out_channels):
     return model
 
 
+def _get_hiera_u_model(backbone, model_type, out_channels, init_decoder, final_activation, perform_range_checks):
+    """Build a HybridUNETR with the SAM2 Hiera encoder and the 'hiera_u' decoder.
+
+    The same model processes 2D images and 3D volumes, so it does not depend on ndim.
+    """
+    assert backbone == "sam2", f"The 'hiera_u' decoder needs the SAM2 Hiera encoder, got backbone='{backbone}'."
+    model = HybridUNETR(
+        img_size=1024,
+        backbone=backbone,
+        encoder=_get_vit_type(model_type),
+        decoder="hiera_u",
+        encoder_checkpoint=_get_checkpoint(backbone=backbone, model_type=model_type),
+        out_channels=out_channels,
+        use_sam_stats=True,
+        resize_input=True,
+        final_activation=final_activation,
+        perform_range_checks=perform_range_checks,
+    )
+    if init_decoder:
+        model = _init_microsam_decoder(model, backbone, model_type, out_channels)
+    return model
+
+
 def get_unetr_model(
     ndim: int = 2,
     backbone: Literal["sam", "sam2", "sam3", "dinov2", "dinov3"] = "sam",
@@ -219,7 +248,12 @@ def get_unetr_model(
     out_channels: int = 1,
     init_decoder: bool = False,
     final_activation="Sigmoid",
+    decoder: Literal["unetr", "hiera_u"] = "unetr",
 ):
+    if decoder == "hiera_u":
+        return _get_hiera_u_model(backbone, model_type, out_channels, init_decoder, final_activation, True)
+    assert decoder == "unetr", f"Invalid decoder '{decoder}', choose 'unetr' or 'hiera_u'."
+
     # Get the model class.
     if ndim == 2:
         model_class = UNETR2D
@@ -244,7 +278,6 @@ def get_unetr_model(
         use_dino_stats="dino" in backbone,
         embed_dim=_get_embed_dim(backbone=backbone),
     )
-    _get_checkpoint(backbone, model_type, return_decoder_path=False)
 
     # Init decoder for microSAM model
     if init_decoder and ndim == 2:
@@ -285,7 +318,12 @@ def get_unetr_model_wo_range_checks(
     out_channels: int = 1,
     init_decoder: bool = False,
     final_activation="Sigmoid",
+    decoder: Literal["unetr", "hiera_u"] = "unetr",
 ):
+    if decoder == "hiera_u":
+        return _get_hiera_u_model(backbone, model_type, out_channels, init_decoder, final_activation, False)
+    assert decoder == "unetr", f"Invalid decoder '{decoder}', choose 'unetr' or 'hiera_u'."
+
     # Get the model class.
     if ndim == 2:
         model_class = UNETR2D

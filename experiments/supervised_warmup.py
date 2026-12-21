@@ -77,6 +77,7 @@ def train_supervised(args):
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
+            decoder=args.decoder,
             init_decoder=args.init_decoder,
             out_channels=args.out_channels,
         )
@@ -171,6 +172,7 @@ def train_da_supervised(args):
             ndim=args.ndim,
             backbone=args.backbone,
             model_type=args.model_type,
+            decoder=args.decoder,
             init_decoder=args.init_decoder,
             out_channels=args.out_channels,
         )
